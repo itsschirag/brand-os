@@ -7,3 +7,4 @@ build/
 .brand-os/
 .coverage
 .brandos.lock
+studio-runs/

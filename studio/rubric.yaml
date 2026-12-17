@@ -1,0 +1,59 @@
+# Brand quality rubric. Weights add up to 100. Scores are 0-10 with these anchors.
+# Brand quality is reported separately from rule compliance, process quality and market performance.
+anchors:
+  0: Missing or harmful.
+  3: Present but generic or contradicted by other parts of the brand.
+  5: Workable; clear but not distinctive, or supported only by assumptions.
+  7: Strong; specific, consistent and supported by evidence or labelled reasoning.
+  10: Exceptional; distinctive, fully consistent, evidenced, and hard for a rival to copy.
+dimensions:
+  - id: strategy
+    name: Brand strategy
+    weight: 15
+    criteria: Clear purpose, a one-sentence position, a promise the business can keep, and choices with reasons.
+    evidence: The strategy deliverable's positioning and promise sections, and reviewers' findings on them.
+  - id: differentiation
+    name: Differentiation
+    weight: 15
+    criteria: The position, look and voice are distinct from the named rivals.
+    evidence: Competitor analysis compared with the chosen position, palette and voice.
+  - id: resonance
+    name: Audience resonance
+    weight: 12
+    criteria: Fits the audience's motivations and context as described in the research.
+    evidence: Segments, personas and psychology sections, with labelled assumptions.
+  - id: psychology
+    name: Brand psychology
+    weight: 10
+    criteria: Applies relevant psychology rules honestly; no manipulation; predictions labelled.
+    evidence: Psychology deliverable and the rule ids it cites.
+  - id: visual
+    name: Visual identity
+    weight: 12
+    criteria: A coherent system that passes Brand OS palette checks and works across applications.
+    evidence: Identity deliverable, palette check results and applications.
+  - id: voice
+    name: Brand voice
+    weight: 8
+    criteria: Name, tone and messages fit the strategy and are consistent.
+    evidence: Voice deliverable and auditor findings.
+  - id: coherence
+    name: Brand coherence
+    weight: 10
+    criteria: Strategy, visuals and voice tell one story with no contradictions.
+    evidence: Contradiction flags, consistency audit.
+  - id: cultural
+    name: Cultural relevance
+    weight: 5
+    criteria: Respectful, relevant to the cultures involved; cultural art used only with its makers.
+    evidence: Art choices, cultural flags and safeguards.
+  - id: scalability
+    name: Scalability
+    weight: 5
+    criteria: The brand can stretch to new products, channels and markets.
+    evidence: Architecture and portfolio sections.
+  - id: commercial
+    name: Commercial viability
+    weight: 8
+    criteria: Credible pricing and revenue logic, with hypotheses and tests.
+    evidence: Commercial deliverable, validation_needed.

@@ -374,9 +374,10 @@ def test_server_tools_in_process(store, monkeypatch):
     async def session():
         async with Client(srv.mcp) as c:
             tools = {t.name: t for t in (await c.list_tools()).tools}
-            assert len(tools) == 11
-            assert tools["propose_change"].annotations.read_only_hint is False
-            assert all(tools[n].annotations.read_only_hint for n in tools if n != "propose_change")
+            writes = {"propose_change", "studio_start", "studio_claim", "studio_submit", "studio_review", "studio_respond",
+                      "studio_resolve", "studio_propose"}
+            assert len(tools) == 22 and writes <= tools.keys()
+            assert all(tools[n].annotations.read_only_hint is (n not in writes) for n in tools)
             assert (await c.call_tool("list_brands", {})).structured_content["brands"] == ["sample"]
             assert (await c.call_tool("get_brand", {"brand": "sample", "section": "colors"})).structured_content["colors"]
             assert (await c.call_tool("check_palette", {"brand": "sample"})).structured_content["passed"]

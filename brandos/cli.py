@@ -9,6 +9,8 @@ from pydantic import ValidationError
 from .art import Answers, suggest
 from .checks import check_core
 from .store import LOCAL, BrandError, Store, errors_text
+from .studio import Studio
+from .studio.dashboard import render
 
 
 def _safe(value) -> str:
@@ -127,6 +129,59 @@ def _validate(store: Store, brand: str) -> int:
     return int(problems > 0 or any(f.severity == "error" for f in findings))
 
 
+def _studio(store: Store, args) -> int:
+    studio = Studio(store)
+    if args.studio_command == "list":
+        for run in studio.runs():
+            s = studio.status(run)
+            print(f"{run}  {_safe(s['run']['title'])}  tasks done {s['tasks'].get('done', 0)}/{len(s['task_list'])}"
+                  f"  open {len(s['open_disagreements'])}  waiting for you {len(s['needs_a_person'])}")
+        return 0
+    if args.studio_command == "status":
+        s = studio.status(args.run)
+        print(f"{_safe(s['run']['title'])} ({args.run}): " + ", ".join(f"{k} {v}" for k, v in s["tasks"].items()))
+        for t in s["task_list"]:
+            print(f"  {t['status']:8} {t['id']}")
+        print(f"Open disagreements: {', '.join(s['open_disagreements']) or 'none'}")
+        print(f"Waiting for you: {', '.join(s['needs_a_person']) or 'none'}")
+        print(f"Tokens: {s['usage']['input_tokens'] + s['usage']['output_tokens']}" + (" (over budget)" if s["over_budget"] else ""))
+        return 0
+    if args.studio_command == "report":
+        r = studio.report(args.run)
+        q = r["brand_quality"]["score_out_of_100"]
+        print(f"{_safe(r['title'])}: brand quality {q if q is not None else 'not scored yet'} / 100")
+        for d in r["brand_quality"]["by_dimension"]:
+            print(f"  {d['name']:22} evaluator {d['evaluator'] if d['evaluator'] is not None else '-':>3}  reviewers {d['reviewer_mean'] or '-'}")
+        print(f"Market performance: {r['market_performance']}")
+        if args.html:
+            with open(args.html, "w", encoding="utf-8") as f:
+                f.write(render(studio, args.run))
+            print(f"Dashboard written to {args.html}")
+        return 0
+    item = next((d for d in studio.disagreements(args.run) if d.id == args.item), None)
+    if not item or item.status != "needs_human":
+        print(f"'{_safe(args.item)}' is not waiting for a person.", file=sys.stderr)
+        return 1
+    if not sys.stdin.isatty():
+        print("'studio decide' needs a person at a terminal.", file=sys.stderr)
+        return 2
+    print(f"{item.id} ({item.kind}, {item.trigger}): {_safe(item.summary)}")
+    for p in item.positions:
+        print(f"  - {_safe(p)}")
+    try:
+        choice = input("Type approve or reject: ").strip()
+        note = input("Why (one line): ").strip()
+    except (EOFError, KeyboardInterrupt):
+        print("\nNothing changed.")
+        return 1
+    if choice not in ("approve", "reject") or not note:
+        print("Nothing changed.")
+        return 1
+    studio.decide(args.run, item.id, choice, note, _who())
+    print("Decision recorded.")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="brandos", description="Review and approve brand changes")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -140,6 +195,17 @@ def main(argv: list[str] | None = None) -> int:
         if name == "rollback":
             cmd.add_argument("version")
     sub.add_parser("art", help="answer the art questions and see suggested art forms")
+    st = sub.add_parser("studio", help="see and decide on multi-agent studio runs")
+    st_sub = st.add_subparsers(dest="studio_command", required=True)
+    st_sub.add_parser("list", help="list runs")
+    for name, text in (("status", "tasks, disagreements and cost of a run"), ("report", "the run's report"),
+                       ("decide", "decide an item that needs a person")):
+        c = st_sub.add_parser(name, help=text)
+        c.add_argument("run")
+        if name == "report":
+            c.add_argument("--html", metavar="FILE", help="also write the dashboard as an HTML file")
+        if name == "decide":
+            c.add_argument("item", help="a disagreement id marked needs_human")
     new = sub.add_parser("new", help="start a new brand in .brand-os/brands (or BRANDOS_BRANDS)")
     new.add_argument("brand")
     new.add_argument("name")
@@ -157,6 +223,8 @@ def main(argv: list[str] | None = None) -> int:
         store = Store()
         if args.command == "art":
             return _art(store)
+        if args.command == "studio":
+            return _studio(store, args)
         if args.command == "validate":
             return _validate(store, args.brand)
         if args.command == "proposals":

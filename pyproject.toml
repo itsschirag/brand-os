@@ -15,9 +15,10 @@ dev = ["pytest"]
 [project.scripts]
 brandos = "brandos.cli:main"
 brandos-mcp = "brandos.server:main"
+brandos-studio = "brandos.studio.agent_cli:main"
 
 [tool.setuptools]
-packages = ["brandos"]
+packages = ["brandos", "brandos.studio"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

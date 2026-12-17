@@ -19,6 +19,11 @@ For the reasoning behind a decision, open the matching box in `knowledge/`. Boxe
 4. Record the person's choice with `propose_change` on `art.medium` and `art.style`. A person approves it like any other change.
 5. Follow the rules each suggestion lists, especially the must-pass ones on rights, consent, AI and living traditions.
 
+## Running the studio
+
+To build or review a brand with the specialist team, follow `skills/studio/SKILL.md`. Use the smallest scope
+that answers the question, never resolve disagreements yourself, and turn decisions into proposals for a person.
+
 ## Changing a brand
 
 - Use `propose_change` with a reason. Locked items also need real evidence; never make it up.

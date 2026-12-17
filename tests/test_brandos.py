@@ -159,7 +159,7 @@ def test_server_over_stdio(home):
         params = StdioServerParameters(command=sys.executable, args=["-m", "brandos.server"], env=env)
         async with Client(params) as c:
             names = {t.name for t in (await c.list_tools()).tools}
-            assert names == {"list_brands", "get_brand", "get_rules", "get_tokens", "check_palette", "check_design",
+            assert names >= {"list_brands", "get_brand", "get_rules", "get_tokens", "check_palette", "check_design",
                              "propose_change", "list_proposals", "get_art_dialogue", "get_art_catalog", "suggest_art"}
             art = (await c.call_tool("suggest_art", {"jobs": ["explain"], "feel": ["heritage"], "region": ["india"]})).structured_content
             assert art["mediums"] and art["styles"] and "art-chosen-from-brief" in art["rules_for_every_choice"]

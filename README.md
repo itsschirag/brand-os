@@ -28,6 +28,7 @@ AI agents can make logos, pages, ads and decks in seconds, but every run invents
 - [Commands](#commands)
 - [The rules, and how they're backed](#the-rules-and-how-theyre-backed)
 - [Choosing the brand's art](#choosing-the-brands-art)
+- [The studio: a team of specialist agents](#the-studio-a-team-of-specialist-agents)
 - [Project layout](#project-layout)
 - [Limits](#limits)
 - [Roadmap](#roadmap)
@@ -68,6 +69,7 @@ flowchart LR
 | 🎨 **Art direction** | 84 mediums and 88 styles, from photography and 3D to Art Deco, Bauhaus and regional traditions, plus 9 questions that rank the best fits. |
 | ✅ **Checks** | WCAG contrast, colour-blind confusion, distance from rivals' colours, and unapproved or retired values in real work. |
 | 🔐 **Approval flow** | No MCP tool can approve. People approve in a terminal by typing the proposal id; each decision is recorded with who, when and why. |
+| 👥 **Studio** | Ten specialist agents build or review a brand from a brief, work independently, criticise each other's work, revise it, and get an independent score. Disagreements are tracked, not voted away. |
 | 🧠 **Knowledge** | Eight topic files that explain the reasoning behind the rules, from brand strategy to production. |
 
 ## Quick start
@@ -133,6 +135,10 @@ Brand OS looks for brands in this order:
 | `get_art_catalog` | Returns the art mediums or styles, optionally by group. |
 | `suggest_art` | Ranks medium and style pairings from the answers, with reasons, watch-outs and the rules that apply. |
 
+The [studio](#the-studio-a-team-of-specialist-agents) adds 11 more tools: `studio_start`, `studio_next`,
+`studio_claim`, `studio_context`, `studio_submit`, `studio_review`, `studio_respond`, `studio_status`,
+`studio_resolve`, `studio_report` and `studio_propose`. Each checks that the calling agent's role allows it.
+
 ## Commands
 
 For people, in a terminal. Approving and rejecting only happen here.
@@ -147,6 +153,10 @@ For people, in a terminal. Approving and rejecting only happen here.
 | `brandos history <id>` | Lists saved versions. |
 | `brandos rollback <id> <version>` | Restores a saved version as a new, higher version, after you type the version to confirm. |
 | `brandos art` | Asks the art questions and prints ranked suggestions. |
+| `brandos studio list` | Lists studio runs. |
+| `brandos studio status <run>` | Shows a run's tasks, open disagreements, items waiting for you, and token use. |
+| `brandos studio report <run> [--html FILE]` | Prints the four separate results and can write the HTML dashboard. |
+| `brandos studio decide <run> <item>` | Settles a disagreement the agents passed to a person. |
 
 ## The rules, and how they're backed
 
@@ -189,11 +199,47 @@ Every suggestion comes with reasons, watch-outs and the rules that apply. Living
 
 The art catalogue covers art history and practice, and has been spot-checked for errors.
 
+## The studio: a team of specialist agents
+
+Ask Claude Code to *"run the Brand OS studio on this brief"*. The main session becomes the orchestrator and hands
+work to specialist subagents:
+
+| Team | Agents |
+|---|---|
+| Strategy | Market Research · Consumer Psychology · Brand Strategist |
+| Business | Commercial Strategy |
+| Creative | Creative Director · Brand Voice · Visual Identity |
+| Quality | Consistency Auditor · Devil's Advocate · Independent Evaluator |
+
+```mermaid
+flowchart LR
+    B[Brief] --> C[Independent drafts]
+    C --> R[Peer review]
+    R --> P[Replies and revisions]
+    P -->|points still open| R
+    P --> A[Audit and challenge]
+    A --> E[Independent evaluation]
+    E --> H{{Person decides}}
+```
+
+- **Independent first.** Agents in the same phase can't see each other's work until they've submitted their own.
+- **Real criticism.** Every point names its target, severity, kind and evidence. Authors must answer each one; revisions become new versions and the originals are kept.
+- **Disagreements are tracked.** Contradictions, unsupported claims, big score gaps, locked-value clashes, accessibility and cultural risks are flagged automatically, then sent for research or to a person. Nothing is settled by vote.
+- **Four separate results.** Brand quality (a weighted 10-part rubric), rule compliance, process quality, and market performance, which only real customers can show.
+- **People stay in charge.** The studio never changes a brand. Its decisions become normal proposals that a person approves.
+- **Pay for what you need.** Scopes run 1, 3, 6 or 10 agents, with bounded review rounds and a token budget.
+
+Agents without MCP can use the same engine through `brandos-studio <operation> '<json>'`. Details are in
+[`docs/studio/`](docs/studio/).
+
 ## Project layout
 
 ```text
 brand-os/
 ├── brandos/              # the program: models, store, checks, colour maths, art, MCP server, CLI
+│   └── studio/           # the multi-agent engine, dashboard and JSON command
+├── studio/               # agents.yaml (the 11 agent specs) and rubric.yaml
+├── agents/               # the specialist subagents, generated from studio/agents.yaml
 ├── brands/sample/        # an invented example brand (Moorlamp)
 ├── rules/
 │   ├── design.yaml  psychology.yaml  art.yaml
@@ -202,7 +248,8 @@ brand-os/
 │   └── conflicts/        # rated disagreements between principles
 ├── art/                  # forms.yaml (84 mediums, 88 styles) and dialogue.yaml
 ├── knowledge/            # eight topic files on design, branding and psychology
-├── skills/brand-os/      # usage guide shipped with the Claude Code plugin
+├── skills/               # brand-os (how to use Brand OS) and studio (how to run the team)
+├── docs/studio/          # architecture, registry, protocol, evaluation, governance, testing, cost
 ├── .claude-plugin/       # plugin and marketplace manifests
 ├── scripts/brandos-mcp   # plugin start-up script
 ├── tests/
@@ -216,6 +263,7 @@ brand-os/
 - **Code checks colours, fonts and contrast only.** `check_design` doesn't check colour-blind confusion; `check_palette` does, for the brand palette. Every other rule is judged by an AI or a person, and the tools list those so they still get checked.
 - **Colour-blind and rival-distance thresholds** are house settings, meant to be tuned.
 - **Approving rewrites `core.yaml`,** so comments in that file are lost.
+- **The studio checks structure, not truth.** It requires evidence fields and flags their absence, but it can't tell whether an agent really researched something. Its brand-quality score is the evaluator agent's judgment, not market proof.
 - **The sample brand, its rivals and its choices are invented.**
 
 ## Roadmap
