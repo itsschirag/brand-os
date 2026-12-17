@@ -1,3 +1,4 @@
+import io
 import shutil
 import sys
 from pathlib import Path
@@ -17,6 +18,14 @@ from brandos.store import BrandError, Store
 PROJECT = Path(__file__).resolve().parent.parent
 
 
+@pytest.fixture(autouse=True)
+def hermetic(monkeypatch, tmp_path_factory):
+    """Never touch a real brand: no BRANDOS_* settings from the shell, and an empty current folder."""
+    for name in ("BRANDOS_HOME", "BRANDOS_BRANDS", "BRANDOS_PROJECT", "BRANDOS_CLI"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.chdir(tmp_path_factory.mktemp("cwd"))
+
+
 @pytest.fixture
 def home(tmp_path):
     (tmp_path / "brands/sample").mkdir(parents=True)
@@ -28,7 +37,7 @@ def home(tmp_path):
 
 @pytest.fixture
 def store(home):
-    return Store(home)
+    return Store(home, brands=home / "brands")
 
 
 def edited(store, change):
@@ -90,8 +99,8 @@ def test_design_check(store):
     core = store.core("sample")
     assert check_design(core, {}, ["#1f5c4a"], [], ["inter"]) == []
     found = check_design(core, {}, ["#FF00FF"], [DesignPair(foreground="#E8A33D", background="#FAF6EE")], ["Papyrus"])
-    assert rules_hit(found, "error") == {"readable-contrast"}
-    assert len([f for f in found if f.severity == "warning"]) == 2
+    assert rules_hit(found, "error") == {"readable-contrast", "use-approved-values"}
+    assert len([f for f in found if f.rule == "use-approved-values"]) == 2  # off-brand color and font both fail
 
 
 # --- changes
@@ -138,7 +147,7 @@ def test_failing_and_stale_proposals_cannot_be_approved(store):
 def test_cli_refuses_without_terminal(store, monkeypatch):
     p = propose(store)
     monkeypatch.setattr(cli, "Store", lambda: store)
-    monkeypatch.setattr(sys, "stdin", open("/dev/null"))
+    monkeypatch.setattr(sys, "stdin", io.StringIO())
     assert cli.main(["approve", "sample", p.id]) == 2
     assert store.core("sample").version == "1.0"
 
@@ -146,7 +155,8 @@ def test_cli_refuses_without_terminal(store, monkeypatch):
 # --- step 3: the real server, over stdio, as an agent sees it
 def test_server_over_stdio(home):
     async def session():
-        params = StdioServerParameters(command=sys.executable, args=["-m", "brandos.server"], env={"BRANDOS_HOME": str(home)})
+        env = {"BRANDOS_HOME": str(home), "BRANDOS_BRANDS": str(home / "brands"), "PYTHONPATH": str(PROJECT)}
+        params = StdioServerParameters(command=sys.executable, args=["-m", "brandos.server"], env=env)
         async with Client(params) as c:
             names = {t.name for t in (await c.list_tools()).tools}
             assert names == {"list_brands", "get_brand", "get_rules", "get_tokens", "check_palette", "check_design",
@@ -157,7 +167,7 @@ def test_server_over_stdio(home):
             tokens = (await c.call_tool("get_tokens", {"brand": "sample"})).structured_content
             assert tokens["tokens"]["color"]["lead"]["$value"] == "#1F5C4A"
             rules = (await c.call_tool("get_rules", {"engine": "ui"})).structured_content["rules"]
-            assert rules and all("ui" in r["engines"] for r in rules)
+            assert rules and {r["id"] for r in rules} == {r.id for r in Store(home).rules(engine="ui")}
             change = {"brand": "sample", "path": "colors.lead", "new_value": "#5B2A6E", "reason": "r", "proposed_by": "agent"}
             refused = await c.call_tool("propose_change", change)
             assert refused.is_error and "needs evidence" in refused.content[0].text
@@ -167,7 +177,7 @@ def test_server_over_stdio(home):
             assert bad.structured_content["passed"] is False
 
     anyio.run(session)
-    assert Store(home).core("sample").version == "1.0"
+    assert Store(home, brands=home / "brands").core("sample").version == "1.0"
 
 
 def test_rules_must_cite_real_notes(store, home):
@@ -230,7 +240,6 @@ def test_project_brands_live_outside_the_program(home, tmp_path, monkeypatch):
     project = tmp_path / "project"
     project.mkdir()
     monkeypatch.chdir(project)
-    monkeypatch.delenv("BRANDOS_BRANDS", raising=False)
     assert Store(home).brands() == ["sample"]          # no project folder yet: bundled sample
     from brandos.cli import main
     assert main(["new", "acme", "Acme Lamps"]) == 0

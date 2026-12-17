@@ -2,7 +2,13 @@
 
 Usage: python -I verify_evidence.py <folder of book text as key.json> [evidence folder]
 """
-import json, re, sys, unicodedata, pathlib, yaml
+import json
+import pathlib
+import sys
+import unicodedata
+
+import yaml
+
 
 def squash(s):
     return "".join(c for c in unicodedata.normalize("NFKD", s).lower() if c.isalnum())
@@ -33,13 +39,17 @@ def main():
         for e in yaml.safe_load(f.read_text()) or []:
             n += 1
             problems = []
+            if missing := {"id", "kind", "p", "q"} - e.keys():
+                bad += 1; print(e.get("id", "?"), [f"missing {', '.join(sorted(missing))}"]); continue
             if e["id"] in seen: problems.append("duplicate id")
             seen.add(e["id"])
             if e["kind"] not in ("design", "psychology"): problems.append("kind")
             if len(e["q"].split()) > 25: problems.append("quote too long")
             if any(len(squash(x)) < 6 for x in e["q"].split(" | ")) or len(squash(e["q"])) < 12:
                 problems.append("quote or fragment too short")
-            if not found(e["q"], pages[e["p"] - 1]):
+            if not (isinstance(e["p"], int) and 1 <= e["p"] <= len(pages)):
+                problems.append(f"page {e['p']} is outside 1-{len(pages)}")
+            elif not found(e["q"], pages[e["p"] - 1]):
                 problems.append(f"not on p.{e['p']}; found on {[i+1 for i,p in enumerate(pages) if found(e['q'], p)][:5]}")
             if problems: bad += 1; print(e["id"], problems)
     print(f"{n} quotes checked, {bad} failed")

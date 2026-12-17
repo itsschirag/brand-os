@@ -1,4 +1,5 @@
 """The shape of a Brand Core. Unknown or malformed data is rejected."""
+import re
 from typing import Annotated, Literal
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, model_validator
@@ -7,9 +8,31 @@ from .color import normalize
 
 Status = Literal["locked", "flexible", "experimental"]
 Use = Literal["text", "large_text", "ui"]
+
+# Control characters (C0, DEL, C1 including NEL), and Unicode line separators and bidi overrides,
+# can rewrite or hide text on a terminal or in a file, so no stored text may contain them.
+_UNSAFE = re.compile(r"[\x00-\x08\x0b-\x1f\x7f-\x9f\u2028\u2029\u202a-\u202e\u2066-\u2069]")
+_NEWLINE = re.compile(r"[\n\t]")
+
+
+def _text(value: str) -> str:
+    if _UNSAFE.search(value):
+        raise ValueError("contains control or invisible formatting characters")
+    if not value.strip():
+        raise ValueError("must not be empty or only spaces")
+    return value
+
+
+def _line(value: str) -> str:
+    if _NEWLINE.search(value):
+        raise ValueError("must be a single line")
+    return _text(value)
+
+
 Hex = Annotated[str, AfterValidator(normalize)]
-Text = Annotated[str, Field(min_length=1)]
-Slug = Annotated[str, Field(pattern=r"^[a-z][a-z0-9_-]*$")]
+Text = Annotated[str, Field(min_length=1, max_length=4000), AfterValidator(_text)]
+Line = Annotated[str, Field(min_length=1, max_length=500), AfterValidator(_line)]  # agent-supplied, shown to approvers
+Slug = Annotated[str, Field(pattern=r"^[a-z][a-z0-9_-]*$", max_length=80)]
 
 
 class Strict(BaseModel):
@@ -97,24 +120,29 @@ class Finding(Strict):
 
 class Proposal(Strict):
     id: Slug
-    path: Text
-    old_value: Text
-    new_value: Text
-    reason: Text
-    evidence: list[Text] = []
-    proposed_by: Text
-    created: Text
+    path: Line
+    old_value: Line
+    new_value: Line
+    reason: Line
+    evidence: list[Line] = Field(default=[], max_length=20)
+    proposed_by: Line
+    created: Line
+    base_version: Line | None = None  # the brand version the proposal was made against
     status: Literal["open", "approved", "rejected"] = "open"
     findings: list[Finding] = []
 
 
 class Decision(Strict):
+    """One person's decision: an approval, a rejection or a rollback."""
     proposal: Slug
-    path: Text
-    old_value: Text
-    new_value: Text
-    reason: Text
-    evidence: list[Text] = []
-    decided_by: Text
-    date: Text
-    version: Text
+    outcome: Literal["approved", "rejected", "rolled_back"] = "approved"
+    path: Line
+    old_value: Line
+    new_value: Line
+    reason: Line
+    evidence: list[Line] = []
+    proposed_by: Line | None = None  # as the agent claimed it; not verified
+    decided_by: Line  # the terminal's login name; a record, not proof of identity
+    date: Line
+    version: Line  # the brand version after the decision (unchanged for a rejection)
+    core_sha256: str | None = None  # hash of core.yaml as written, to notice later hand edits

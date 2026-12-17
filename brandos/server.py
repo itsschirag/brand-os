@@ -1,20 +1,27 @@
 """MCP server. Agents can read, check and propose; none of these tools can approve."""
 import os
+from functools import wraps
 from typing import Any, Literal
 
+import yaml
 from mcp.server import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
+from mcp.types import ToolAnnotations
+from pydantic import BaseModel, ValidationError
 
-from .art import Answers, Level, suggest
-from .checks import check_core, check_design as run_design_checks
-from .models import DesignPair
-from .store import Store
+from .art import Answers, suggest
+from .checks import check_core
+from .checks import check_design as run_design_checks
+from .models import DesignPair, Use
+from .store import Store, errors_text
 
 INSTRUCTIONS = """Brand OS holds a brand's approved decisions, rules and design values.
-Read the brand with get_brand and get_rules before creating anything for it.
+Read the brand with get_brand, then get_rules for the stage or engine you are working on (the full list is large).
 Use your own connections (Figma, Canva and so on) to do the work, taking exact values from get_tokens.
 Afterwards read the real values back from that tool and pass them to check_design.
-To change the brand, call propose_change. Only a person can approve, in a terminal.
+To change the brand, call propose_change. Never approve or edit brand files yourself: by policy only a person
+approves, by typing the proposal id in their own terminal. That step prevents accidents; it cannot stop an agent
+that has shell access, so it relies on you following it.
 To choose the brand's art, ask the questions from get_art_dialogue, then call suggest_art and offer the person 2 or 3 options."""
 
 mcp = MCPServer("brand-os", instructions=INSTRUCTIONS, version="0.1.0")
@@ -24,47 +31,86 @@ Stage = Literal["discover", "define", "express", "launch", "grow", "mature"]
 Engine = Literal["brand", "ui", "advertising", "product"]
 
 
-def tool(fn):
-    """Register a tool and turn fixable problems into messages the agent can read."""
-    from functools import wraps
+READ = ToolAnnotations(read_only_hint=True, open_world_hint=False)
+WRITE = ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=False, open_world_hint=False)
 
-    @wraps(fn)
-    def safe(*args, **kwargs):
-        try:
-            return fn(*args, **kwargs)
-        except ValueError as e:  # includes BrandError and pydantic errors
-            raise ToolError(str(e)) from e
 
-    return mcp.tool()(safe)
+def _message(e: Exception) -> str:
+    if isinstance(e, ValidationError):
+        return errors_text(e)
+    if isinstance(e, ValueError):  # includes BrandError
+        return str(e)
+    if isinstance(e, OSError):
+        return f"file problem: {e.strerror or e}" + (f" ({e.filename})" if e.filename else "")
+    if isinstance(e, yaml.YAMLError):
+        return f"invalid YAML: {e}"
+    return f"{type(e).__name__}: {e}"
+
+
+def tool(annotations: ToolAnnotations = READ):
+    """Register a tool and turn every failure into a message the agent can read."""
+    def register(fn):
+        @wraps(fn)
+        def safe(*args, **kwargs):
+            try:
+                return fn(*args, **kwargs)
+            except ToolError:
+                raise
+            except (ValueError, OSError, KeyError, TypeError, yaml.YAMLError) as e:
+                raise ToolError(_message(e)) from e
+
+        return mcp.tool(annotations=annotations)(safe)
+    return register
 
 
 def _report(findings) -> dict[str, Any]:
     return {"passed": not any(f.severity == "error" for f in findings), "findings": [f.model_dump() for f in findings]}
 
 
-@tool
+class PairIn(BaseModel):
+    """A foreground/background pair read from a design."""
+    foreground: str
+    background: str
+    use: Use = "text"
+
+
+@tool()
 def list_brands() -> dict[str, Any]:
     """List the available brand ids."""
-    return {"brands": store.brands()}
+    return {"brands": store.brands(), "folder": str(store.brands_dir)}
 
 
-@tool
+@tool()
 def get_brand(brand: str, section: Literal["all", "strategy", "voice", "colors", "type", "pairs", "competitors", "art", "decisions"] = "all") -> dict[str, Any]:
-    """Get the approved brand, or one section. Every item has a status and a reason."""
+    """Get the approved brand, or one section. Strategy, voice, colors, type and art items have a status and a reason."""
     core = store.core(brand)
     if section == "decisions":
-        return {"version": core.version, "decisions": [d.model_dump() for d in store.decisions(brand)]}
+        return {"version": core.version, "decisions": [d.model_dump(exclude_none=True) for d in store.decisions(brand)]}
     data = core.model_dump()
     return data if section == "all" else {"version": core.version, section: data[section]}
 
 
-@tool
-def get_rules(stage: Stage | None = None, engine: Engine | None = None) -> dict[str, Any]:
-    """Get design rules, optionally for one stage or engine. If two conflict, show the user the trade-off."""
-    return {"rules": [r.model_dump() for r in store.rules(stage, engine)]}
+@tool()
+def get_rules(stage: Stage | None = None, engine: Engine | None = None, ids: list[str] | None = None,
+              detail: bool = False) -> dict[str, Any]:
+    """Get rules for a stage and/or engine as a compact list (id, level, judge, rule, where it applies).
+    Pass ids, or detail=true, for the full rules with their checks, reasons and sources.
+    Conflicts lists rated trade-offs between returned rules: show them to the user and let them choose."""
+    rules = store.rules(stage, engine)
+    if ids:
+        wanted = set(ids)
+        if unknown := wanted - {r.id for r in store.rules()}:
+            raise ToolError(f"unknown rule ids: {', '.join(sorted(unknown))}")
+        rules = [r for r in store.rules() if r.id in wanted]
+    full = bool(ids) or detail
+    keep = {"id", "kind", "level", "judge", "rule", "applies_when", "conflicts_with"}
+    out = [r.model_dump(exclude_none=True, exclude_defaults=not full, include=None if full else keep) for r in rules]
+    conflicts = [c.model_dump() for c in store.conflicts({r.id for r in rules})]
+    return {"count": len(out), "rules": out, "conflicts": conflicts,
+            **({} if full else {"more": "call get_rules with ids=[...] for check, why, evidence and sources"})}
 
 
-@tool
+@tool()
 def get_tokens(brand: str) -> dict[str, Any]:
     """Get approved colors and fonts as design tokens, ready to apply in Figma, code or another tool."""
     core = store.core(brand)
@@ -78,63 +124,86 @@ def get_tokens(brand: str) -> dict[str, Any]:
     }
 
 
-@tool
+@tool()
 def check_palette(brand: str) -> dict[str, Any]:
     """Check the brand's own palette for contrast, color-blindness and closeness to competitors."""
     return _report(check_core(store.core(brand)))
 
 
-@tool
-def check_design(brand: str, colors: list[str] = [], pairs: list[DesignPair] = [], fonts: list[str] = []) -> dict[str, Any]:
-    """Check values read from a real design. Give hex colors, foreground/background pairs and font families."""
+@tool()
+def check_design(brand: str, colors: list[str] | None = None, pairs: list[PairIn] | None = None,
+                 fonts: list[str] | None = None) -> dict[str, Any]:
+    """Check values read from a real design: hex colors, foreground/background pairs and font families
+    (a CSS stack is fine; its first family is checked). Colors or fonts outside the brand fail."""
+    colors, pairs, fonts = colors or [], pairs or [], fonts or []
     if not (colors or pairs or fonts):
         raise ToolError("nothing to check: give colors, pairs or fonts read from the design")
+    checked, bad = [], []
+    for i, p in enumerate(pairs):
+        try:
+            checked.append(DesignPair(foreground=p.foreground, background=p.background, use=p.use))
+        except ValidationError as e:
+            bad.append(f"pairs[{i}] {errors_text(e)}")
+    if bad:
+        raise ToolError("; ".join(bad))
     core = store.core(brand)
-    report = _report(run_design_checks(core, store.retired_colors(brand), colors, pairs, fonts))
-    return {**report, "version": core.version, "not_checked": "layout, imagery, wording and anything you did not pass in"}
+    report = _report(run_design_checks(core, store.retired_colors(brand), colors, checked, fonts))
+    return {**report, "version": core.version,
+            "not_checked": "color-blind confusion, layout, imagery, wording and anything you did not pass in"}
 
 
-@tool
+@tool()
 def get_art_dialogue() -> dict[str, Any]:
     """Get the questions to ask a person before suggesting which art the brand should use, and what to do after."""
     _, dialogue = store.art()
     return dialogue.model_dump()
 
 
-@tool
+@tool()
 def get_art_catalog(kind: Literal["mediums", "styles", "both"] = "both", group: str | None = None) -> dict[str, Any]:
-    """List art forms: mediums (photography, illustration, 3D...) and styles (art movements such as Art Deco)."""
+    """List art forms: mediums (photography, illustration, 3D...) and styles (art movements such as Art Deco).
+    group filters mediums only, for example 'illustration'."""
     catalog, _ = store.art()
-    out = {}
-    for k in ("mediums", "styles"):
-        if kind in (k, "both"):
-            out[k] = [f.model_dump(exclude_defaults=True) for f in getattr(catalog, k) if not group or f.group == group]
-    return {**out, "basis": "General art knowledge, not the curated books."}
+    groups = sorted({f.group for f in catalog.mediums if f.group})
+    if group and group not in groups:
+        raise ToolError(f"unknown group '{group}'; use one of: {', '.join(groups)}")
+    out: dict[str, Any] = {}
+    if kind in ("mediums", "both"):
+        out["mediums"] = [f.model_dump(exclude_defaults=True) for f in catalog.mediums if not group or f.group == group]
+    if kind in ("styles", "both"):
+        out["styles"] = [f.model_dump(exclude_defaults=True) for f in catalog.styles]
+    return {**out, "groups": groups, "basis": "General art knowledge and our judgment."}
 
 
-@tool
-def suggest_art(jobs: list[str] = [], feel: list[str] = [], places: list[str] = [], volume: Level | None = None,
-                budget: Level | None = None, makers: list[str] = [], region: list[str] = [], rivals: list[str] = [],
-                avoid: list[str] = []) -> dict[str, Any]:
-    """Rank art mediums and styles from the person's answers to get_art_dialogue. Offer options; the person decides."""
+@tool()
+def suggest_art(jobs: list[str] | None = None, feel: list[str] | None = None, places: list[str] | None = None,
+                volume: str | None = None, budget: str | None = None, makers: list[str] | None = None,
+                region: list[str] | None = None, rivals: list[str] | None = None,
+                avoid: list[str] | None = None) -> dict[str, Any]:
+    """Rank art mediums and styles from the person's answers to get_art_dialogue. Offer options; the person decides.
+    This does not read the brand core: fill answers from get_brand yourself and confirm them with the person."""
     catalog, dialogue = store.art()
-    answers = Answers(jobs=jobs, feel=feel, places=places, volume=volume, budget=budget, makers=makers,
-                      region=region, rivals=rivals, avoid=avoid)
+    answers = Answers.model_validate({"jobs": jobs or [], "feel": feel or [], "places": places or [], "volume": volume,
+                                      "budget": budget, "makers": makers or [], "region": region or [],
+                                      "rivals": rivals or [], "avoid": avoid or []})
     return suggest(catalog, dialogue, answers)
 
 
-@tool
-def propose_change(brand: str, path: str, new_value: str, reason: str, proposed_by: str, evidence: list[str] = []) -> dict[str, Any]:
-    """Suggest a change such as path 'colors.lead' or 'art.medium'. Locked items need evidence. The brand does not change until a person approves."""
-    p = store.propose(brand, path, new_value, reason, evidence, proposed_by)
+@tool(WRITE)
+def propose_change(brand: str, path: str, new_value: str, reason: str, proposed_by: str,
+                   evidence: list[str] | None = None) -> dict[str, Any]:
+    """Suggest a change such as path 'colors.lead' or 'art.medium'. Locked items need evidence.
+    The brand does not change until a person approves it in their terminal."""
+    p = store.propose(brand, path, new_value, reason, evidence or [], proposed_by)
     cli = os.environ.get("BRANDOS_CLI", "brandos")
-    return {**p.model_dump(), "next_step": f"Ask the user to review it by running, from the project folder: {cli} approve {brand} {p.id}"}
+    return {**p.model_dump(exclude_none=True),
+            "next_step": f"Ask the user to review it by running, from the project folder: {cli} approve {brand} {p.id}"}
 
 
-@tool
+@tool()
 def list_proposals(brand: str) -> dict[str, Any]:
     """List changes waiting for a person's decision."""
-    return {"proposals": [p.model_dump() for p in store.proposals(brand)]}
+    return {"proposals": [p.model_dump(exclude_none=True) for p in store.proposals(brand)]}
 
 
 def main() -> None:

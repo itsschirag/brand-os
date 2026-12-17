@@ -14,6 +14,8 @@ CVD = {
 
 def normalize(value: str) -> str:
     """Return #RRGGBB, accepting #RGB and lower case."""
+    if not isinstance(value, str) or not value.isascii():
+        raise ValueError(f"{value!r} is not a hex color such as #1F5C4A")
     v = value.strip().upper()
     if re.fullmatch(r"#[0-9A-F]{3}", v):
         v = "#" + "".join(c * 2 for c in v[1:])
@@ -24,19 +26,23 @@ def normalize(value: str) -> str:
 
 def linear(value: str) -> tuple[float, float, float]:
     h = normalize(value)
-    channels = (int(h[i : i + 2], 16) / 255 for i in (1, 3, 5))
-    return tuple(c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in channels)
+    r, g, b = (int(h[i : i + 2], 16) / 255 for i in (1, 3, 5))
+
+    def lin(c: float) -> float:
+        return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+
+    return lin(r), lin(g), lin(b)
 
 
 def contrast(a: str, b: str) -> float:
     """WCAG 2 contrast ratio, 1 to 21."""
-    lum = sorted((sum(w * c for w, c in zip((0.2126, 0.7152, 0.0722), linear(x))) for x in (a, b)), reverse=True)
+    lum = sorted((sum(w * c for w, c in zip((0.2126, 0.7152, 0.0722), linear(x), strict=True)) for x in (a, b)), reverse=True)
     return (lum[0] + 0.05) / (lum[1] + 0.05)
 
 
 def _oklab(rgb) -> tuple[float, float, float]:
     r, g, b = rgb
-    l = math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b)
+    l = math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b)  # noqa: E741 (OKLab axis name)
     m = math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b)
     s = math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b)
     return (
@@ -47,7 +53,7 @@ def _oklab(rgb) -> tuple[float, float, float]:
 
 
 def _simulate(rgb, kind: str):
-    return tuple(min(1.0, max(0.0, sum(w * c for w, c in zip(row, rgb)))) for row in CVD[kind])
+    return tuple(min(1.0, max(0.0, sum(w * c for w, c in zip(row, rgb, strict=True)))) for row in CVD[kind])
 
 
 def distance(a: str, b: str, vision: str | None = None) -> float:

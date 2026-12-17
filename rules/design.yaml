@@ -525,6 +525,7 @@
   engines: [brand, advertising]
   rule: "Lead with one message and repeat it everywhere, varying the words and pictures rather than copying them."
   check: "Home page, ads and sales talk open with the same promise, in words that fit each place."
+  applies_when: "The brand's lead promise in media, kept the same but worded to fit each place; not alerts inside a product."
   why: "Several lead messages compete with each other. Miller says repeat the message; Wheeler says reinforce it without simply repeating it."
   evidence: expert_opinion
   informed_by: "Miller, Wheeler and Meyerson"
@@ -627,6 +628,7 @@
   engines: [ui]
   rule: "Never lose people's work, let them undo actions, and ask for confirmation only where undo is impossible."
   check: "Closing, crashing or timing out keeps the work or offers to save it; destructive actions can be undone, and any confirmation names what will be lost."
+  applies_when: "Any destructive action: prefer undo; confirm only where undo is impossible."
   why: "People will make mistakes, so mistakes should be cheap. Undo beats confirmation, because people are sure right after they ask for something."
   evidence: expert_opinion
   informed_by: "Norman, Weinschenk, Wheeler and Meyerson"
@@ -1169,7 +1171,7 @@
   stages: [launch, grow, mature]
   engines: [ui, advertising]
   rule: "Finished work uses current brand colors and fonts."
-  check: "Retired colors are errors; unknown colors and fonts are warnings to review."
+  check: "check_design fails on retired colors and on colors or fonts that are not in the brand, naming the nearest approved value."
   evidence: house_rule
   informed_by: "Brand OS"
 - id: not-color-alone
@@ -1179,7 +1181,7 @@
   stages: [express, launch]
   engines: [brand, ui]
   rule: "Never rely on color alone to carry meaning."
-  check: "Wherever color carries meaning, a second cue (text, icon, pattern or position) carries the same meaning; the simulated color-blindness distance is an extra warning, not a way to pass. Brand OS gives that warning automatically; a person confirms the second cue."
+  check: "Wherever color carries meaning, a second cue (text, icon, pattern or position) carries the same meaning; the simulated color-blindness distance is an extra warning, not a way to pass. check_palette and brandos validate give that warning for the brand palette; check_design does not, so a person confirms the second cue in each design."
   evidence: standard
   informed_by: "WCAG 2.2; the distance threshold is a house heuristic"
   sources: [wein-14]

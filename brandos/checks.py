@@ -42,8 +42,25 @@ def check_core(core: Core) -> list[Finding]:
     return out
 
 
+def font_family(value: str) -> str:
+    """The first family of a CSS font stack, without quotes: '"Inter", sans-serif' -> 'Inter'."""
+    return value.split(",", maxsplit=1)[0].strip().strip("'\"").strip()
+
+
 def check_design(core: Core, retired: dict[str, str], colors: list[str], pairs: list[DesignPair], fonts: list[str]) -> list[Finding]:
-    """Compare values found in a piece of work with the approved Core."""
+    """Compare values found in a piece of work with the approved Core. Values outside the brand fail."""
+    bad = []
+    for i, c in enumerate(colors):
+        try:
+            normalize(c)
+        except ValueError:
+            bad.append(f"colors[{i}] {c!r}")
+    for i, f in enumerate(fonts):
+        if not isinstance(f, str) or not font_family(f):
+            bad.append(f"fonts[{i}] {f!r}")
+    if bad:
+        raise ValueError("not valid: " + ", ".join(bad) + "; colors are hex such as #1F5C4A, fonts are family names")
+
     out: list[Finding] = []
     approved = {c.value: k for k, c in core.colors.items()}
     used = dict.fromkeys([normalize(c) for c in colors] + [v for p in pairs for v in (p.foreground, p.background)])
@@ -56,12 +73,13 @@ def check_design(core: Core, retired: dict[str, str], colors: list[str], pairs: 
                 message=f"{value} is a retired '{name}' color; use {core.colors[name].value}"))
         else:
             near = min(core.colors, key=lambda k: distance(value, core.colors[k].value))
-            out.append(Finding(severity="warning", rule="use-approved-values",
+            out.append(Finding(severity="error", rule="use-approved-values",
                 message=f"{value} is not in the brand; nearest is '{near}' {core.colors[near].value}"))
     for p in pairs:
         out += _contrast(p.foreground, p.background, p.use, f"{p.foreground} on {p.background}")
     allowed = {i.value.casefold() for i in core.type.values()}
-    for font in dict.fromkeys(fonts):
-        if font.strip().casefold() not in allowed:
-            out.append(Finding(severity="warning", rule="use-approved-values", message=f"font '{font}' is not in the brand"))
+    for font in dict.fromkeys(font_family(f) for f in fonts):
+        if font.casefold() not in allowed:
+            out.append(Finding(severity="error", rule="use-approved-values",
+                message=f"font '{font}' is not in the brand; approved: {', '.join(i.value for i in core.type.values())}"))
     return out

@@ -7,17 +7,17 @@ description: How to work with Brand OS, the brand's approved decisions, rules an
 
 Brand OS holds approved brand decisions. You, the agent, connect it to other tools.
 
-1. Call `get_brand` and `get_rules` before creating anything for a brand.
+1. Call `get_brand`, then `get_rules` for the stage or engine you are working on, before creating anything for a brand. Ask for full detail with `ids` only for the rules you apply.
 2. Take exact values from `get_tokens`. Never invent or round a brand value.
 3. Apply them with whatever connection you have: Figma, Canva, code or another tool. If you have none, say so.
 4. Read the real values back from that tool and pass them to `check_design`. Do not check from memory.
 5. Report errors, warnings and what was not checked. Rules judged by `human` need a person.
-6. When two rules conflict, show the trade-off and let the user choose. Each rule's `applies_when` says where it fits.
+6. When two rules conflict, `get_rules` returns the rated trade-off: show it and let the user choose. Each rule's `applies_when` says where it fits.
 
 ## Where brands live
 
 Brands are stored in the project, in `.brand-os/brands/<id>/core.yaml`. If `list_brands` returns nothing,
-ask the person to start one in their terminal, from the project folder:
+ask the person to start one in their terminal, from the project folder (any subfolder works too):
 
     ~/.claude/plugins/data/<plugin-folder>/brandos new <id> "<Brand Name>"
 
@@ -38,6 +38,6 @@ but the person writes them into `core.yaml` and runs `brandos validate <id>`.
 
 - Use `propose_change` with a reason. Locked items also need real evidence; never make it up.
 - Only a person approves, by running the `approve` command from `next_step` in their own terminal.
-  Do not run `approve` or `reject` yourself, and do not edit `core.yaml`, `decisions.yaml`, `history/`
-  or `proposals/` to get around this.
+  By policy, never run `approve`, `reject` or `rollback` yourself, and never edit `core.yaml`, `decisions.yaml`,
+  `history/` or `proposals/` to get around this. The terminal step prevents accidents; it relies on you to respect it.
 - After approval, call `get_tokens` again, update the connected tools, then run `check_design`.

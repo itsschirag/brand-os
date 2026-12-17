@@ -3,10 +3,8 @@
 The catalog (art/forms.yaml) is general art knowledge, not the books; its tags are our judgment.
 Suggestions are a ranked starting point for a conversation with a person, never a decision.
 """
-from pathlib import Path
 from typing import Literal
 
-import yaml
 from pydantic import field_validator, model_validator
 
 from .models import Slug, Strict, Text
@@ -103,10 +101,17 @@ class Answers(Strict):
     rivals: list[str] = []
     avoid: list[str] = []
 
+    @field_validator("jobs", "feel", "places", "makers", "region", "rivals", "avoid")
+    @classmethod
+    def _unique(cls, v: list[str]) -> list[str]:
+        """The same answer twice counts once."""
+        return list(dict.fromkeys(x.strip() for x in v if x.strip()))
 
-def _load(root: Path) -> tuple[Catalog, Dialogue]:
-    read = lambda name: yaml.safe_load((root / "art" / name).read_text(encoding="utf-8"))
-    return Catalog.model_validate(read("forms.yaml")), Dialogue.model_validate(read("dialogue.yaml"))
+    @model_validator(mode="after")
+    def _none_alone(self):
+        if "none" in self.region and len(self.region) > 1:
+            raise ValueError("region: 'none' cannot be combined with a named culture")
+        return self
 
 
 def check_answers(catalog: Catalog, dialogue: Dialogue, a: Answers) -> None:
@@ -123,16 +128,38 @@ def check_answers(catalog: Catalog, dialogue: Dialogue, a: Answers) -> None:
             raise ValueError(f"{q.id}: pick at most {q.multi}")
 
 
+REGION_RULES = ["respect-sacred-symbols", "no-stereotypes"]
+
+
 def _rules(form: Form) -> list[str]:
     out = [r for flag in form.flags for r in FLAG_RULES.get(flag, [])]
+    if form.region:
+        out += REGION_RULES
     out += [r for job in form.jobs for r in JOB_RULES.get(job, [])]
     if form.era:
         out.append("borrow-with-understanding")
     return list(dict.fromkeys(out))
 
 
+def _culture(f: Form, a: Answers) -> tuple[int, list[str], list[str]]:
+    """Score a form's cultural roots against the cultures the person named."""
+    if named := [r for r in f.region if r in a.region]:
+        watch = ["a living tradition: work with, pay and credit artists from it"] if "cultural" in f.flags else []
+        return 4, [f"draws on {', '.join(named)}, the culture you named"], watch
+    if "cultural" not in f.flags:
+        return 0, [], []
+    if "other" in a.region:
+        return -3, [], ["a living tradition from a different culture than the one you named; use only with its artists"]
+    return -3, [], ["a living tradition from a culture you did not name; use only with its artists"]
+
+
+def _excluded(f: Form, a: Answers) -> bool:
+    """Living traditions are left out when the person said no particular culture."""
+    return f.id in a.avoid or ("none" in a.region and "cultural" in f.flags)
+
+
 def _medium(f: Form, a: Answers) -> tuple[int, list[str], list[str]]:
-    score, why, watch = 0, [], []
+    score, why, watch = _culture(f, a)
     if jobs := [j for j in a.jobs if j in f.jobs]:
         score += 3 * len(jobs); why.append("does: " + ", ".join(jobs))
     if feel := [x for x in a.feel if x in f.feel]:
@@ -141,21 +168,18 @@ def _medium(f: Form, a: Answers) -> tuple[int, list[str], list[str]]:
         score += len(places); why.append("works in: " + ", ".join(places))
     if missing := [p for p in a.places if p not in f.places]:
         watch.append("less suited to: " + ", ".join(missing))
-    if a.budget and LEVEL[f.cost] > LEVEL[a.budget]:
-        score -= 3 * (LEVEL[f.cost] - LEVEL[a.budget]); watch.append(f"usually costs more than a {a.budget} budget")
-    if a.volume and LEVEL[f.scales] < LEVEL[a.volume]:
-        score -= 3 * (LEVEL[a.volume] - LEVEL[f.scales]); watch.append("hard to keep consistent at the volume you need")
+    cost, scales = LEVEL[f.cost or "low"], LEVEL[f.scales or "high"]  # mediums always have both (Catalog checks)
+    if a.budget and cost > LEVEL[a.budget]:
+        score -= 3 * (cost - LEVEL[a.budget]); watch.append(f"usually costs more than a {a.budget} budget")
+    if a.volume and scales < LEVEL[a.volume]:
+        score -= 3 * (LEVEL[a.volume] - scales); watch.append("hard to keep consistent at the volume you need")
     return score, why, watch
 
 
 def _style(f: Form, a: Answers) -> tuple[int, list[str], list[str]]:
-    score, why, watch = 0, [], []
+    score, why, watch = _culture(f, a)
     if feel := [x for x in a.feel if x in f.feel]:
         score += 2 * len(feel); why.append("feels: " + ", ".join(feel))
-    if named := [r for r in f.region if r in a.region]:
-        score += 4; why.append(f"draws on {', '.join(named)}, the culture you named")
-    elif "cultural" in f.flags:
-        score -= 3; watch.append("a living tradition from a culture you did not name; use only with its artists")
     return score, why, watch
 
 
@@ -166,14 +190,18 @@ def suggest(catalog: Catalog, dialogue: Dialogue, a: Answers, top: int = 5) -> d
     def rank(forms, scorer):
         out = []
         for f in forms:
-            if f.id in a.avoid:
+            if _excluded(f, a):
                 continue
             score, why, watch = scorer(f, a)
             if f.id in a.rivals:
                 score -= 5; watch.append("a main rival already uses this (study-rivals-first)")
             out.append({"id": f.id, "name": f.name, "score": score, "traits": f.traits, "why": why,
                         "watch_out": watch, "rules": _rules(f), **({"era": f.era} if f.era else {})})
-        return sorted(out, key=lambda x: (-x["score"], x["name"]))[:top]
+        out.sort(key=lambda x: (-x["score"], x["name"]))
+        if len(out) > top:  # never hide options that tie with the last one shown
+            cut = out[top - 1]["score"]
+            out = [x for x in out if x["score"] >= cut]
+        return out
 
     always = ALWAYS + [r for m in a.makers for r in MAKER_RULES.get(m, [])]
     return {"mediums": rank(catalog.mediums, _medium), "styles": rank(catalog.styles, _style),
@@ -183,4 +211,4 @@ def suggest(catalog: Catalog, dialogue: Dialogue, a: Answers, top: int = 5) -> d
 def rule_ids_used(dialogue: Dialogue) -> set[str]:
     """Every rule id the art code or dialogue points to, so tests can check they exist."""
     ids = set(ALWAYS) | {r for d in (FLAG_RULES, JOB_RULES, MAKER_RULES) for rs in d.values() for r in rs}
-    return ids | {"borrow-with-understanding"} | {r for q in dialogue.questions for r in q.rules}
+    return ids | {"borrow-with-understanding"} | set(REGION_RULES) | {r for q in dialogue.questions for r in q.rules}

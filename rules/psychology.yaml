@@ -335,6 +335,7 @@
   engines: [advertising]
   rule: "Compare only with real things: no invented \"was\" prices or numbers, and no comparison items picked to rig the choice."
   check: "Every \"was\" price was really charged, and every compared item is one a buyer would really consider and can buy."
+  applies_when: "Any price or product comparison, including with rivals: only real, relevant items, compared fairly."
   why: "The first number people see pulls their later judgment, and things look different depending on what stands next to them."
   evidence: research
   informed_by: "Kahneman, Cialdini"
@@ -638,8 +639,9 @@
   engines: [brand, advertising]
   rule: "The identity should be recognizable when the name is hidden."
   check: "Show unbranded samples to real people and record who they think it is."
+  why: "Recognition without the name shows the brand's own cues are doing the work; if people need the name, the cues are not yet distinctive."
   applies_when: "Identity and advertising: being noticed and remembered as this brand."
-  evidence: research
+  evidence: expert_opinion
   informed_by: "Sharp, Romaniuk"
   sources: [gap-12, dbi-72, sharp-04]
   conflicts_with: [one-sentence-position, reach-new-buyers, stand-apart]

@@ -1,6 +1,7 @@
 # The art dialogue: questions an agent asks before suggesting which art to use.
-# Ask them in order, in plain words, one or two at a time. Fill in what the brand core already answers
-# (voice, audience, competitors) and confirm it with the person instead of asking again.
+# Ask them in order, in plain words, one or two at a time. suggest_art does not read the brand core itself:
+# you, the agent, fill in what get_brand already answers (voice, audience, competitors) and confirm it with
+# the person instead of asking again.
 # Answers go to suggest_art (MCP) or `brandos art` (terminal). Tags are defined in art/forms.yaml.
 #
 # Wheeler and Meyerson: decide which kinds of visuals will tell the brand's stories (dbi-118), and make

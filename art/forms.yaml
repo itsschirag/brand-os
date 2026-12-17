@@ -149,7 +149,7 @@ styles:
   - {id: pre-raphaelite, name: "Pre-Raphaelite", era: "1848 to c. 1900", traits: "Detailed, jewel-colored medieval and literary scenes.", feel: [heritage, expressive, natural]}
   - {id: victorian, name: "Victorian ornament", era: "c. 1837 to 1901", traits: "Ornate frames, mixed decorative type, engraved detail.", feel: [heritage, premium, playful], flags: [fine_detail]}
   - {id: ukiyo-e, name: "Ukiyo-e (Japanese woodblock prints)", era: "c. 1600 to 1900", traits: "Flat color areas, strong outlines, waves, actors and landscapes.", feel: [heritage, calm, expressive], region: japan, flags: [cultural]}
-  - {id: mughal-rajput, name: "Mughal and Rajput miniatures", era: "c. 1550 to 1850", traits: "Small, detailed court and nature scenes, rich borders.", feel: [heritage, premium], region: india, flags: [cultural, fine_detail]}
+  - {id: mughal-rajput, name: "Mughal and Rajput miniatures", era: "c. 1550 to 1850", traits: "Small, detailed court and nature scenes, rich borders.", feel: [heritage, premium], region: [india, pakistan], flags: [cultural, fine_detail]}
 
   # 1870 to 1920
   - {id: impressionism, name: "Impressionism", era: "c. 1870 to 1890", traits: "Loose brushwork capturing light and passing moments.", feel: [calm, natural, warm]}

@@ -2,7 +2,11 @@
 
 Usage: python -I show_sources.py <folder of book text> <rule file> <start> <end>
 """
-import json, pathlib, sys, yaml
+import json
+import pathlib
+import sys
+
+import yaml
 
 here = pathlib.Path(__file__).parent
 text, name, start, end = pathlib.Path(sys.argv[1]), sys.argv[2], int(sys.argv[3]), int(sys.argv[4])

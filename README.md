@@ -106,16 +106,27 @@ Then connect your agent:
 
 Agents that don't read `AGENTS.md` still get a short version of it from the server.
 
+### Where brands are stored
+
+Brand OS looks for brands in this order:
+
+1. The folder named by `BRANDOS_BRANDS`, if set.
+2. The nearest `.brand-os/brands` folder, from the current folder upward, so commands work from any subfolder of a project.
+3. With the plugin: `.brand-os/brands` in the current project, never the bundled sample.
+4. Otherwise, the bundled `brands/` folder that holds the invented sample.
+
+`brandos validate` prints the folder it used.
+
 ## MCP tools
 
 | Tool | What it does |
 |---|---|
 | `list_brands` | Lists the available brand ids. |
 | `get_brand` | Returns the approved brand, or one section: strategy, voice, colours, type, pairs, competitors, art or decisions. |
-| `get_rules` | Returns rules, optionally filtered by stage (discover → mature) and engine (brand, ui, advertising, product). |
+| `get_rules` | Returns a compact list of rules for a stage (discover → mature) and/or engine (brand, ui, advertising, product), with the rated trade-offs between them. Pass `ids` for full detail. |
 | `get_tokens` | Returns approved colours and fonts as design tokens, ready for Figma or code. |
 | `check_palette` | Checks the brand's own palette for contrast, colour-blind confusion and closeness to rivals. |
-| `check_design` | Compares the colours, pairs and fonts found in real work with the approved brand. |
+| `check_design` | Compares the colours, pairs and fonts found in real work with the approved brand. Anything outside the brand fails. |
 | `propose_change` | Suggests a change with a reason. Locked items need evidence. Nothing changes until a person approves. |
 | `list_proposals` | Lists changes waiting for a decision. |
 | `get_art_dialogue` | Returns the 9 questions to ask before choosing art. |
@@ -129,10 +140,12 @@ For people, in a terminal. Approving and rejecting only happen here.
 | Command | What it does |
 |---|---|
 | `brandos new <id> "<Name>"` | Starts a brand in `./.brand-os/brands/` from the sample's layout. Replace every value. |
-| `brandos validate <id>` | Checks the brand's files and palette. |
+| `brandos validate <id>` | Checks every file of the brand (core, decisions, proposals), the rules and art data, and the palette. Warns if `core.yaml` was edited outside an approval. |
 | `brandos proposals <id>` | Lists open proposals. |
 | `brandos approve <id> <proposal>` | Shows the change and its checks, then asks you to type the id to approve. |
-| `brandos reject <id> <proposal>` | Rejects a proposal. |
+| `brandos reject <id> <proposal>` | Rejects a proposal; the rejection is recorded. |
+| `brandos history <id>` | Lists saved versions. |
+| `brandos rollback <id> <version>` | Restores a saved version as a new, higher version, after you type the version to confirm. |
 | `brandos art` | Asks the art questions and prints ranked suggestions. |
 
 ## The rules, and how they're backed
@@ -143,7 +156,7 @@ For people, in a terminal. Approving and rejecting only happen here.
 | `rules/psychology.yaml` | 54 | Persuasion, memory, attention, decisions, trust, honest marketing |
 | `rules/art.yaml` | 12 | Choosing and making art, rights, AI images, consent, accessibility |
 
-Each rule has a **level** (31 must pass, 122 scored, 15 advisory), a **judge** (code, AI or a person), the **stages** and **engines** it applies to, and an honest **evidence label**:
+Rules that pull against each other carry an `applies_when` scope saying where each one fits. Each rule has a **level** (31 must pass, 122 scored, 15 advisory), a **judge** (code, AI or a person), the **stages** and **engines** it applies to, and an honest **evidence label**:
 
 | Evidence label | Rules | Meaning |
 |---|---:|---|
@@ -198,8 +211,9 @@ brand-os/
 
 ## Limits
 
-- **Approval prevents accidents; it isn't a security barrier.** The server has no approve tool, and the command needs a terminal and a typed confirmation, but an agent with full shell access could still edit the files.
-- **Code checks colours, fonts and contrast only.** Every other rule is judged by an AI or a person, and the tools list those so they still get checked.
+- **Approval prevents accidents; it isn't a security barrier.** The server has no approve tool, the command needs a terminal and a typed confirmation, and proposal text is shown escaped so it can't disguise itself. But an agent with full shell access could still edit the files; `brandos validate` warns when `core.yaml` changed outside an approval. The recorded approver is the terminal's login name, not a verified identity.
+- **Locking is POSIX-only.** On Windows, avoid two people approving the same brand at the same moment.
+- **Code checks colours, fonts and contrast only.** `check_design` doesn't check colour-blind confusion; `check_palette` does, for the brand palette. Every other rule is judged by an AI or a person, and the tools list those so they still get checked.
 - **Colour-blind and rival-distance thresholds** are house settings, meant to be tuned.
 - **Approving rewrites `core.yaml`,** so comments in that file are lost.
 - **The sample brand, its rivals and its choices are invented.**

@@ -1,20 +1,51 @@
-"""Commands for people. Approving and rejecting only happen here."""
+"""Commands for people. Approving, rejecting and rolling back only happen here."""
 import argparse
 import getpass
+import os
 import sys
 
 from pydantic import ValidationError
 
 from .art import Answers, suggest
 from .checks import check_core
-from .store import Store
+from .store import LOCAL, BrandError, Store, errors_text
+
+
+def _safe(value) -> str:
+    """Show text so it cannot move the cursor or hide anything: control characters become visible escapes."""
+    text = str(value)
+    return "".join(c if c.isprintable() else repr(c)[1:-1] for c in text)
+
+
+def _q(value) -> str:
+    return f"\"{_safe(value)}\""
+
+
+def _cli_name() -> str:
+    return os.environ.get("BRANDOS_CLI", "brandos")
 
 
 def _show(findings) -> None:
     for f in findings:
-        print(f"  {f.severity.upper():7} {f.rule}: {f.message}")
+        print(f"  {f.severity.upper():7} {f.rule}: {_safe(f.message)}")
     if not findings:
         print("  All code checks passed.")
+
+
+def _who() -> str:
+    """The login name, for the record. It is what the terminal reports, not a verified identity."""
+    try:
+        return getpass.getuser()
+    except (OSError, KeyError):
+        return "unknown"
+
+
+def _confirm(prompt: str, expected: str) -> bool:
+    try:
+        return input(prompt).strip() == expected
+    except (EOFError, KeyboardInterrupt):
+        print()
+        return False
 
 
 def _art(store: Store) -> int:
@@ -24,75 +55,116 @@ def _art(store: Store) -> int:
         return 2
     catalog, dialogue = store.art()
     answers: dict = {}
-    for q in dialogue.questions:
-        print(f"\n{q.ask}\n  ({q.why})")
-        for key, text in q.options.items():
-            print(f"  {key:13} {text}")
-        while True:
-            raw = [v.strip() for v in input("> ").replace(",", " ").split() if v.strip() and v.strip() != "none"]
-            value = raw if (q.free or (q.multi or 1) > 1) else (raw[0] if raw else None)
-            try:
-                Answers(**{**answers, q.id: value})
-                answers[q.id] = value
-                suggest(catalog, dialogue, Answers(**answers))
-                break
-            except ValidationError:
-                print("  choose from the list above")
-            except ValueError as e:
-                print(f"  {e}")
+    try:
+        for q in dialogue.questions:
+            single = not q.free and (q.multi or 1) == 1
+            print(f"\n{q.ask}\n  ({q.why})")
+            for key, text in q.options.items():
+                print(f"  {key:13} {text}")
+            print("  (press Enter to skip" + ("" if single else "; separate several answers with spaces") + ")")
+            while True:
+                raw = [v.strip() for v in input("> ").replace(",", " ").split() if v.strip()]
+                if q.id != "region":
+                    raw = [v for v in raw if v != "none"]
+                if single and len(raw) > 1:
+                    print("  pick one")
+                    continue
+                value = (raw[0] if raw else None) if single else raw
+                try:
+                    trial = Answers(**{**answers, q.id: value})
+                    suggest(catalog, dialogue, trial)
+                    answers[q.id] = value
+                    break
+                except ValidationError as e:
+                    print(f"  {errors_text(e)}")
+                except ValueError as e:
+                    print(f"  {e}")
+    except (EOFError, KeyboardInterrupt):
+        print("\nStopped; nothing was saved.")
+        return 130
     result = suggest(catalog, dialogue, Answers(**answers))
     for kind in ("mediums", "styles"):
         print(f"\nSuggested {kind}:")
         for f in result[kind]:
-            print(f"  {f['name']} (score {f['score']}): {'; '.join(f['why']) or 'no strong match'}")
+            era = f" [{f['era']}]" if f.get("era") else ""
+            print(f"  {f['name']} ({f['id']}){era}, score {f['score']}: {'; '.join(f['why']) or 'no strong match'}")
+            print(f"      {f['traits']}")
             for w in f["watch_out"]:
                 print(f"      watch out: {w}")
+            if f["rules"]:
+                print(f"      rules: {', '.join(f['rules'])}")
     print("\nRules for every choice: " + ", ".join(result["rules_for_every_choice"]))
-    print(f"\n{result['next']}\n{result['basis']}")
+    print("\nNext: offer two or three pairings of one medium and one style, sketch each in a real layout, "
+          "then record the choice as a proposal on art.medium and art.style for approval.")
+    print(result["basis"])
     return 0
+
+
+def _art_summary(store: Store) -> str:
+    catalog, _ = store.art()
+    return f"{len(catalog.mediums)} mediums and {len(catalog.styles)} styles loaded"
+
+
+def _validate(store: Store, brand: str) -> int:
+    print(f"Brands folder: {store.brands_dir}")
+    problems = 0
+    core = store.core(brand)
+    print(f"{_safe(core.name)} v{core.version}: core.yaml is valid")
+    for label, load in (("rules", lambda: f"{len(store.rules())} rules and {len(store.conflicts())} conflicts loaded"),
+                        ("art", lambda: _art_summary(store)),
+                        ("decisions", lambda: f"{len(store.decisions(brand))} decisions recorded"),
+                        ("proposals", lambda: f"{len(store.proposals(brand, None))} proposals on file")):
+        try:
+            print(f"  {label}: {load()}")
+        except (ValueError, OSError) as e:
+            problems += 1
+            print(f"  ERROR   {label}: {_safe(e)}")
+    if warning := store.edited_by_hand(brand):
+        print(f"  WARNING {warning}")
+    findings = check_core(core)
+    print("Palette checks:")
+    _show(findings)
+    return int(problems > 0 or any(f.severity == "error" for f in findings))
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="brandos", description="Review and approve brand changes")
     sub = parser.add_subparsers(dest="command", required=True)
-    for name, text in (("validate", "check a brand's files and palette"), ("proposals", "list open proposals"),
-                       ("approve", "review and approve a proposal"), ("reject", "reject a proposal")):
-        p = sub.add_parser(name, help=text)
-        p.add_argument("brand")
+    for name, text in (("validate", "check every file of a brand"), ("proposals", "list open proposals"),
+                       ("approve", "review and approve a proposal"), ("reject", "reject a proposal"),
+                       ("history", "list saved versions"), ("rollback", "restore a saved version as a new version")):
+        cmd = sub.add_parser(name, help=text)
+        cmd.add_argument("brand")
         if name in ("approve", "reject"):
-            p.add_argument("proposal")
+            cmd.add_argument("proposal")
+        if name == "rollback":
+            cmd.add_argument("version")
     sub.add_parser("art", help="answer the art questions and see suggested art forms")
-    p = sub.add_parser("new", help="start a new brand in ./.brand-os/brands (or BRANDOS_BRANDS)")
-    p.add_argument("brand")
-    p.add_argument("name")
+    new = sub.add_parser("new", help="start a new brand in .brand-os/brands (or BRANDOS_BRANDS)")
+    new.add_argument("brand")
+    new.add_argument("name")
     args = parser.parse_args(argv)
-    if args.command == "new":
-        import os
-        from .store import LOCAL
-        store = Store(brands=None if os.environ.get("BRANDOS_BRANDS") else LOCAL.resolve())
-        try:
-            path = store.new(args.brand, args.name)
-        except ValueError as e:
-            print(f"Error: {e}", file=sys.stderr)
-            return 1
-        print(f"Created {path}\nIt holds the sample's invented values. Replace every value and reason, "
-              f"then run: brandos validate {args.brand}")
-        return 0
-    store = Store()
-    if args.command == "art":
-        return _art(store)
 
     try:
-        if args.command == "validate":
-            core, rules = store.core(args.brand), store.rules()
-            findings = check_core(core)
-            print(f"{core.name} v{core.version}: files are valid, {len(rules)} rules loaded")
-            _show(findings)
-            return int(any(f.severity == "error" for f in findings))
+        if args.command == "new":
+            store = Store(brands=None if (os.environ.get("BRANDOS_BRANDS") or os.environ.get("BRANDOS_PROJECT"))
+                          else LOCAL.resolve())
+            path = store.new(args.brand, args.name)
+            print(f"Created {path}\nIt holds the sample's invented values. Replace every value and reason, "
+                  f"then run: {_cli_name()} validate {args.brand}")
+            return 0
 
+        store = Store()
+        if args.command == "art":
+            return _art(store)
+        if args.command == "validate":
+            return _validate(store, args.brand)
         if args.command == "proposals":
             for p in store.proposals(args.brand):
-                print(f"{p.id}  {p.path}: {p.old_value} -> {p.new_value}  ({p.reason})")
+                print(f"{p.id}  {_safe(p.path)}: {_q(p.old_value)} -> {_q(p.new_value)}  reason: {_q(p.reason)}")
+            return 0
+        if args.command == "history":
+            print("Saved versions: " + (", ".join(store.history(args.brand)) or "none"))
             return 0
 
         if not sys.stdin.isatty():
@@ -100,25 +172,48 @@ def main(argv: list[str] | None = None) -> int:
             return 2
 
         if args.command == "reject":
-            if input(f"Type {args.proposal} to reject it: ").strip() != args.proposal:
+            p = store._open(args.brand, args.proposal)
+            print(f"{p.id}  {_safe(p.path)}: {_q(p.old_value)} -> {_q(p.new_value)}\nReason: {_q(p.reason)}")
+            if not _confirm(f"Type {p.id} to reject it: ", p.id):
                 print("Nothing changed.")
                 return 1
-            store.reject(args.brand, args.proposal)
-            print("Rejected.")
+            store.reject(args.brand, p.id, _who())
+            print("Rejected and recorded.")
+            return 0
+
+        if args.command == "rollback":
+            current, target, findings = store.rollback_preview(args.brand, args.version)
+            print(f"Restore the saved version {args.version} of {_safe(current.name)}, replacing v{current.version}.")
+            print(f"It becomes v{target.version}. Open proposals made before now will need to be made again.\nChecks:")
+            _show(findings)
+            if not _confirm(f"Type {args.version} to restore it: ", args.version):
+                print("Nothing changed.")
+                return 1
+            try:
+                reason = input("Why (one line): ").strip() or "restored by a person"
+            except (EOFError, KeyboardInterrupt):
+                print("\nNothing changed.")
+                return 1
+            core = store.rollback(args.brand, args.version, _who(), reason)
+            print(f"Restored. {_safe(core.name)} is now v{core.version}.")
             return 0
 
         p, changed, status, findings = store.preview(args.brand, args.proposal)
-        print(f"{p.path} ({status}): {p.old_value} -> {p.new_value}\nReason:   {p.reason}")
-        print(f"Evidence: {'; '.join(p.evidence) or 'none'}\nFrom:     {p.proposed_by}\nVersion:  {changed.version}\nChecks:")
+        if warning := store.edited_by_hand(args.brand):
+            print(f"WARNING: {warning}. The edited file will be saved in history as the previous version.")
+        print(f"Change:   {_safe(p.path)} ({status})\n  from    {_q(p.old_value)}\n  to      {_q(p.new_value)}")
+        print(f"Reason:   {_q(p.reason)}")
+        print(f"Evidence: {'; '.join(_q(e) for e in p.evidence) or 'none'}")
+        print(f"From:     {_q(p.proposed_by)} (as the agent stated it)\nVersion:  {changed.version}\nChecks:")
         _show(findings)
-        if input(f"Type {p.id} to approve it: ").strip() != p.id:
+        if not _confirm(f"Type {p.id} to approve it: ", p.id):
             print("Nothing changed.")
             return 1
-        core = store.approve(args.brand, p.id, getpass.getuser())
-        print(f"Approved. {core.name} is now v{core.version}.")
+        core = store.approve(args.brand, p.id, _who())
+        print(f"Approved. {_safe(core.name)} is now v{core.version}.")
         return 0
-    except (ValueError, OSError) as e:
-        print(f"Error: {e}", file=sys.stderr)
+    except (BrandError, ValueError, OSError) as e:
+        print(f"Error: {_safe(e)}", file=sys.stderr)
         return 1
 
 
