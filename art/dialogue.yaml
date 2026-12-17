@@ -1,0 +1,127 @@
+# The art dialogue: questions an agent asks before suggesting which art to use.
+# Ask them in order, in plain words, one or two at a time. Fill in what the brand core already answers
+# (voice, audience, competitors) and confirm it with the person instead of asking again.
+# Answers go to suggest_art (MCP) or `brandos art` (terminal). Tags are defined in art/forms.yaml.
+#
+# Wheeler and Meyerson: decide which kinds of visuals will tell the brand's stories (dbi-118), and make
+# every part serve the strategy as one whole (dbi-119). The rules each question serves are listed under "rules".
+
+questions:
+  - id: jobs
+    ask: "What must the art do? Pick up to three."
+    why: "The job decides the medium: a picture that explains is different from one that sets a mood."
+    rules: [art-chosen-from-brief, picture-explains]
+    multi: 3
+    options:
+      explain: "Explain how something works or what to do"
+      show_product: "Show the product itself"
+      show_people: "Show people: customers, staff, the community"
+      mood: "Set a mood or feeling"
+      recognise: "Make the brand recognizable at a glance"
+      data: "Show numbers or results"
+
+  - id: feel
+    ask: "Which words describe the brand's personality? Pick up to three."
+    why: "The art should sound like the brand's voice. Check the voice section of the brand core first."
+    rules: [art-chosen-from-brief]
+    multi: 3
+    options:
+      premium: "Premium, refined"
+      playful: "Playful, light"
+      warm: "Warm, friendly"
+      serious: "Serious, trustworthy"
+      technical: "Technical, precise"
+      bold: "Bold, loud"
+      calm: "Calm, quiet"
+      heritage: "Heritage, traditional"
+      futuristic: "Futuristic, new"
+      rebellious: "Rebellious, unconventional"
+      natural: "Natural, organic"
+      minimal: "Minimal, simple"
+      expressive: "Expressive, artistic"
+      human: "Human, personal"
+
+  - id: places
+    ask: "Where will the art appear? Pick all that apply."
+    why: "Art that is lovely on a poster can fail at icon size, in print or in motion."
+    rules: [art-production-ready, show-in-real-use]
+    multi: 7
+    options:
+      screen: "Websites and apps"
+      print: "Print: brochures, posters, stationery"
+      small: "Very small: icons, favicons, app icons"
+      motion: "Video and animation"
+      large: "Large: signs, stores, events"
+      packaging: "Packaging"
+      social: "Social media"
+
+  - id: volume
+    ask: "How much art will the brand need?"
+    why: "A style only a few people can produce breaks down when many makers must keep it consistent."
+    rules: [one-art-system]
+    multi: 1
+    options:
+      low: "A few hero pieces"
+      medium: "A steady stream each month"
+      high: "A large system made by many people"
+
+  - id: budget
+    ask: "What can you spend on making art, compared with your other costs?"
+    why: "Commissioned photography, 3D and animation cost more to keep up than graphics or icons."
+    rules: [sketch-before-commission]
+    multi: 1
+    options:
+      low: "Low: mostly in-house or stock"
+      medium: "Medium: some commissioned work"
+      high: "High: regular commissioned shoots or studios"
+
+  - id: makers
+    ask: "Who will make the art? Pick all that apply."
+    why: "Each kind of maker brings its own checks: licences for stock, terms and records for AI."
+    rules: [art-rights-clear, ai-art-recorded, people-in-art-consent]
+    multi: 5
+    options:
+      in_house: "Our own designers"
+      freelance: "Freelance artists or photographers"
+      agency: "An agency or studio"
+      stock: "Stock libraries"
+      ai: "AI image tools"
+
+  - id: region
+    ask: "Does the brand draw on a particular culture, country or community? If so, which?"
+    why: "A tradition can give real meaning, but living traditions belong to people who must be involved. Name a country or community, never a whole continent."
+    rules: [work-with-tradition-makers, respect-sacred-symbols, no-stereotypes, borrow-with-understanding]
+    multi: 2
+    options:
+      none: "No particular culture"
+      other: "Another culture or community: name it to the person. No listed tradition is suggested; involve people from it."
+      india: India
+      pakistan: Pakistan
+      japan: Japan
+      china: China
+      mexico: Mexico
+      ghana: "Ghana (Akan traditions)"
+      african-diaspora: "The African diaspora"
+      islamic-art: "The Islamic art tradition"
+      nordic: "Scandinavia (design tradition)"
+      russia: Russia
+      poland: Poland
+      usa: The United States
+      aboriginal-australia: "Aboriginal Australian communities"
+
+  - id: rivals
+    ask: "Which art forms or styles do your main rivals use? Name them from the catalog."
+    why: "Pick art rivals do not already own, so the brand is not mistaken for them."
+    rules: [study-rivals-first]
+    free: true
+
+  - id: avoid
+    ask: "Is anything ruled out? Name forms or styles from the catalog."
+    why: "Respect hard limits from the team, the culture or the budget."
+    free: true
+
+after: >
+  suggest_art ranks mediums and styles. Offer the person two or three pairings (one medium with one style),
+  each with its reason and watch-outs, never a single answer. Sketch each pairing in a real layout before
+  anyone commissions finished art (sketch-before-commission, show-in-real-use). When the person picks one,
+  record it with propose_change on art.medium and art.style, then write the art system (one-art-system).

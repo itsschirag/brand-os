@@ -1,0 +1,52 @@
+- {id: scott-01, kind: psychology, p: 26, note: "Memory fades fast at first and slowly after the first day.", q: "the memory fades very slowly after the first day"}
+- {id: scott-02, kind: psychology, p: 27, note: "New things are remembered when tied to what people already know.", q: "get associated with our previous experience, are the things which we commit most easily"}
+- {id: scott-03, kind: design, p: 29, note: "Repeat ads with the same key features while changing other parts.", q: "repeating one or more characteristic features, and by changing some of the features at each appearance"}
+- {id: scott-04, kind: design, p: 30, note: "Keep a character constant but show it in new ways.", q: "there is sufficient diversity, because the colored chef is never represented in the same way"}
+- {id: scott-05, kind: psychology, p: 32, note: "People recall the first and last parts of an experience best.", q: "it is the first and the last parts of it that impress us most"}
+- {id: scott-06, kind: design, p: 35, note: "Use humour only if it is very good.", q: "unless the advertisement is extremely clever, it is unwise to at- tempt to present the humorous side"}
+- {id: scott-07, kind: psychology, p: 35, note: "Emotion helps memory, but the ad must also convince.", q: "if it can convince the reason at the same time that it stimulates the feelings"}
+- {id: scott-08, kind: design, p: 36, note: "Speak to the reader's own interests and experience.", q: "easily associated with the personal interests and with the former experience of the majority of the readers"}
+- {id: scott-09, kind: design, p: 37, note: "Write for the person who buys, not for yourself.", q: "the advertisement appeals to those who have nothing to do with the business"}
+- {id: scott-10, kind: psychology, p: 44, note: "People can enjoy good design without being able to explain it.", q: "he is able to appreciate the work of the artist"}
+- {id: scott-11, kind: design, p: 47, note: "Combine unity with some variety.", q: "Unity and diversity are essential elements in all esthetic pleasures"}
+- {id: scott-12, kind: design, p: 50, note: "Make a difference in proportion clear or do not make it; near-squares look like mistakes.", q: "the figure is displeasing because it looks like an imperfect square"}
+- {id: scott-13, kind: psychology, p: 57, note: "People feel most for those who are like them or whom they wish to be like.", q: "my sympa- thy is greatest for those whom I might call my ideals"}
+- {id: scott-14, kind: design, p: 65, note: "Do not push suffering at people crudely; it causes anger.", q: "an appeal made to our sympathy in such a rude manner that we feel angered with the advertiser"}
+- {id: scott-15, kind: psychology, p: 89, note: "People care how they look to others.", q: "we want to be seen and noticed by them"}
+- {id: scott-16, kind: design, p: 94, note: "Never offend the reader's sense of right and wrong.", q: "any offense to such a moral judgment must be scrupulously avoided"}
+- {id: scott-17, kind: design, p: 95, note: "Good craft serves the message rather than drawing attention to itself.", q: "the attention is drawn wholly to what is represented, and not to the manner"}
+- {id: scott-18, kind: psychology, p: 102, note: "People forget where they heard something and may credit a friend for an ad.", q: "we forget the source of the information"}
+- {id: scott-19, kind: psychology, p: 102, note: "Seeing other people act is the strongest suggestion.", q: "Ideas which have the greatest suggestive power are those presented to us by the actions of other persons"}
+- {id: scott-20, kind: design, p: 109, note: "A direct suggestion and reasons work better together.", q: "the applica- tion of the two in the same advertisement often in- creases the value of each"}
+- {id: scott-21, kind: design, p: 113, note: "Make clear what it is, how to get it and why it is worth it.", q: "The public must be in- formed exactly what is necessary to secure the piano"}
+- {id: scott-22, kind: design, p: 119, note: "Never leave doubt about how and where to buy.", q: "leaves any doubt in the minds of possible customers as to where and how the goods advertised can be secured"}
+- {id: scott-23, kind: design, p: 121, note: "Show your own strengths rather than a rival's weaknesses.", q: "not by emphasizing the weaknesses of | those of my competitor"}
+- {id: scott-24, kind: design, p: 123, note: "Give price and place; those details prompt action.", q: "The advertiser who fails to state the method of securing his goods fails"}
+- {id: scott-25, kind: design, p: 135, note: "Remove anything in an ad that could make people suspicious, even without good reason.", q: "tend to make | readers suspicious, even if | such suspicions were ungrounded"}
+- {id: scott-26, kind: psychology, p: 136, note: "Many people will not act the first time they see an ad.", q: "persons often respond to advertisements long after they first read them"}
+- {id: scott-27, kind: design, p: 138, note: "Criticising a rival draws attention to the rival.", q: "serves to call atten- tion to the goods criticised"}
+- {id: scott-28, kind: design, p: 139, note: "Do not offer two similar options without enough information to choose.", q: "unless sufficient argument is given to make it possible for the reader to make up his mind"}
+- {id: scott-29, kind: psychology, p: 140, note: "In Scott's survey, reliability led the reasons people gave for buying.", q: "Reliability of the goods or the firm"}
+- {id: scott-30, kind: psychology, p: 148, note: "Trust depends on acting honestly every time.", q: "The success of the advertiser depends to an exception- ally great degree upon the confidence of the public"}
+- {id: scott-31, kind: design, p: 149, note: "Fit the message to how customers already think.", q: "The advertisement should conform to their habitual modes of thought"}
+- {id: scott-32, kind: psychology, p: 150, note: "A repeated purchase becomes a habit that needs little thought.", q: "after a few repetitions the act becomes almost automatic"}
+- {id: scott-33, kind: design, p: 151, note: "Keep advertising after the habit has formed.", q: "This can best be done by continuing the adver- tising"}
+- {id: scott-34, kind: psychology, p: 156, note: "Most people skim ads rather than read them.", q: "it was the exception rather than the rule that any advertisement was read from beginning to end"}
+- {id: scott-35, kind: design, p: 158, note: "The picture must explain the offer, not just decorate.", q: "The cut used should be not a | mere picture but an illustration"}
+- {id: scott-36, kind: design, p: 161, note: "The headline must tell the story fast, not only catch the eye.", q: "The type display should not be merely to attract at- tention, but must tell a story and tell it quickly"}
+- {id: scott-37, kind: psychology, p: 162, note: "People say ads do not affect them.", q: "Few people will admit that they are greatly in- fluenced by"}
+- {id: scott-38, kind: design, p: 166, note: "Do not trust only your own reaction to your ads.", q: "his own judgment must be taken with great caution"}
+- {id: scott-39, kind: design, p: 169, note: "Lead the eye in the same order as the argument.", q: "the eye naturally followed the order which made the argument and display mutually strengthening"}
+- {id: scott-40, kind: psychology, p: 175, note: "Attention depends on how little else competes.", q: "The power of any object to compel attention depends upon the ab- sence of"}
+- {id: scott-41, kind: design, p: 194, note: "Quality of the ad comes before size, though size matters.", q: "give more heed to the quality of his advertisement than to its size"}
+- {id: scott-42, kind: design, p: 191, note: "Check that people recall the brand, not just the picture; many recalled an ad but not its maker.", q: "This full page advertisement attracts attention. Does it sell soap?"}
+- {id: scott-43, kind: psychology, p: 212, note: "Advertising can change how much people enjoy the product.", q: "it influences me in my judgment of the soap after I have bought it"}
+- {id: scott-44, kind: design, p: 217, note: "The pack is part of the product.", q: "must be regarded as an integral part of the food stuff"}
+- {id: scott-45, kind: design, p: 221, note: "Do not crowd the picture with extras.", q: "does not overcrowd the illustration"}
+- {id: scott-46, kind: design, p: 222, note: "Show the pack in ads so people recognise it when buying.", q: "familiarizes the housekeepers of the nation with the distinguishing appearance of any par- ticular package"}
+- {id: scott-47, kind: psychology, p: 230, note: "Nearby unpleasant images rub off on the product.", q: "if the advertisement | is associated | with disgusting or displeasing objects the food is the loser"}
+- {id: scott-48, kind: design, p: 232, note: "Look at what will appear beside your ad.", q: "make the readers suspicious and hence they are in a condition of mind"}
+- {id: scott-49, kind: psychology, p: 235, note: "The same length looks longer or shorter depending on what surrounds it.", q: "over- estimate the magnitude of the line"}
+- {id: scott-50, kind: design, p: 248, note: "In surveys, avoid hinting at the answer you want.", q: "Ordinarily no suggestions should be made as to what answer is expected"}
+- {id: scott-51, kind: design, p: 262, note: "Choose media the audience trusts.", q: "Success in advertising is based on confidence"}
+- {id: scott-52, kind: psychology, p: 265, note: "Distrust of one part spreads to the whole.", q: "lack of confidence in one part is unconsciously extended to all parts"}

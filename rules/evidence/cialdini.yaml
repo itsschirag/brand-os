@@ -1,0 +1,71 @@
+- {id: cialdini-01, kind: psychology, p: 13, note: "Giving a reason makes people more likely to agree to a request.", q: "we will be more successful if we provide a reason"}
+- {id: cialdini-02, kind: psychology, p: 14, note: "Buyers who cannot judge quality use price as a sign of it.", q: "Price alone had become a trigger feature for quality"}
+- {id: cialdini-03, kind: psychology, p: 15, note: "People must use shortcuts; they cannot analyse everything.", q: "classify things according to a few key features"}
+- {id: cialdini-04, kind: design, p: 18, note: "Do not fake a higher original price to make a sale price look good.", q: "she can mark the article “Reduced from"}
+- {id: cialdini-05, kind: psychology, p: 19, note: "Something seen after a different thing looks more different than it is.", q: "if the second item is fairly different from the first, we will tend to see it as more"}
+- {id: cialdini-06, kind: psychology, p: 20, note: "A price feels smaller after a bigger one.", q: "depending on the price of a previously presented item"}
+- {id: cialdini-07, kind: design, p: 21, note: "Do not show decoys that are not really for sale just to flatter the real offer.", q: "These houses were not intended to be sold to customers but to be shown to them"}
+- {id: cialdini-08, kind: design, p: 21, note: "Small extras added one by one hide a large final price.", q: "ballooned from the addition of all those seemingly little options"}
+- {id: cialdini-09, kind: psychology, p: 23, note: "People try to repay what they are given.", q: "we should try to repay, in kind, what another person has provided us"}
+- {id: cialdini-10, kind: psychology, p: 30, note: "A free sample informs, but it is also a gift that creates obligation.", q: "The beauty of the free sample, however, is that it is also a gift"}
+- {id: cialdini-11, kind: design, p: 32, note: "Unrequested gifts create a feeling of debt; do not use them as pressure.", q: "trigger a feeling of indebtedness by doing us an uninvited favor"}
+- {id: cialdini-12, kind: psychology, p: 36, note: "Being in debt to someone feels unpleasant.", q: "Most of us find it highly dis- agreeable to be in a state of obligation"}
+- {id: cialdini-13, kind: design, p: 40, note: "An opening demand that looks unreasonable backfires.", q: "so extreme as to be seen as unreasonable, the tactic backfires"}
+- {id: cialdini-14, kind: psychology, p: 47, note: "People keep agreements they feel they helped shape.", q: "A person who feels responsible for the terms of a contract will be more likely to live up to that contract"}
+- {id: cialdini-15, kind: design, p: 49, note: "A trick disguised as a favor creates no obligation to repay it.", q: "it does not require that tricks be met with favors"}
+- {id: cialdini-16, kind: psychology, p: 53, note: "After choosing, people feel more sure of the choice.", q: "much more confident of their horse’s chances of winning than they are immediately before"}
+- {id: cialdini-17, kind: psychology, p: 53, note: "After taking a stand people act in line with it.", q: "personal and interpersonal pressures to behave consistently with that commit- ment"}
+- {id: cialdini-18, kind: psychology, p: 55, note: "People read inconsistency as weakness and consistency as strength.", q: "a high degree of consistency is normally associated with personal and intellectual strength"}
+- {id: cialdini-19, kind: design, p: 60, note: "Do not advertise an item you have deliberately undersupplied.", q: "They undersupply the stores with the toys they’ve gotten the parents to promise"}
+- {id: cialdini-20, kind: psychology, p: 65, note: "Agreeing to something small makes a larger related yes more likely.", q: "starting with a little request in order to gain eventual compliance with related larger requests"}
+- {id: cialdini-21, kind: psychology, p: 66, note: "A small act can change how people see themselves.", q: "changed the view these people had of themselves"}
+- {id: cialdini-22, kind: psychology, p: 68, note: "People work out what they believe from what they do.", q: "His behavior tells him about himself"}
+- {id: cialdini-23, kind: psychology, p: 72, note: "Promises made in public last longer.", q: "Public commitments tend to be lasting commitments"}
+- {id: cialdini-24, kind: psychology, p: 75, note: "More effort put in means a stronger commitment.", q: "the more effort that goes into a commitment, the greater is its ability to influence"}
+- {id: cialdini-25, kind: psychology, p: 81, note: "Big rewards get the action but not the belief.", q: "it won’t get us to accept inner responsibility for the act"}
+- {id: cialdini-26, kind: design, p: 86, note: "Never win the decision with an advantage you then take away.", q: "the original purchase advantage is deftly removed"}
+- {id: cialdini-27, kind: design, p: 94, note: "Make the displayed price match the price charged.", q: "the price listed on the pump was two cents higher than the display sign price"}
+- {id: cialdini-28, kind: design, p: 92, note: "Do not disguise a sales pitch as a survey.", q: "doing a survey was just a pretext for getting people to tell you how often they go out"}
+- {id: cialdini-29, kind: psychology, p: 98, note: "People take what others do as a sign of what is right.", q: "to find out what other people think is correct"}
+- {id: cialdini-30, kind: design, p: 99, note: "Fake signs of popularity exploit people; show only real ones.", q: "we can be fooled by partial or fake evidence"}
+- {id: cialdini-31, kind: psychology, p: 100, note: "Being widely bought is itself persuasive.", q: "they need only say that many others think so, which seems proof enough"}
+- {id: cialdini-32, kind: psychology, p: 101, note: "Proof from many people works better than from one.", q: "works best when the proof is provided by the actions of a lot of other people"}
+- {id: cialdini-33, kind: psychology, p: 108, note: "People copy others most when they are unsure.", q: "we are most likely to look to and accept the actions of others as correct"}
+- {id: cialdini-34, kind: psychology, p: 111, note: "When many people could act, each feels less responsible.", q: "the personal responsibility of each individual is reduced"}
+- {id: cialdini-35, kind: psychology, p: 114, note: "People often fail to act because they are unsure, not because they do not care.", q: "fail to help because the bystanders are unsure rather than unkind"}
+- {id: cialdini-36, kind: design, p: 116, note: "When you need someone to act, be exact about what is needed and who should do it.", q: "Be as precise as possible about your need for aid"}
+- {id: cialdini-37, kind: psychology, p: 117, note: "Social proof is strongest when it comes from people like us.", q: "we are more inclined to follow the lead of a similar individual than a dissimilar one"}
+- {id: cialdini-38, kind: design, p: 130, note: "Showing only happy customers gives a biased picture of support.", q: "We hear only from those who like the product"}
+- {id: cialdini-39, kind: design, p: 130, note: "Do not use actors as if they were real customers.", q: "They merely hire actors to play the roles of average people testifying"}
+- {id: cialdini-40, kind: psychology, p: 133, note: "A crowd can be wrong because its members are only copying each other.", q: "quite frequently the crowd is mistaken because they are not acting on the basis of any superior information"}
+- {id: cialdini-41, kind: psychology, p: 136, note: "We say yes more readily to people we know and like.", q: "prefer to say yes to the requests of someone we know and like"}
+- {id: cialdini-42, kind: psychology, p: 139, note: "One good feature can colour the whole judgement (halo effect).", q: "one positive characteristic of a person"}
+- {id: cialdini-43, kind: psychology, p: 140, note: "People like those who are similar to them.", q: "We like people who are similar to us"}
+- {id: cialdini-44, kind: psychology, p: 143, note: "Familiar things tend to be liked more.", q: "For the most part, we like things that are familiar to us"}
+- {id: cialdini-45, kind: psychology, p: 144, note: "Repeated contact under unpleasant conditions lowers liking.", q: "continued exposure to a person or object under unpleasant conditions such as frustration, conflict, or competition leads to less liking"}
+- {id: cialdini-46, kind: psychology, p: 147, note: "Working toward a shared goal turns rivals into allies.", q: "Conjoint efforts toward common goals steadily bridged the rancorous rift between the groups"}
+- {id: cialdini-47, kind: psychology, p: 153, note: "Good or bad things linked to you change how people feel about you, even by chance.", q: "An innocent association with either bad things or good things will influence how people feel about us"}
+- {id: cialdini-48, kind: design, p: 155, note: "Brands borrow feeling through association; the link need not be logical, so check that it is fair.", q: "it doesn’t have to be a logical one, just a positive one"}
+- {id: cialdini-49, kind: psychology, p: 160, note: "People show off their links to winners.", q: "bask in reflected glory by publicly trumpeting our connections to successful others"}
+- {id: cialdini-50, kind: psychology, p: 165, note: "A wise choice separates feelings about the seller from the offer.", q: "separate the dealer from the merits of the deal"}
+- {id: cialdini-51, kind: psychology, p: 175, note: "Symbols of authority can sway people as much as real authority.", q: "we are often as vulnerable to the symbols of authority as to the substance"}
+- {id: cialdini-52, kind: design, p: 175, note: "Do not use an actor or costume to imply expert backing.", q: "hiring actors to play the roles of doctors speaking on behalf of the product"}
+- {id: cialdini-53, kind: psychology, p: 182, note: "People underestimate how much authority affects them.", q: "people were unable to predict correctly how they or others would react to authority"}
+- {id: cialdini-54, kind: design, p: 183, note: "Expert backing must come from someone expert in this exact topic.", q: "the authority’s credentials and the relevance of those credentials to the topic at hand"}
+- {id: cialdini-55, kind: psychology, p: 184, note: "Experts who seem impartial persuade more than those who stand to gain.", q: "more swayed by experts who seem to be impartial than by those who have something to gain"}
+- {id: cialdini-56, kind: psychology, p: 184, note: "Admitting a small drawback makes the main claims more believable.", q: "can then be more believable when stressing the"}
+- {id: cialdini-57, kind: psychology, p: 189, note: "Things seem more valuable when they are hard to get.", q: "opportunities seem more valuable to us when their availability is limited"}
+- {id: cialdini-58, kind: psychology, p: 189, note: "Possible loss motivates more than an equal gain.", q: "more motivated by the thought of losing something than by the thought of gaining something of equal value"}
+- {id: cialdini-59, kind: design, p: 190, note: "Limited-stock claims are sometimes false; only state a limit that is true.", q: "Sometimes the limited-number information was true, sometimes it was wholly false"}
+- {id: cialdini-60, kind: design, p: 193, note: "Do not invent a now-or-never limit to stop people thinking.", q: "keep the pro- spects from taking the time to think the deal over"}
+- {id: cialdini-61, kind: psychology, p: 194, note: "When a choice is threatened, people want it more (reactance).", q: "whenever free choice is limited or threatened, the need to retain our freedoms makes us desire them"}
+- {id: cialdini-62, kind: psychology, p: 202, note: "Information seems more persuasive when it looks exclusive.", q: "we will find a piece of information more persuasive if we think we can’t get it elsewhere"}
+- {id: cialdini-63, kind: psychology, p: 203, note: "Losing something you had hits harder than never having it.", q: "The drop from abundance to scarcity produced a decidedly more positive reaction to the cookies than did constant scarcity"}
+- {id: cialdini-64, kind: psychology, p: 206, note: "Taking back something people already have will meet resistance.", q: "Freedoms once granted will not be relinquished without a fight"}
+- {id: cialdini-65, kind: psychology, p: 207, note: "Rivalry for a scarce thing raises desire most.", q: "we want it most when we are in competition for it"}
+- {id: cialdini-66, kind: psychology, p: 210, note: "Scarcity pressure stirs emotion and weakens careful thought.", q: "cognitive processes are suppressed by our emotional reaction to scarcity"}
+- {id: cialdini-67, kind: psychology, p: 211, note: "Scarcity raises desire, not the quality of the thing.", q: "scarce things do not taste or feel or sound or ride or work any better because of their limited availability"}
+- {id: cialdini-68, kind: psychology, p: 217, note: "Rushed, stressed or tired people use less of the information in front of them.", q: "we tend to focus on less of the information available to us"}
+- {id: cialdini-69, kind: design, p: 219, note: "True popularity figures are a fair and useful cue for the buyer.", q: "without using deceptive statistics, provides information that a brand of toothpaste is the largest selling"}
+- {id: cialdini-70, kind: design, p: 219, note: "The line not to cross is faking the cues people rely on.", q: "those individuals who falsify, counterfeit, or misrepresent the evidence that naturally cues our shortcut responses"}
+- {id: cialdini-71, kind: design, p: 220, note: "Profit is not the problem; making people unable to trust their shortcuts is.", q: "make their profit in a way that threatens the reliability of our shortcuts"}

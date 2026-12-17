@@ -1,0 +1,130 @@
+- id: real-content-layouts
+  verdict: PASS
+  reason: dbi p191 says start from content; bcit p171 says leave room for the largest and smallest record; bcit p184 says test templates with best and worst cases and run a pilot with real data. Nothing from either old rule was lost.
+- id: few-true-alerts
+  verdict: PASS
+  reason: 'norman p43, p220 and p224 and wein p123 and p126 support it, including the ranking by cost of a miss (signal detection, wein p126). Minor: kahneman p395 is about adapting to life changes such as paraplegia, not to signals, so it supports the rule only by analogy.'
+- id: clear-differences
+  verdict: PASS
+  reason: bcit p67 and scott p50 back the core; bcit p73-74 add clearly distinct levels and three levels as a good default; dbi p175 adds hierarchy.
+- id: helpful-errors
+  verdict: PASS
+  reason: wein p202 covers what a message must say; norman p82-84 cover no blame, self-blame, hiding errors and never starting over. The Norman versus Weinschenk difference is stated honestly.
+- id: honest-comparisons
+  verdict: PASS
+  reason: kahneman p118 (anchoring), cialdini p18 (inflated 'reduced from' price), p21 (setup houses not meant to be sold) and kahneman p352 (whoever controls a comparison can rig it) support both old rules.
+- id: undo-and-keep-work
+  verdict: PASS
+  reason: 'norman p218 says make actions reversible or make the irreversible harder; p222 says undo is perhaps the most powerful tool and confirmations are ill-timed; p162 covers lock-ins that save work; wein p113 and dbi p96 add undo. Minor: Norman''s ''perhaps the most powerful'' is hedged, and the conflicts file drops the hedge.'
+- id: choose-what-to-leave-out
+  verdict: PASS
+  reason: dbi p25 (choose what not to do), norman p281 and p283 (copying features makes products alike), bcit p184 (unused features add complexity) and norman p266 (complexity is fine, confusion is not).
+- id: honest-story
+  verdict: PASS
+  reason: wein p90-91 says stories aid memory and imply causation; miller p17 says story makes sense of things; kahneman p171 and wein p181 say single cases outweigh statistics; cialdini p130 covers one-sided and staged testimonials. The contested point is flagged as outside the books.
+- id: keep-the-promise
+  verdict: PASS
+  reason: gap p137 and p143, dbi p30 and p84 back claim-only-what-you-do; dbi p109 backs fix quickly and openly; kahneman p293-294 back the why.
+- id: change-needs-proof
+  verdict: PASS
+  reason: dbi p112 asks what must be kept; sharp p18 calls packaging changes that cut noticeability a mistake; dbi p331 and p333 show testing recognition and keeping one known cue; norman p101 says changed cues confuse; scott p222 says show the pack in ads. The shelf-speed test is the writer's own, which is acceptable.
+- id: agreed-brief
+  verdict: PASS
+  reason: dbi p162 says one page, approved early, easier to discuss and decide; bcit p34 asks for performance criteria; dbi p135 says agree goals before creative work and lists personal aesthetics confused with criteria as a problem.
+- id: new-look-known-use
+  verdict: FAIL
+  reason: The label is research, but the merged-in familiarity half rests on Bernays's opinion (p404), a design-history passage (bcit p15) and Norman's observations (p168, p178). The only study-based support is Weinschenk's novelty chapter, whose research is on p184 (Berns 2001), and p184 is not cited; p185 holds only the takeaways.
+  fix: 'evidence: expert_opinion. Or keep research only by citing a new note for wein p184 (Berns 2001, the brain responds most to unexpected rewards) and saying in why that only the novelty half rests on studies.'
+- id: wein-93
+  verdict: PASS
+  reason: p139 contains the quote; the note matches.
+- id: wein-94
+  verdict: PASS
+  reason: p33 contains the quote; the note matches.
+- id: dbi-117
+  verdict: PASS
+  reason: p38 contains 'reinforce messaging without simply repeating it over and over again'; the note matches.
+- id: norman-133
+  verdict: PASS
+  reason: p222 contains the quote; the note matches.
+- id: one-lead-message
+  verdict: PASS
+  reason: miller p23 says repeat simple messages over and over; miller p48 says focus on one desire; dbi p38 says one coherent message, reinforced without simply repeating it. The new wording reflects both books.
+- id: people-miss-things
+  verdict: PASS
+  reason: kahneman p26 (the gorilla study), wein p117 (salient cues) and wein p33 (add blinking or a beep to mark a change). 'Then stops' is our addition, and conflicts.yaml says so.
+- id: own-strengths-only
+  verdict: PASS
+  reason: scott p121 and p138 support no attacks and the why. Note that Scott (p121) also says the advertiser should not encourage comparison at all, so allowing fair comparisons departs from Scott; that is covered under the conflict entry below.
+- id: no-hooks
+  verdict: PASS
+  reason: wein p137 (unpredictable is addictive) and wein p139 (unexpected extrinsic rewards motivate more; prefer intrinsic). The one-off allowance matches p139.
+- id: familiarity-grows
+  verdict: PASS
+  reason: applies_when fits the cited pages and marks our judgment where the books are silent.
+- id: calm-near-reading
+  verdict: PASS
+  reason: applies_when fits the cited pages and marks our judgment where the books are silent.
+- id: customer-leads-message
+  verdict: PASS
+  reason: applies_when fits the cited pages and marks our judgment where the books are silent.
+- id: plain-tagline
+  verdict: PASS
+  reason: applies_when fits the cited pages and marks our judgment where the books are silent.
+- id: one-sentence-position
+  verdict: PASS
+  reason: applies_when fits the cited pages and marks our judgment where the books are silent.
+- id: reach-new-buyers
+  verdict: PASS
+  reason: applies_when fits the cited pages and marks our judgment where the books are silent.
+- id: stand-apart
+  verdict: PASS
+  reason: applies_when fits the cited pages and marks our judgment where the books are silent.
+- id: headline-tells-offer
+  verdict: PASS
+  reason: applies_when is fine. 'Where many people read nothing else' rests on scott p161 alone; see the conflict entry.
+- id: recognizable-without-name
+  verdict: PASS
+  reason: applies_when is fine. The research label rests on Sharp's evidence base; see the conflict entry.
+- id: 'conflict: repeating the brand / few-true-alerts rating'
+  verdict: FAIL
+  reason: 'Rated strong (''replicated research reported in the books''), but none of the cited pages reports studies on alerts: Norman''s pages are observations, wein p123 states habituation without a study, and kahneman p395 is about adapting to life changes, not signals. The basis misstates Kahneman.'
+  fix: 'rating: moderate. basis: "Weinschenk describes habituation to repeated signals and signal detection; Norman reports that too many alarms get ignored or switched off. Kahneman''s point about adaptation (p395) concerns life changes and applies only by analogy. Habituation itself is well established (outside knowledge)."'
+- id: 'conflict: repeating the brand / familiarity-grows and one-lead-message'
+  verdict: PASS
+  reason: kahneman p68 says mere exposure is confirmed in many experiments, so strong is earned; expert fits one-lead-message; decided_by is honest.
+- id: 'conflict: movement near text / people-miss-things rating'
+  verdict: FAIL
+  reason: Strong fits 'people miss obvious things' (the gorilla study, kahneman p26), but the part in conflict, using a blink to mark a change, is a single Weinschenk takeaway (p33) with no study behind it. Calling the side strong overstates the point that decides the conflict.
+  fix: 'basis: "Kahneman reports the replicated gorilla study: people absorbed in a task miss obvious things (strong). Weinschenk p33 suggests a cue such as blinking to mark a change; that advice is her takeaway, with no study (expert)."'
+- id: 'conflict: movement near text / calm-near-reading and decided_by'
+  verdict: PASS
+  reason: 'Moderate is fair: wein p19 rests on Bayle 2009 (fast amygdala response to fearful images in peripheral vision), carried over to animation. decided_by honestly marks the time limit as our judgment.'
+- id: 'conflict: confirmation versus undo'
+  verdict: PASS
+  reason: 'Expert fits, since Norman p222 is argument, not a study. Minor: the basis says undo is ''the strongest tool'', where Norman says ''perhaps the most powerful''.'
+  fix: 'basis (optional): "Norman p222: confirmations are usually ill-timed because people are sure right after asking; undo is perhaps the most powerful tool."'
+- id: 'conflict: own strengths versus comparisons / decided_by'
+  verdict: FAIL
+  reason: 'decided_by says we weighed a dated source against strong evidence, but the strong evidence (anchoring, contrast) shows only that comparisons sway judgment; it does not test Scott''s claim that attacking a rival gives it attention. Also Scott p121 discourages comparison itself, so allowing fair comparisons departs from Scott. The support for allowing comparison is kahneman p352: joint evaluation is usually more stable unless the presenter controls what is shown.'
+  fix: 'decided_by: "Our judgment. Scott (1910, weak) says attacking a rival draws attention to it and discourages comparison. The strong evidence shows comparisons sway judgment, so they must be fair; Kahneman p352 adds that side-by-side judgment is usually more stable unless the presenter rigs it. We allow fair comparisons and ban attacks, departing from Scott on comparison."'
+- id: 'conflict: headline versus customer problem / basis'
+  verdict: FAIL
+  reason: 'The basis says Scott, Miller and Weinschenk agree that many people read only the headline. Only Scott says it (p161: most readers get nothing unless at a glance). Miller p127 says state what you do above the fold, and wein p49 calls a meaningful headline one of the most important things. Miller p127 also lists ''promise to solve a problem'' as a valid above-the-fold line, which narrows the conflict and supports the resolution.'
+  fix: 'basis: "Scott says most readers take in only what they see at a glance; Miller says above the fold should state what you do or promise to solve a problem; Weinschenk calls a meaningful headline one of the most important things."'
+- id: 'conflict: hooks versus unexpected rewards'
+  verdict: PASS
+  reason: Both sides are expert, correctly; wein p139 cites no study for the unexpected-reward sentence; decided_by marks the line as our ethical judgment.
+- id: 'conflict: plain versus provocative tagline'
+  verdict: PASS
+  reason: Miller p50 (plain benefit) and dbi p79 (provocative examples) are accurate; decided_by says the split is our judgment.
+- id: 'conflict: positioning versus distinctiveness / recognizable-without-name rating'
+  verdict: FAIL
+  reason: 'Rated moderate (''research in the books with known limits''), but the cited pages report no study: sharp p6 is a summary instruction, and dbi p167 (Bierut) and gap p127 are practitioner views. The only study on these themes that was read is sharp p14 (143 TV ads: about 16 percent noticed and correctly branded), and it is not cited for this rule.'
+  fix: 'Either cite sharp-07 (p14) for recognizable-without-name and keep moderate, or set rating: expert with basis: "Sharp says research and protect distinctive assets (summary, no data on the page); Neumeier and Wheeler give the cover-the-logo test."'
+- id: 'conflict: positioning versus distinctiveness / other sides and decided_by'
+  verdict: PASS
+  reason: 'Expert fits one-sentence-position and stand-apart. Moderate fits reach-new-buyers: p5 and p19 summarize decades of buying data but show none, and the basis says only chapter 1 was read. decided_by honestly says the books argue against each other.'
+- id: unmerged groups
+  verdict: PASS
+  reason: 'None are true duplicates: each pair differs in object or step. One overlap to note: same-thing-same-way (keep familiar patterns unless clearly better, norman p168) and new-look-known-use (the checkout or menu works as people expect, norman-65 p168) share a source and partly the same instruction. judge-by-brief and agreed-brief now share a purpose in agreed-brief''s why, but one approves the brief and the other uses it.'

@@ -1,0 +1,656 @@
+# Psychology rules. Every book-based rule cites notes in evidence/ (book, page, exact quote).
+- id: people-miss-things
+  kind: psychology
+  level: scored
+  judge: human
+  stages: [launch]
+  engines: [ui, advertising]
+  rule: "Do not assume people saw something just because it was on the screen."
+  check: "Ask people what changed or what they saw; mark an important change with a brief extra cue, such as a short highlight or blink, that then stops."
+  why: "People absorbed in a task can miss obvious things."
+  applies_when: "Marking an important change on screen."
+  evidence: research
+  informed_by: "Kahneman, Weinschenk"
+  sources: [kahneman-06, wein-44, wein-11, wein-94]
+  conflicts_with: [calm-near-reading]
+- id: expectation-shapes-seeing
+  kind: psychology
+  level: scored
+  judge: human
+  stages: [express, launch]
+  engines: [brand, ui, advertising]
+  rule: "Test meaning with people who do not know the project."
+  check: "People outside the team say what they think they see before you explain it."
+  why: "What people see depends on context, background and what they expect."
+  evidence: research
+  informed_by: "Weinschenk, Kahneman"
+  sources: [wein-01, kahneman-24]
+- id: closeness-means-related
+  kind: psychology
+  level: scored
+  judge: human
+  stages: [express, launch]
+  engines: [brand, ui, advertising]
+  rule: "Put related things close together and make them look alike."
+  check: "Blur the layout; the groups you see match the real groups."
+  why: "People read nearby and similar things as belonging together."
+  evidence: research
+  informed_by: "Weinschenk, Graphic Design and Print Production Fundamentals"
+  sources: [wein-12, bcit-31, bcit-32]
+- id: small-groups
+  kind: psychology
+  level: scored
+  judge: human
+  stages: [launch]
+  engines: [ui, advertising]
+  rule: "When people must hold items in mind, group them in sets of about three to five."
+  check: "No step asks people to remember more than about four new things."
+  why: "Working memory is small. The limit is about memory, not the number of visible menu items."
+  evidence: research
+  informed_by: "Weinschenk, Norman"
+  sources: [wein-23, wein-59, norman-46]
+- id: no-memory-between-screens
+  kind: psychology
+  level: scored
+  judge: human
+  stages: [launch]
+  engines: [ui]
+  rule: "Do not make people remember information from one screen to use on the next."
+  check: "Codes, choices and totals are shown again where they are needed."
+  why: "The best memory aid is not needing memory."
+  evidence: research
+  informed_by: "Wheeler and Meyerson, Weinschenk, Norman"
+  sources: [dbi-41, wein-58, norman-50]
+- id: show-choices
+  kind: psychology
+  level: scored
+  judge: human
+  stages: [launch]
+  engines: [ui]
+  rule: "Let people recognize an option instead of recalling it."
+  check: "Common choices, recent items and examples are visible."
+  why: "Recognizing is easier than recalling."
+  evidence: research
+  informed_by: "Weinschenk, Norman"
+  sources: [wein-25, norman-42]
+- id: easy-reading-helps-truth
+  kind: psychology
+  level: scored
+  judge: human
+  stages: [express, launch]
+  engines: [brand, ui, advertising]
+  rule: "Make true information easy to read."
+  check: "Strong contrast, clear type and simple wording on the facts that matter."
+  why: "What is easy to take in feels more familiar and true, so ease must never be used to slip a false claim through."
+  evidence: research
+  informed_by: "Kahneman, Weinschenk"
+  sources: [kahneman-16, kahneman-14, wein-54]
+- id: repeat-only-truth
+  kind: psychology
+  level: must_pass
+  judge: human
+  stages: [launch, grow, mature]
+  engines: [advertising]
+  rule: "Repeat only statements you can prove."
+  check: "Every repeated line has proof on file."
+  why: "Repetition makes a statement feel true even when it is false."
+  evidence: research
+  informed_by: "Kahneman, Scott (1910)"
+  sources: [kahneman-15, scott-03]
+- id: familiarity-grows
+  kind: psychology
+  level: scored
+  judge: human
+  stages: [grow, mature]
+  engines: [brand, advertising]
+  rule: "Show the brand often, in settings people do not resent."
+  check: "Frequency limits exist; complaints and hides are tracked."
+  why: "Repeated exposure tends to raise liking, but contact under unpleasant conditions can lower it."
+  applies_when: "Brand exposure in advertising, media and packaging. Not alerts inside a product: see few-true-alerts."
+  evidence: research
+  informed_by: "Kahneman, Cialdini"
+  sources: [kahneman-21, cialdini-44, cialdini-45]
+  conflicts_with: [few-true-alerts, one-lead-message]
+- id: concrete-over-abstract
+  kind: psychology
+  level: scored
+  judge: ai
+  stages: [express, launch]
+  engines: [brand, ui, advertising]
+  rule: "Use concrete words, pictures and examples for ideas you want remembered."
+  check: "Each abstract claim is followed by something people can picture."
+  why: "Concrete things are easier to remember than abstract ones."
+  evidence: research
+  informed_by: "Weinschenk, Bernays (1923)"
+  sources: [wein-26, bernays-28]
+- id: honest-story
+  kind: psychology
+  level: scored
+  judge: human
+  stages: [launch, grow]
+  engines: [brand, advertising]
+  rule: "Tell important points as true stories, do not suggest causes you cannot show, and put the typical result next to any personal example."
+  check: "Each story is real or labeled as invented, any implied cause has evidence, and the usual outcome is shown as clearly as the story."
+  why: "Stories help people understand and remember, but they also make people see causes that may not exist, and one vivid case can outweigh a statistic. (Outside the books: reviews disagree on whether stories or statistics persuade more.)"
+  evidence: research
+  informed_by: "Weinschenk, Miller, Kahneman, Cialdini"
+  sources: [wein-35, wein-36, miller-07, kahneman-49, wein-69, cialdini-38]
+- id: strong-finish
+  kind: psychology
+  level: scored
+  judge: human
+  stages: [launch, grow]
+  engines: [ui, product]
+  rule: "Fix the worst moment of an experience and make the ending good."
+  check: "A journey map marks the worst point and the last step, with an owner for each."
+  why: "Memory of an experience leans on its worst or strongest moment and its end. Do not use this to hide harm."
+  evidence: research
+  informed_by: Kahneman
+  sources: [kahneman-101, kahneman-102]
+- id: state-loss-fairly
+  kind: psychology
+  level: scored
+  judge: human
+  stages: [launch]
+  engines: [advertising]
+  rule: "Mention what people could lose only if it is real, and do it sparingly."
+  check: "The loss is true, likely and stated without exaggeration."
+  why: "Losses often feel stronger than equal gains, so this pressure is easy to abuse."
+  evidence: research
+  informed_by: "Kahneman, Cialdini, Miller"
+  sources: [kahneman-72, cialdini-58, miller-18]
+- id: fair-defaults
+  kind: psychology
+  level: must_pass
+  judge: human
+  stages: [launch]
+  engines: [ui]
+  rule: "Preset only the option that is best for most users and easy to change."
+  check: "Nothing that costs money or shares data is switched on in advance."
+  why: "Many people keep whatever was preset."
+  evidence: research
+  informed_by: "Kahneman, Weinschenk"
+  sources: [kahneman-100, kahneman-90, wein-60]
+- id: fewer-choices-at-once
+  kind: psychology
+  level: scored
+  judge: human
+  stages: [launch]
+  engines: [ui]
+  rule: "Show a few choices first and reveal more when needed."
+  check: "The first view has only the main options; the rest are one step away."
+  why: "Too many choices can put people off. Later studies disagree on how often, so test it."
+  evidence: research
+  informed_by: Weinschenk
+  sources: [wein-84, wein-29]
+- id: keep-people-in-control
+  kind: psychology
+  level: scored
+  judge: human
+  stages: [launch]
+  engines: [ui]
+  rule: "Let people do things their own way, and avoid taking options away."
+  check: "People can skip, go back, change settings and leave easily."
+  why: "People like feeling in control and resent losing freedom."
+  evidence: expert_opinion
+  informed_by: "Weinschenk, Cialdini"
+  sources: [wein-63, wein-85, cialdini-61]
+- id: real-similar-proof
+  kind: psychology
+  level: must_pass
+  judge: human
+  stages: [launch, grow]
+  engines: [ui, advertising]
+  rule: "Show real proof from customers like the reader."
+  check: "Each review, count and quote is genuine, current and from that kind of customer."
+  why: "People look to others, especially similar others, to decide what is right."
+  evidence: research
+  informed_by: Cialdini
+  sources: [cialdini-29, cialdini-30, cialdini-37]
+- id: relevant-experts
+  kind: psychology
+  level: must_pass
+  judge: human
+  stages: [launch, grow]
+  engines: [advertising]
+  rule: "Use an expert only for the subject they are truly expert in."
+  check: "Credentials fit the claim, payment is disclosed, and no actor poses as an expert."
+  why: "Signs of authority can sway people as much as real authority."
+  evidence: research
+  informed_by: Cialdini
+  sources: [cialdini-51, cialdini-52, cialdini-54]
+- id: admit-limits
+  kind: psychology
+  level: scored
+  judge: human
+  stages: [launch]
+  engines: [advertising]
+  rule: "State real limits of the offer openly."
+  check: "The page names at least one true limit that a buyer would want to know."
+  why: "Admitting a true drawback can make other claims more believable. Cialdini describes it as a persuasion tactic, so never invent or shrink a weakness for effect."
+  evidence: research
+  informed_by: "Cialdini, Kahneman"
+  sources: [cialdini-56, cialdini-55, kahneman-113]
+- id: no-false-scarcity
+  kind: psychology
+  level: must_pass
+  judge: human
+  stages: [launch, grow]
+  engines: [ui, advertising]
+  rule: "State a limit or deadline only when it is real."
+  check: "Stock and end dates come from live facts, and no timer restarts."
+  why: "Scarcity stirs emotion and weakens careful thought."
+  evidence: research
+  informed_by: Cialdini
+  sources: [cialdini-59, cialdini-60, cialdini-66]
+- id: first-look-counts
+  kind: psychology
+  level: scored
+  judge: human
+  stages: [express, launch]
+  engines: [brand, ui, advertising]
+  rule: "Give the first view care, then back it with good content."
+  check: "People's first impression and their view after use are both tested."
+  why: "Look and feel affect early rejection; content decides later trust."
+  evidence: research
+  informed_by: "Norman, Weinschenk, Kahneman"
+  sources: [norman-25, wein-72, kahneman-26]
+- id: show-progress
+  kind: psychology
+  level: scored
+  judge: human
+  stages: [launch]
+  engines: [ui]
+  rule: "Show real progress toward a goal the person chose."
+  check: "The progress shown matches the work actually left."
+  why: "Motivation rises as people get near a goal."
+  evidence: research
+  informed_by: Weinschenk
+  sources: [wein-49, wein-52]
+- id: easiest-path-is-right
+  kind: psychology
+  level: scored
+  judge: human
+  stages: [launch, grow]
+  engines: [ui]
+  rule: "Make the right action the easiest one."
+  check: "Count the steps; the safe and correct way has the fewest."
+  why: "People drift toward the least effort."
+  evidence: research
+  informed_by: "Kahneman, Weinschenk"
+  sources: [kahneman-09, wein-53]
+- id: match-their-picture
+  kind: psychology
+  level: scored
+  judge: human
+  stages: [define, launch]
+  engines: [ui, product]
+  rule: "Fit the design to how people already think it works, or teach the new way."
+  check: "Before use, people say what they expect; mismatches are fixed or explained."
+  why: "A good mental picture lets people predict what will happen."
+  evidence: expert_opinion
+  informed_by: "Weinschenk, Norman"
+  sources: [wein-34, norman-15]
+- id: new-look-known-use
+  kind: psychology
+  level: scored
+  judge: human
+  stages: [express, launch, mature]
+  engines: [brand, ui, product]
+  rule: "Introduce new things through what people already know: use novelty to get attention, and familiar patterns for tasks."
+  check: "Explanations start from something familiar and then show the difference; a campaign may surprise, but the checkout or menu works as people expect."
+  why: "New ideas are easier to accept when they build on something familiar; novelty draws the eye, while consistency helps people get things done."
+  evidence: expert_opinion
+  informed_by: "Bernays (1923), Graphic Design and Print Production Fundamentals, Norman, Weinschenk"
+  sources: [bernays-18, bcit-02, norman-70, wein-70, norman-65]
+- id: change-feels-like-loss
+  kind: psychology
+  level: scored
+  judge: human
+  stages: [mature]
+  engines: [brand, ui, product]
+  rule: "When you change something people use, show what they keep and help them move."
+  check: "The plan lists what each group loses and what you will do about it."
+  why: "The downsides of change tend to feel larger than its upsides."
+  evidence: research
+  informed_by: "Kahneman, Cialdini"
+  sources: [kahneman-75, kahneman-80, cialdini-64]
+- id: calm-under-stress
+  kind: psychology
+  level: scored
+  judge: human
+  stages: [launch]
+  engines: [ui]
+  rule: "Strip stressful tasks down to what is needed."
+  check: "Payment, emergency and deadline screens have one task and no promotion."
+  why: "Stress narrows attention, and hurry causes mistakes."
+  evidence: research
+  informed_by: "Weinschenk, Norman, Cialdini"
+  sources: [wein-80, norman-74, cialdini-68]
+- id: honest-comparisons
+  kind: psychology
+  level: must_pass
+  judge: human
+  stages: [launch]
+  engines: [advertising]
+  rule: "Compare only with real things: no invented \"was\" prices or numbers, and no comparison items picked to rig the choice."
+  check: "Every \"was\" price was really charged, and every compared item is one a buyer would really consider and can buy."
+  why: "The first number people see pulls their later judgment, and things look different depending on what stands next to them."
+  evidence: research
+  informed_by: "Kahneman, Cialdini"
+  sources: [kahneman-37, cialdini-04, cialdini-07, kahneman-94, kahneman-71, cialdini-05, kahneman-122]
+  conflicts_with: [own-strengths-only]
+- id: show-both-sides-of-number
+  kind: psychology
+  level: must_pass
+  judge: human
+  stages: [launch, grow]
+  engines: [advertising]
+  rule: "If you give the flattering version of a figure, give the other side just as clearly."
+  check: "A claim such as \"90 percent succeed\" also shows that 10 percent do not."
+  why: "The same fact feels different depending on how it is worded."
+  evidence: research
+  informed_by: Kahneman
+  sources: [kahneman-113, kahneman-119, kahneman-30]
+- id: clear-numbers
+  kind: psychology
+  level: scored
+  judge: ai
+  stages: [launch]
+  engines: [ui, advertising]
+  rule: "Give key numbers both as a count of people and as a percentage, with something fair to compare them to."
+  check: "Statistics read like \"3 in 100 people (3 percent)\" and name the comparison."
+  why: "In one kind of reasoning test people made fewer errors with counts than with percentages, but counts can also make a risk feel bigger."
+  evidence: research
+  informed_by: Kahneman
+  sources: [kahneman-46, kahneman-86, kahneman-93]
+- id: no-bait
+  kind: psychology
+  level: must_pass
+  judge: human
+  stages: [launch]
+  engines: [ui, advertising]
+  rule: "Never win a yes with terms that later change."
+  check: "The first price shown includes all required costs, and the final price matches it."
+  why: "Once people decide, they tend to stay with it even when the reason is gone."
+  evidence: research
+  informed_by: Cialdini
+  sources: [cialdini-26, cialdini-27, cialdini-08]
+- id: gifts-without-strings
+  kind: psychology
+  level: scored
+  judge: human
+  stages: [launch, grow]
+  engines: [advertising]
+  rule: "Give samples and help freely, and do not use them to create pressure."
+  check: "Nobody is reminded of the gift when asked to buy."
+  why: "People feel they must repay what they are given."
+  evidence: research
+  informed_by: Cialdini
+  sources: [cialdini-10, cialdini-11, cialdini-15]
+- id: understand-then-prove
+  kind: psychology
+  level: scored
+  judge: ai
+  stages: [launch]
+  engines: [brand, advertising]
+  rule: "Show that you understand the problem, then show evidence that you can solve it."
+  check: "The page has one true sentence of understanding and at least one real proof."
+  why: "A guide is trusted for both understanding and competence."
+  evidence: expert_opinion
+  informed_by: Miller
+  sources: [miller-25, miller-31, miller-34]
+- id: who-they-become
+  kind: psychology
+  level: advisory
+  judge: human
+  stages: [define]
+  engines: [brand, advertising]
+  rule: "Know what buying says about the customer to themselves and to others."
+  check: "Customers were asked how they want friends to describe them."
+  why: "Miller argues that people buy partly to become who they want to be."
+  evidence: expert_opinion
+  informed_by: Miller
+  sources: [miller-49, miller-50]
+- id: fair-associations
+  kind: psychology
+  level: scored
+  judge: human
+  stages: [launch]
+  engines: [advertising]
+  rule: "Link the brand only to people, causes and events with a real connection."
+  check: "The connection can be explained to the public in one honest sentence."
+  why: "Feelings about a linked thing pass on to the brand even without logic."
+  evidence: research
+  informed_by: Cialdini
+  sources: [cialdini-47, cialdini-48]
+- id: feeling-with-reason
+  kind: psychology
+  level: scored
+  judge: human
+  stages: [launch]
+  engines: [brand, advertising]
+  rule: "Use emotion together with real reasons."
+  check: "The ad leaves one feeling and one checkable reason to choose."
+  why: "Emotion helps memory, and people also want a reason."
+  evidence: expert_opinion
+  informed_by: "Scott (1910), Weinschenk"
+  sources: [scott-07, wein-69, wein-83]
+- id: no-fear-without-help
+  kind: psychology
+  level: must_pass
+  judge: human
+  stages: [launch]
+  engines: [advertising]
+  rule: "If you raise a risk, keep it proportionate and give a specific way to avoid it."
+  check: "The risk is true, not exaggerated, and followed by a real action."
+  why: "Fear works best with a specific action people can take; keep it proportionate, because exaggerated risk is dishonest. Miller (citing Infante and colleagues) says strong fear backfires, but a 2015 meta-analysis (Tannenbaum et al.) did not find that."
+  evidence: expert_opinion
+  informed_by: Miller
+  sources: [miller-45, miller-46]
+- id: no-color-magic
+  kind: psychology
+  level: scored
+  judge: human
+  stages: [express]
+  engines: [brand]
+  rule: "Do not claim that a color causes a fixed mood."
+  check: "Color reasons refer to context, culture, contrast or rivals, not \"blue creates trust\"."
+  why: "Weinschenk reports no clear mood effect from screen color alone, and Kandinsky says his own color feelings have no scientific basis."
+  evidence: expert_opinion
+  informed_by: "Weinschenk, Kandinsky (1911)"
+  sources: [wein-16, kandinsky-10, kandinsky-12]
+- id: judge-color-in-place
+  kind: psychology
+  level: scored
+  judge: human
+  stages: [express, launch]
+  engines: [brand, ui, advertising]
+  rule: "Judge a color next to the colors it will sit beside."
+  check: "Approval uses the real background, size and neighbors."
+  why: "Nearby colors change how a color looks."
+  evidence: research
+  informed_by: "Graphic Design and Print Production Fundamentals, Kandinsky (1911)"
+  sources: [bcit-43, bcit-20, kandinsky-04]
+- id: faces-with-purpose
+  kind: psychology
+  level: advisory
+  judge: human
+  stages: [launch]
+  engines: [ui, advertising]
+  rule: "Use a face only when it helps, and check where it sends the eye."
+  check: "A test shows people also noticed the message, not only the face."
+  why: "Faces draw attention, and people look where a face looks, but that does not mean they take it in."
+  evidence: research
+  informed_by: Weinschenk
+  sources: [wein-06, wein-07, wein-68]
+- id: order-saves-effort
+  kind: psychology
+  level: scored
+  judge: human
+  stages: [express, launch]
+  engines: [brand, ui, advertising]
+  rule: "Use order and space so people spend effort on the content."
+  check: "People find the main fact quickly and do not mention the layout."
+  why: "A messy layout makes people work on the layout instead of the message."
+  evidence: expert_opinion
+  informed_by: "Graphic Design and Print Production Fundamentals, Weinschenk"
+  sources: [bcit-34, wein-04]
+- id: fair-price-changes
+  kind: psychology
+  level: scored
+  judge: human
+  stages: [grow, mature]
+  engines: [advertising, product]
+  rule: "Explain price rises honestly, and think how current customers will see new-customer deals."
+  check: "Each price change has a reason customers would accept as fair."
+  why: "Raising a price just because you can is judged unfair."
+  evidence: research
+  informed_by: Kahneman
+  sources: [kahneman-81, kahneman-82]
+- id: one-task-at-a-time
+  kind: psychology
+  level: scored
+  judge: human
+  stages: [launch]
+  engines: [ui]
+  rule: "Do not interrupt people or make them do two things at once."
+  check: "No pop-up appears in the middle of a task unless safety needs it."
+  why: "Doing two things at once lowers performance and raises errors."
+  evidence: research
+  informed_by: "Norman, Weinschenk, Kahneman"
+  sources: [norman-88, wein-45, kahneman-105]
+- id: give-real-reasons
+  kind: psychology
+  level: scored
+  judge: ai
+  stages: [launch]
+  engines: [ui, advertising]
+  rule: "Give a true reason when you ask for something."
+  check: "Each request for data, time or money says why."
+  why: "A reason helps people agree, and without information they invent their own explanation."
+  evidence: research
+  informed_by: "Cialdini, Norman"
+  sources: [cialdini-01, norman-32]
+- id: no-cheap-extras
+  kind: psychology
+  level: advisory
+  judge: human
+  stages: [launch]
+  engines: [advertising, product]
+  rule: "Do not add weak extras to a strong offer."
+  check: "Test the offer with and without the extra, each shown alone."
+  why: "Judged alone, a set with weak items can be valued less than a smaller good set."
+  evidence: research
+  informed_by: Kahneman
+  sources: [kahneman-45, kahneman-47]
+- id: polite-product
+  kind: psychology
+  level: scored
+  judge: ai
+  stages: [launch]
+  engines: [ui]
+  rule: "Make the product behave like a considerate person."
+  check: "Read each interaction aloud as a conversation; nothing is rude, pushy or silent."
+  why: "People expect ordinary good manners from sites and products."
+  evidence: expert_opinion
+  informed_by: Weinschenk
+  sources: [wein-65, wein-66]
+- id: you-are-not-the-audience
+  kind: psychology
+  level: scored
+  judge: human
+  stages: [discover, express, grow]
+  engines: [brand, ui, advertising]
+  rule: "Do not use your own reaction as proof of how customers will react."
+  check: "A decision about appeal cites evidence from outside the team."
+  why: "Makers grow used to their work and see it differently."
+  evidence: expert_opinion
+  informed_by: "Bernays (1923), Scott (1910)"
+  sources: [bernays-08, scott-38]
+- id: no-hooks
+  kind: psychology
+  level: must_pass
+  judge: human
+  stages: [launch, grow]
+  engines: [ui, product]
+  rule: "Do not build unpredictable reward schedules to keep people coming back; make the activity itself worthwhile. An occasional unexpected thank-you is fine."
+  check: "No random reward, streak penalty or bait exists only to raise usage."
+  why: "Unpredictable rewards are described as addictive. Weinschenk also says an extrinsic reward motivates more when it is unexpected, so a one-off surprise is allowed; a schedule built to drive compulsive use is not."
+  applies_when: "Reward systems, streaks and notifications built to drive repeat use."
+  evidence: expert_opinion
+  informed_by: Weinschenk
+  sources: [wein-50, wein-51, wein-93]
+- id: ask-one-clear-action
+  kind: psychology
+  level: scored
+  judge: ai
+  stages: [launch]
+  engines: [ui, advertising]
+  rule: "Ask for one exact action from a specific person."
+  check: "The text says who should do what, and by when if it matters."
+  why: "In emergencies, bystanders often fail to help because they are unsure what is needed and who should act; Cialdini and Miller both argue a precise request removes that doubt."
+  evidence: expert_opinion
+  informed_by: "Cialdini, Miller"
+  sources: [cialdini-36, cialdini-35, miller-17]
+- id: small-print-in-daylight
+  kind: psychology
+  level: must_pass
+  judge: human
+  stages: [launch]
+  engines: [ui, advertising, product]
+  rule: "Put important terms in plain words where people will see them."
+  check: "A customer can state price, renewal and cancellation terms after one read."
+  why: "Hiding important information takes advantage of limited attention."
+  evidence: expert_opinion
+  informed_by: Kahneman
+  sources: [kahneman-110, kahneman-112, kahneman-111]
+- id: believe-slowly
+  kind: psychology
+  level: scored
+  judge: human
+  stages: [discover, grow]
+  engines: [brand, ui, advertising, product]
+  rule: "Look for evidence against your favorite idea before you approve it."
+  check: "The decision record lists the strongest argument against it and what information is missing."
+  why: "People look for evidence that fits what they already believe and overlook what is missing."
+  evidence: research
+  informed_by: Kahneman
+  sources: [kahneman-25, kahneman-29, kahneman-28]
+- id: customer-leads-message
+  kind: psychology
+  level: scored
+  judge: ai
+  stages: [define, launch]
+  engines: [brand, advertising, ui]
+  rule: "Start messages with the customer's problem, not the company's history."
+  check: "The opening names a problem or goal the audience would recognize."
+  applies_when: "The story around the headline: body copy, pitches and brand scripts."
+  evidence: expert_opinion
+  informed_by: Miller
+  sources: [miller-01, miller-08, miller-25]
+  conflicts_with: [headline-tells-offer]
+- id: recognizable-without-name
+  kind: psychology
+  level: scored
+  judge: human
+  stages: [express, grow, mature]
+  engines: [brand, advertising]
+  rule: "The identity should be recognizable when the name is hidden."
+  check: "Show unbranded samples to real people and record who they think it is."
+  applies_when: "Identity and advertising: being noticed and remembered as this brand."
+  evidence: research
+  informed_by: "Sharp, Romaniuk"
+  sources: [gap-12, dbi-72, sharp-04]
+  conflicts_with: [one-sentence-position, reach-new-buyers, stand-apart]
+- id: honest-persuasion
+  kind: psychology
+  level: must_pass
+  judge: human
+  stages: [launch, grow, mature]
+  engines: [advertising, ui]
+  rule: "Urgency, scarcity, reviews and authority claims must be true."
+  check: "Keep proof for every claim before publishing it."
+  evidence: house_rule
+  informed_by: "Brand OS, as a limit on persuasion techniques"
+  sources: [cialdini-59, cialdini-70]

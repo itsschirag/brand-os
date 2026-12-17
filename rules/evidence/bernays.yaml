@@ -1,0 +1,35 @@
+- {id: bernays-01, kind: design, p: 71, note: "Answer a false rumour with visible proof, not only a denial.", q: "give the public some positive evidence of the intention of the hotel to remain in business"}
+- {id: bernays-02, kind: design, p: 80, note: "Show a claim through action rather than only stating it.", q: "instead of merely proclaiming itself as such a community, it proved its contentions dramatically"}
+- {id: bernays-03, kind: design, p: 93, note: "Shape material for each audience's own interest.", q: "He divided his material into its various categories, based primarily on the public to which it would probably make its appeal"}
+- {id: bernays-04, kind: design, p: 98, note: "Turn dry facts into interesting stories.", q: "advised them to make these studies into interesting stories of news value"}
+- {id: bernays-05, kind: design, p: 99, note: "Ask people to find the real cause of a problem before fixing it.", q: "He talked to visitors. He queried men and women who represented groups"}
+- {id: bernays-06, kind: psychology, p: 119, note: "People expect answers; without them they look elsewhere.", q: "it turns to other sources for information or relief"}
+- {id: bernays-07, kind: design, p: 138, note: "How a company behaves is part of what it sells.", q: "not only the quality of his soap but the working conditions"}
+- {id: bernays-08, kind: design, p: 163, note: "Your own reaction does not tell you how others react.", q: "few men have the time or the interest or the training to develop a sense of what other persons think or feel"}
+- {id: bernays-09, kind: design, p: 169, note: "Keep watching the public and adjust as conditions change.", q: "he must advise modifications in policy in accordance with such changes in the public point of view"}
+- {id: bernays-10, kind: psychology, p: 181, note: "Many everyday judgments come from trusted authorities, not research.", q: "not on a basis of research and logical deduction, but for the most part dogmatic expressions accepted on the authority"}
+- {id: bernays-11, kind: psychology, p: 185, note: "People with little knowledge of a subject still form firm views.", q: "persons who have little knowledge of a subject almost invariably form definite and positive judgments"}
+- {id: bernays-12, kind: design, p: 198, note: "Attacking someone's beliefs seldom works.", q: "It is seldom effective to call names or to attempt to discredit the beliefs themselves"}
+- {id: bernays-13, kind: psychology, p: 250, note: "A message works better when it starts from a view people already hold.", q: "depends upon the success with which it is able to enlist established points of view"}
+- {id: bernays-14, kind: psychology, p: 291, note: "People use stereotypes as mental shortcuts.", q: "are shorthand by which human effort is minimized"}
+- {id: bernays-15, kind: psychology, p: 315, note: "People often notice what their culture has already defined for them.", q: "For the most part we do not first see and then define, we define first and then see"}
+- {id: bernays-16, kind: design, p: 356, note: "Find something shared with the audience first.", q: "must have some group reaction and tradition in common with the public he is trying to reach"}
+- {id: bernays-17, kind: design, p: 403, note: "Use several existing channels and fit the message to each.", q: "present it through the widest possible variety of avenues to the public"}
+- {id: bernays-18, kind: psychology, p: 404, note: "New ideas are easier to take in through familiar channels.", q: "They like to hear new things in accustomed ways"}
+- {id: bernays-19, kind: psychology, p: 425, note: "One person belongs to many groups at once.", q: "The ordinary person is a very temporary member of a great number of groups"}
+- {id: bernays-20, kind: psychology, p: 449, note: "An issue or contest draws more interest than a plain topic.", q: "the sort of interest which will most easily bring an assemblage of people together is most commonly an issue"}
+- {id: bernays-21, kind: design, p: 459, note: "An attention idea can work and still be in bad taste.", q: "whether the application was not somewhat ill advised and in bad taste"}
+- {id: bernays-22, kind: psychology, p: 476, note: "Stereotypes are not always true.", q: "are not necessarily truthful pictures of what they are supposed to portray"}
+- {id: bernays-23, kind: design, p: 478, note: "Attach a new idea to a picture people already know.", q: "a stereotype they already know, to which he adds his new ideas"}
+- {id: bernays-24, kind: design, p: 481, note: "Phrases wear out from overuse.", q: "Stereotypes sometimes become shop-worn and lose their power"}
+- {id: bernays-25, kind: design, p: 483, note: "Do not let words stand in for actions.", q: "by the substitution of words for acts, demagogues in every field of social relationship can take advantage of the public"}
+- {id: bernays-26, kind: design, p: 489, note: "Work in order: problem and goal, then audience, then plan and channels.", q: "First he must analyze his client’s problem and his client’s objective. Then he must analyze the public"}
+- {id: bernays-27, kind: design, p: 497, note: "Simplify and dramatise heavy facts before showing them to the public.", q: "they cannot be given to the public until they are simplified and dramatized"}
+- {id: bernays-28, kind: psychology, p: 503, note: "Abstract qualities are remembered better with a physical sign (Lippmann, quoted by Bernays).", q: "They are best remembered by a physical sign"}
+- {id: bernays-29, kind: psychology, p: 540, note: "People care more about news on subjects they know.", q: "Our interest in news increases in direct ratio to our familiarity with its subject"}
+- {id: bernays-30, kind: psychology, p: 541, note: "People care more about news that affects them.", q: "Our interest in news is in direct ratio to its effect on our personal concerns"}
+- {id: bernays-31, kind: design, p: 589, note: "One concrete case makes a point better than a general description.", q: "General description of bad conditions fails, somehow, to impress the average mind"}
+- {id: bernays-32, kind: design, p: 605, note: "Give the press only true, accurate material that fits the outlet.", q: "Truthful and accurate must be the material"}
+- {id: bernays-33, kind: design, p: 622, note: "Advertising works better with other methods.", q: "It is peculiarly effective when used in combination with other methods of appeal"}
+- {id: bernays-34, kind: design, p: 650, note: "Do not spread harmful ideas.", q: "avoiding the propagation of unsocial or otherwise harmful movements or ideas"}
+- {id: bernays-35, kind: design, p: 653, note: "Put integrity and society above the client.", q: "puts his duty to the groups he represents above his duty to his own standards of integrity"}

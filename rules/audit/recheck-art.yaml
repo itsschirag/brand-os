@@ -1,0 +1,77 @@
+- id: art-chosen-from-brief
+  verdict: PASS
+  reason: dbi p167 (decide which visuals tell the brand's stories), dbi p170 (every element advances the strategy as a whole), bcit p31 (form follows function), dbi p135 (taste confused with criteria) and airey p19 (an example) support the rule and why without overstatement.
+- id: art-brief-written
+  verdict: PASS
+  reason: 'Honestly labeled house_rule: the why says only the one-page limit comes from dbi p162 and the contents list is ours. Optional: dbi p187 lists creative-brief contents and says it must be signed off before any creative work, which could also be cited.'
+- id: one-art-system
+  verdict: PASS
+  reason: 'dbi p170 (style, focus and color for imagery; parts work as one whole) and dbi p177 (consistent line weight and style) support it. Minor: kandinsky p319 is about the inner unity of a single painting, so it fits only by analogy; the ''examples to follow and avoid'' and two-makers test are the writer''s own, which is acceptable.'
+- id: sketch-before-commission
+  verdict: FAIL
+  reason: bcit p44 does not say a sketch is cheaper than finished art. It says a hand-drawn comp is often more cost-effective than a digital comp, for example to show a photographer the layout of a photo not yet taken. The same page says concepts are usually explored through three to five roughs, but the rule asks for 'two or three', which also clashes with try-many-ideas ('at least three clearly different directions'). The real-layout part is supported by dbi p187 and p183.
+  fix: 'rule: Try at least three art directions as quick sketches in real layouts before paying for finished art. why: Rough sketches let you compare directions without the cost of finished work, and real applications reveal problems before standards are set (dbi p183, p187); BCIT suggests three to five roughs and hand-drawn comps for photos not yet taken. Also fix note bcit-81 (see below).'
+- id: art-production-ready
+  verdict: PASS
+  reason: 'bcit p10, p122, p126 (PPI = 2 x LPI at final size) and p135 (fine white detail on black fills in) support the why. Minor: ''keep full-size source files'' and testing small and one-color versions are not on the cited pages (simple-mark covers the latter), and p126 gives 2 x LPI as the rule to use only when the printer gives no other direction.'
+  fix: 'check (optional): Print images are at least twice the line screen at final size unless the printer specifies otherwise, and small and one-color versions were tested (see simple-mark).'
+- id: work-with-tradition-makers
+  verdict: PASS
+  reason: 'Honest house_rule: airey p28 (elders asked, trust earned) and dbi p89 (trusted native experts) are reported accurately, and paying and crediting are marked as our addition.'
+- id: art-rights-clear
+  verdict: PASS
+  reason: Honest house_rule. No sources; says the books do not cover art licensing. It extends licensed-fonts-only, which exists.
+- id: ai-art-recorded
+  verdict: PASS
+  reason: Honest house_rule. No sources; says the books predate these tools.
+- id: true-product-images
+  verdict: PASS
+  reason: Honest house_rule. No sources; says it extends keep-the-promise, which exists.
+- id: people-in-art-consent
+  verdict: FAIL
+  reason: Honest house_rule, but 'People own their likeness in many countries' overstates the law. Rights over the commercial use of a likeness (publicity or personality rights, data-protection law) exist in many places but vary, and 'own' is not the legal position in most. Property releases for private places are good practice rather than a general legal requirement.
+  fix: 'why: Many countries give people rights over commercial use of their image, and releases avoid disputes; property releases for private places are good practice. The books do not cover releases.'
+- id: art-text-alternatives
+  verdict: PASS
+  reason: WCAG 2.2 1.1.1 Non-text Content (level A) and 1.4.5 Images of Text (level AA, logotypes exempt) are cited correctly, and the 'except logos' exception matches 1.4.5.
+- id: motion-can-be-stopped
+  verdict: FAIL
+  reason: '2.2.2 Pause, Stop, Hide (level A) is cited correctly: motion that starts automatically, lasts more than five seconds and runs beside other content needs a way to pause, stop or hide it. But 2.3.3 Animation from Interactions is level AAA and covers only motion triggered by interaction. The reduced-motion setting is one technique for it, not a rule that all decorative animation must stop. The rule is must_pass, so readers may assume AA. It also omits 2.3.1 Three Flashes or Below Threshold (level A), the safety criterion most relevant to moving art.'
+  fix: 'informed_by: "WCAG 2.2: 2.2.2 Pause, Stop, Hide (A); 2.3.1 Three Flashes (A); 2.3.3 Animation from Interactions (AAA), which we adopt as house policy by honoring the reduced-motion setting". check: add "Nothing flashes more than three times a second."'
+- id: study-rivals-first
+  verdict: PASS
+  reason: 'Adding ''art'' is supported: airey p15 says study rivals'' visual cues and design elements, and dbi p151 lists meaning, shape, color, form and content.'
+- id: borrow-with-understanding
+  verdict: PASS
+  reason: kandinsky p72 and p143 back the core; bcit p53 backs 'what it means to viewers today' (a nostalgic look adds meaning that must make sense to the viewer). Art Deco and Bauhaus are examples, not book claims, which is fine.
+- id: dbi-118
+  verdict: PASS
+  reason: 'p167 says determine the types of visuals that will tell the company''s stories: photography, illustration, video, abstract patterns.'
+- id: dbi-119
+  verdict: PASS
+  reason: p170, matches.
+- id: dbi-120
+  verdict: PASS
+  reason: p170, matches.
+- id: bcit-80
+  verdict: PASS
+  reason: p53, matches.
+- id: airey-12
+  verdict: PASS
+  reason: p19, matches; it is a case example.
+- id: bcit-81
+  verdict: FAIL
+  reason: 'The note says ''Sketch a concept before commissioning finished photography or art; it is often cheaper.'' p44 compares a hand-drawn comp with a digital comp: drawing one is often more cost-effective than building it digitally, for example to show a photographer the layout of a photo not yet taken.'
+  fix: 'note: Hand-drawn comps are often more cost-effective than digital ones, for example to show a photographer the planned layout; concepts are usually explored in three to five roughs.'
+- id: duplicates and conflicts
+  verdict: FAIL
+  reason: 'Conflict: sketch-before-commission asks for ''two or three'' directions, while try-many-ideas asks for at least three (fixed above). Overlaps, none true duplicates: art-brief-written with agreed-brief (both one-page and approved first; one is for the project, one for an art commission); one-art-system with one-icon-family (icons are part of the art system); art-production-ready with simple-mark (small and one-color tests); work-with-tradition-makers with respect-sacred-symbols (cross-referenced in applies_when); true-product-images with keep-the-promise (stated extension); motion-can-be-stopped with calm-near-reading (consistent).'
+  fix: Change 'two or three' to 'at least three' in sketch-before-commission; optionally say in one-art-system that icons follow one-icon-family.
+- id: art/forms.yaml
+  verdict: PASS
+  reason: 'Spot-checked about 45 entries. Dates and descriptions are right for Bauhaus (1919-33), De Stijl, Art Deco, Memphis (1981-88), Papunya Tula dot painting (1971), Material design (2014), Alegria (2017), Warli, Gond, Kalamkari, Pattachitra, Khokhloma, Kente and Adinkra, ukiyo-e and Mughal/Rajput. The cultural flag maps to work-with-tradition-makers, respect-sacred-symbols and no-stereotypes in brandos/art.py, which covers devotional forms (Tanjore, Kerala mural, Pattachitra, Byzantine icons). Minor points, optional: (1) calligraphy ''in one stroke'' is inaccurate; say ''written by hand with a broad pen or brush''. (2) Etching uses acid; ''cut into metal'' describes engraving; say ''lines cut or etched into metal''. (3) Afrofuturism is mainly an African-diaspora (especially African American) movement; region ''africa'' is loose, and the term dates from 1993 with roots in the 1950s-70s. (4) Truck art is at least as strongly associated with Pakistan as with India. (5) Aboriginal dot
+    painting: add to traits that use of the style by non-Indigenous makers is widely regarded as appropriation and that Indigenous cultural and intellectual property protocols apply. (6) Claymorphism appears both as a medium (soft-3d) and in a style (glassmorphism). (7) New Wave typography began around 1970 (Weingart), not 1975.'
+- id: art/dialogue.yaml
+  verdict: FAIL
+  reason: The region question treats 'Africa', 'Europe' and 'The Americas' as single options beside individual countries (India, Japan, China, Mexico, Russia). Offering a continent of 54 countries as one culture is the monolithic framing dbi p89 warns against ('Assume cultural complexity'). Otherwise it is accurate and links to existing rules (picture-explains, show-in-real-use, no-stereotypes and others all exist).
+  fix: 'Make region a free-text answer (a country or community, e.g. ''Ghana, Akan''), or add an ''other: name the country or community'' option, and drop ''Africa'' as a single culture. Map tags to traditions by country or community in forms.yaml.'

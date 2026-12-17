@@ -1,0 +1,117 @@
+# Rules that pull in different directions, and where each one applies.
+# Each rule's own "applies_when" field carries the same scope, so an engine sees it.
+#
+# Rating of each side:
+#   strong   - replicated research reported in the books
+#   moderate - research in the books with known limits
+#   expert   - a practitioner's view, no study behind it
+#   weak     - dated, a single source, or contested
+# "decided_by" says whether the books settle it or the split is our judgment.
+
+- topic: Repeating the brand versus people tuning out repeated signals
+  sides:
+    - rule: familiarity-grows
+      rating: strong
+      basis: "Kahneman reports repeated exposure raising liking (mere exposure); Cialdini adds that contact under unpleasant conditions lowers it."
+      fits: "Brand exposure in advertising, media and packaging."
+    - rule: one-lead-message
+      rating: expert
+      basis: "Miller says repeat one message; Wheeler says reinforce it without simply repeating it."
+      fits: "The brand's lead promise, kept the same but worded to fit each place."
+    - rule: few-true-alerts
+      rating: moderate
+      basis: "Norman and Weinschenk observe that people stop noticing repeated, expected signals; neither cites a study on alerts. Kahneman p395, on adapting to life changes, is only an analogy."
+      fits: "Alerts, warnings and notifications inside a product."
+  resolution: "Both are true in different places. Repeat the brand and its promise in media, with varied wording and pictures; inside a product, cut or change signals people no longer notice."
+  decided_by: "Books for the evidence; our judgment for where each applies."
+
+- topic: Movement near text versus marking a change
+  sides:
+    - rule: calm-near-reading
+      rating: moderate
+      basis: "Weinschenk: movement at the edge of vision draws the eye."
+      fits: "Continuous or decorative movement next to text and forms."
+    - rule: people-miss-things
+      rating: expert
+      basis: "That people miss obvious things is strong (Kahneman's gorilla study, p26). The part in conflict, a blink to mark a change, is one Weinschenk takeaway (p33) with no study."
+      fits: "A brief cue that marks an important change, then stops."
+  resolution: "Both rest on motion grabbing attention. Use a short cue for an important change; never keep things moving beside reading."
+  decided_by: "Books (Weinschenk makes both points); the time limit is our judgment."
+
+- topic: Confirmation step versus undo
+  sides:
+    - rule: undo-and-keep-work
+      rating: expert
+      basis: "Norman p222: confirmations are ill-timed because people are sure right after asking; undo is the strongest tool."
+      fits: "Any destructive action."
+  resolution: "Merged into one rule: prefer undo, and confirm only where undo is impossible, naming what will be lost (see confirm-names-object)."
+  decided_by: "Books (Norman)."
+
+- topic: Talking only about yourself versus comparing with rivals
+  sides:
+    - rule: own-strengths-only
+      rating: weak
+      basis: "Scott (1910) alone, with no study. Lowered to advisory."
+      fits: "Ad copy that mentions competitors: no attacks or mockery."
+    - rule: honest-comparisons
+      rating: strong
+      basis: "Kahneman and Cialdini on anchoring and on how context changes judgment."
+      fits: "Any price or product comparison: only real, relevant items."
+  resolution: "Do not attack or mock a rival. A fair, factual comparison that helps the buyer is allowed."
+  decided_by: "Our judgment, and a departure from Scott, who also discourages comparison (p121). The anchoring research does not test Scott's claim that attacking a rival gives it attention. Book support for allowing fair comparison: Kahneman p352, side-by-side judgment is usually more stable unless someone rigs it."
+
+- topic: Headline says the offer versus message starts with the customer's problem
+  sides:
+    - rule: headline-tells-offer
+      rating: expert
+      basis: "Scott (p161) says many people read only the headline; Miller (p127) and Weinschenk (p49) say only that the headline or top of the page matters most."
+      fits: "Headlines, ad lines and hero text."
+    - rule: customer-leads-message
+      rating: expert
+      basis: "Miller's customer-as-hero framework. Miller p127 also lists a promise to solve a problem as a good opening line, which narrows the conflict."
+      fits: "Body copy, pitches and brand scripts."
+  resolution: "The headline states the offer as the answer to the customer's problem; the story around it opens with that problem."
+  decided_by: "Our judgment; each book addresses a different part of the message."
+
+- topic: No unpredictable rewards versus unexpected rewards motivate more
+  sides:
+    - rule: no-hooks
+      rating: expert
+      basis: "Weinschenk describes unpredictable reward schedules as addictive; the ban itself is an ethical house rule."
+      fits: "Reward systems, streaks and notifications built to drive repeat use."
+    - rule: null
+      rating: expert
+      basis: "Weinschenk p139 (wein-93): an extrinsic reward motivates more when unexpected. One sentence, no study cited."
+      fits: "An occasional one-off thank-you or gift (see gifts-without-strings)."
+  resolution: "A one-off surprise is fine; a schedule built to keep people coming back compulsively is not."
+  decided_by: "Books for both facts; the line between them is our ethical judgment."
+
+- topic: Plain tagline versus provocative tagline
+  sides:
+    - rule: plain-tagline
+      rating: expert
+      basis: "Miller: say the benefit plainly. Wheeler shows provocative taglines as examples."
+      fits: "New or little-known brands, websites and direct-response ads, where the line must explain the offer."
+  resolution: "Default to plain. An established brand people already understand may use a more provocative line."
+  decided_by: "Our judgment; the books do not say where each applies."
+
+- topic: Positioning and difference versus distinctiveness and reach
+  sides:
+    - rule: one-sentence-position
+      rating: expert
+      basis: "Neumeier and Wheeler: a clear position and a reason to choose."
+      fits: "Defining the brand and product."
+    - rule: stand-apart
+      rating: expert
+      basis: "Neumeier: look for a meaningful difference. Already advisory."
+      fits: "Strategy and product decisions."
+    - rule: reach-new-buyers
+      rating: moderate
+      basis: "Sharp reports sales data that brands grow mainly by gaining light buyers. Only chapter 1 was read, and Sharp's claims are debated among marketers (outside knowledge)."
+      fits: "Media and advertising plans."
+    - rule: recognizable-without-name
+      rating: expert
+      basis: "Sharp on distinctive assets, plus Neumeier and Wheeler on recognition. The cited pages report no study."
+      fits: "Identity and advertising."
+  resolution: "Use positioning to decide what the brand is and what the product does; use distinctiveness and broad reach to decide how it looks and who sees it. A clear position does not mean advertising only to a narrow group."
+  decided_by: "Our judgment; the books argue against each other here."

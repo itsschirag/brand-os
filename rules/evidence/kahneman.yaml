@@ -1,0 +1,122 @@
+- {id: kahneman-01, kind: psychology, p: 11, note: "People judge how common something is by how easily examples come to mind.", q: "reliance on the ease of memory search the availability heuristic"}
+- {id: kahneman-02, kind: psychology, p: 15, note: "Liking can stand in for deliberate judgement.", q: "judgments and decisions are guided directly by"}
+- {id: kahneman-03, kind: psychology, p: 16, note: "Faced with a hard question people often answer an easier one.", q: "we often answer an easier one instead, usually without noticing the substitution"}
+- {id: kahneman-04, kind: psychology, p: 22, note: "Fast thinking is automatic; slow thinking takes effort.", q: "System 1 operates automatically and quickly, with little or no effort"}
+- {id: kahneman-05, kind: psychology, p: 25, note: "Attention is a limited budget.", q: "you dispose of a limited budget of attention"}
+- {id: kahneman-06, kind: psychology, p: 26, note: "People absorbed in a task miss obvious things.", q: "we can be blind to the obvious, and we are also blind to our blindness"}
+- {id: kahneman-07, kind: psychology, p: 30, note: "Biases cannot be switched off; be careful where stakes are high.", q: "try harder to avoid significant mistakes when the stakes are high"}
+- {id: kahneman-08, kind: psychology, p: 31, note: "Sentences about someone doing something are easier to understand.", q: "A sentence is understood more easily if it describes what an agent"}
+- {id: kahneman-09, kind: psychology, p: 37, note: "People drift to the least demanding way to a goal.", q: "people will eventually gravitate to the least demanding course of action"}
+- {id: kahneman-10, kind: psychology, p: 38, note: "Switching tasks is effortful, more so under time pressure.", q: "switching from one task to another is effortful, especially under time pressure"}
+- {id: kahneman-11, kind: psychology, p: 39, note: "Split work into easy steps and write down interim results.", q: "dividing our tasks into multiple easy steps"}
+- {id: kahneman-12, kind: psychology, p: 47, note: "People accept weak arguments for conclusions they already believe.", q: "when people believe a conclusion is true, they are also very likely to believe arguments that appear to support it"}
+- {id: kahneman-13, kind: psychology, p: 52, note: "One idea sets off linked ideas, feelings and reactions.", q: "ideas that have been evoked trigger many other ideas"}
+- {id: kahneman-14, kind: psychology, p: 62, note: "Ease feels familiar and true, and makes thinking casual.", q: "believe what you hear, trust your intuitions, and feel that the current situation is comfortably familiar"}
+- {id: kahneman-15, kind: psychology, p: 64, note: "Frequent repetition makes statements feel true, even false ones.", q: "A reliable way to make people believe in falsehoods is frequent repetition"}
+- {id: kahneman-16, kind: design, p: 64, note: "For a true message, start with legibility and contrast.", q: "so you should first maximize legibility"}
+- {id: kahneman-17, kind: design, p: 65, note: "Plain words look more credible than pretentious ones.", q: "do not use complex language where simpler language will do"}
+- {id: kahneman-18, kind: design, p: 65, note: "Make a simple message memorable; rhyme raised perceived insight.", q: "In addition to making your message simple, try to make it memorable"}
+- {id: kahneman-19, kind: psychology, p: 65, note: "Easy style does not rescue nonsense or contradict known facts.", q: "if it contradicts facts that your audience knows to be true"}
+- {id: kahneman-20, kind: psychology, p: 67, note: "Easily pronounced names get a warmer response (stock effect mostly fades).", q: "easily pronounced words evoke a favorable attitude"}
+- {id: kahneman-21, kind: psychology, p: 68, note: "Repeated exposure alone raises liking.", q: "the words that were presented more frequently were rated much more favorably"}
+- {id: kahneman-22, kind: psychology, p: 70, note: "Good mood makes people more intuitive but less careful.", q: "less vigilant and more prone to logical errors"}
+- {id: kahneman-23, kind: design, p: 78, note: "Look at the whole spread of reactions, not only the average.", q: "We should consider the entire range of normal reactions"}
+- {id: kahneman-24, kind: psychology, p: 79, note: "Context decides how an ambiguous element is read.", q: "The entire context helps determine the interpretation of each element"}
+- {id: kahneman-25, kind: psychology, p: 81, note: "People look for evidence that fits what they already believe.", q: "seek data that are likely to be compatible with the beliefs they currently hold"}
+- {id: kahneman-26, kind: psychology, p: 82, note: "First impressions carry extra weight.", q: "the halo effect increases the weight of first impressions"}
+- {id: kahneman-27, kind: design, p: 84, note: "Collect separate written views before a group discusses.", q: "all members of the committee should be asked to write a very brief summary of their position"}
+- {id: kahneman-28, kind: psychology, p: 85, note: "People judge on what is in front of them and ignore what is missing.", q: "it does not (cannot) allow for information it does not have"}
+- {id: kahneman-29, kind: psychology, p: 86, note: "One-sided evidence makes people more confident.", q: "more confident of their judgments than those who saw both sides"}
+- {id: kahneman-30, kind: psychology, p: 87, note: "The same fact worded differently evokes different feelings.", q: "Different ways of presenting the same information often evoke different emotions"}
+- {id: kahneman-31, kind: psychology, p: 93, note: "One vivid case moves people; quantity barely registers.", q: "The almost complete neglect of quantity in such emotional contexts"}
+- {id: kahneman-32, kind: design, p: 102, note: "In research, an emotional question colours the answer that follows it.", q: "Any emotionally significant question that alters a person’s mood will have the same effect"}
+- {id: kahneman-33, kind: psychology, p: 102, note: "Likes and dislikes shape beliefs.", q: "people let their likes and dislikes determine their beliefs about the world"}
+- {id: kahneman-34, kind: design, p: 110, note: "Small samples give extreme results more often.", q: "Small samples yield extreme results more often than large samples do"}
+- {id: kahneman-35, kind: psychology, p: 114, note: "People see patterns in chance.", q: "We are pattern seekers, believers in a coherent world"}
+- {id: kahneman-36, kind: psychology, p: 116, note: "People attend to a message more than to how reliable it is.", q: "we pay more attention to the content of messages than to information about their reliability"}
+- {id: kahneman-37, kind: psychology, p: 118, note: "A number seen first pulls later estimates toward it.", q: "the estimates stay close to the number that people considered"}
+- {id: kahneman-38, kind: psychology, p: 124, note: "Arbitrary limits raise quantity bought; treat as something to restrain.", q: "arbitrary rationing is an effective marketing ploy"}
+- {id: kahneman-39, kind: design, p: 126, note: "Assume any number on the table has influenced you when stakes are high.", q: "you should assume that any number that is on the table has had an anchoring effect on you"}
+- {id: kahneman-40, kind: psychology, p: 129, note: "Personal experience, pictures and vivid examples come to mind more easily than statistics.", q: "Personal experiences, pictures, and vivid examples are more available than incidents that happened to others"}
+- {id: kahneman-41, kind: psychology, p: 132, note: "Asking people to list many advantages can lower their opinion.", q: "are less impressed by a car after listing many of its advantages"}
+- {id: kahneman-42, kind: psychology, p: 138, note: "Hearing about benefits also lowers perceived risk, without evidence.", q: "also changed their beliefs about its risks"}
+- {id: kahneman-43, kind: design, p: 152, note: "Start forecasts from how often such things succeed.", q: "Anchor your judgment of the probability of an outcome on a plausible base rate"}
+- {id: kahneman-44, kind: psychology, p: 156, note: "Detail makes a forecast more persuasive but less likely.", q: "adding detail to scenarios makes them more persuasive, but less likely to come true"}
+- {id: kahneman-45, kind: psychology, p: 157, note: "Judged alone, a set with weak items is valued less than a smaller good set.", q: "By removing 16 items from Set A (7 of them intact), its value is improved"}
+- {id: kahneman-46, kind: design, p: 160, note: "People reason better with counts of people than with percentages.", q: "makes you think of individuals, but the same question phrased as"}
+- {id: kahneman-47, kind: design, p: 162, note: "A cheap extra can lower the value of an expensive product.", q: "They added a cheap gift to the expensive product, and made the whole deal less attractive"}
+- {id: kahneman-48, kind: psychology, p: 170, note: "A surprising individual case teaches; a surprising statistic rarely does.", q: "when the students were surprised by individual cases"}
+- {id: kahneman-49, kind: psychology, p: 171, note: "Single cases persuade more than general facts.", q: "are a more effective tool for teaching psychology because the incongruity must be resolved"}
+- {id: kahneman-50, kind: design, p: 174, note: "Expect an unusually good result to be followed by a more ordinary one.", q: "likely to be successful on day 2 as well, but less than on the first"}
+- {id: kahneman-51, kind: design, p: 180, note: "To claim something worked, compare with a group that did not get it.", q: "must compare a group of patients who receive this treatment to a"}
+- {id: kahneman-52, kind: design, p: 187, note: "Move a forecast from the average only as far as the evidence justifies.", q: "but the distance you are allowed to move depends on your estimate of the correlation"}
+- {id: kahneman-53, kind: design, p: 190, note: "Trust a longer track record over a strong first impression.", q: "extreme outcomes are much more likely to be observed in small samples"}
+- {id: kahneman-54, kind: psychology, p: 195, note: "Compelling stories are simple, concrete and about people and striking events.", q: "are simple; are concrete rather than abstract"}
+- {id: kahneman-55, kind: design, p: 198, note: "Judge a decision by its process, not only by how it turned out.", q: "not by whether the process was sound but by whether its outcome was good or bad"}
+- {id: kahneman-56, kind: design, p: 202, note: "Copying successful firms misleads because luck played a large part.", q: "cannot be inferred reliably from observations of success"}
+- {id: kahneman-57, kind: psychology, p: 207, note: "Confidence shows a coherent story, not a true one.", q: "not necessarily that the story is true"}
+- {id: kahneman-58, kind: design, p: 218, note: "Expert judgement of complex information is inconsistent.", q: "humans are incorrigibly inconsistent in making summary judgments of complex information"}
+- {id: kahneman-59, kind: design, p: 225, note: "Score a few separate traits first; use intuition only after that.", q: "only after a disciplined collection of objective information and disciplined scoring of separate traits"}
+- {id: kahneman-60, kind: design, p: 226, note: "Score each trait before moving to the next.", q: "one trait at a time, scoring each before you move on to the next one"}
+- {id: kahneman-61, kind: design, p: 232, note: "Trust intuition only where patterns are regular and have been practised.", q: "an environment that is sufficiently regular to be predictable"}
+- {id: kahneman-62, kind: design, p: 234, note: "Skill grows from fast clear feedback.", q: "depends essentially on the quality and speed of feedback"}
+- {id: kahneman-63, kind: design, p: 238, note: "Gather estimates privately before discussion.", q: "by confidentially collecting each person’s judgment"}
+- {id: kahneman-64, kind: psychology, p: 242, note: "Plans sit too close to the best case.", q: "are unrealistically close to best-case scenarios"}
+- {id: kahneman-65, kind: design, p: 244, note: "Forecast from results of similar projects, then adjust.", q: "Use the statistics to generate a baseline prediction"}
+- {id: kahneman-66, kind: psychology, p: 249, note: "Founders overrate their own chances.", q: "Fully 81% of the entrepreneurs put their personal odds of success at 7 out of 10 or higher"}
+- {id: kahneman-67, kind: psychology, p: 252, note: "Planners focus on themselves and overlook competitors.", q: "neglecting the plans and skills of others"}
+- {id: kahneman-68, kind: design, p: 253, note: "Ask what others will do, not only what you will do.", q: "the outcome of a start-up depends as much on the achievements of its competitors"}
+- {id: kahneman-69, kind: design, p: 257, note: "Before committing, imagine the plan failed and write why.", q: "We implemented the plan as it now exists. The outcome was a disaster"}
+- {id: kahneman-70, kind: psychology, p: 266, note: "An outcome is felt relative to a starting point.", q: "relative to the different states of wealth that define their reference points"}
+- {id: kahneman-71, kind: design, p: 266, note: "A colour or tone looks different against a different background.", q: "you need to know about the background before you can predict whether a gray patch on a page will appear dark or light"}
+- {id: kahneman-72, kind: psychology, p: 274, note: "Losses feel stronger than equal gains.", q: "When directly compared or weighted against each other, losses loom larger than gains"}
+- {id: kahneman-73, kind: psychology, p: 274, note: "The same step matters less when the base is larger.", q: "the subjective difference between $900 and $1,000 is much smaller than the difference between $100 and $200"}
+- {id: kahneman-74, kind: psychology, p: 279, note: "A raised expectation becomes the new baseline; missing it feels like a loss.", q: "Relative to your expectations, winning nothing will be experienced as a large loss"}
+- {id: kahneman-75, kind: psychology, p: 283, note: "The downsides of change feel larger than the upsides.", q: "the disadvantages of a change loom larger than its advantages"}
+- {id: kahneman-76, kind: psychology, p: 285, note: "Loss aversion does not apply to ordinary buying.", q: "you probably do not experience paying the merchant as a loss"}
+- {id: kahneman-77, kind: psychology, p: 293, note: "Bad impressions form faster and last longer than good.", q: "Bad impressions and bad stereotypes are quicker to form and more resistant to disconfirmation"}
+- {id: kahneman-78, kind: psychology, p: 294, note: "One act can ruin trust built over years.", q: "a friendship that may take years to develop can be ruined by a single action"}
+- {id: kahneman-79, kind: psychology, p: 294, note: "People ease off once a goal is reached.", q: "likely to reduce their efforts when they have reached an immediate goal"}
+- {id: kahneman-80, kind: psychology, p: 297, note: "Those who lose from a change fight harder than those who gain.", q: "potential losers will be more active and determined than potential winners"}
+- {id: kahneman-81, kind: psychology, p: 298, note: "Raising a price just because you can is judged unfair.", q: "the exploitation of market power to impose losses on others is unacceptable"}
+- {id: kahneman-82, kind: psychology, p: 299, note: "Existing customers who see a lower price later feel a loss and buy less.", q: "reduced their future purchases from that supplier by 15%"}
+- {id: kahneman-83, kind: psychology, p: 303, note: "Complete certainty is valued well above near certainty.", q: "Outcomes that are almost certain are given less weight than their probability justifies"}
+- {id: kahneman-84, kind: psychology, p: 308, note: "People pay extra to remove a risk completely.", q: "willing to pay a certainty premium for the complete elimination of either one"}
+- {id: kahneman-85, kind: psychology, p: 319, note: "A vivid picture of an outcome makes people neglect its odds.", q: "reduces the role of probability in the evaluation of an uncertain prospect"}
+- {id: kahneman-86, kind: design, p: 322, note: "The format of a statistic can manipulate.", q: "The power of format creates opportunities for manipulation"}
+- {id: kahneman-87, kind: psychology, p: 321, note: "Counts of people weigh more than abstract percentages.", q: "much more heavily weighted when described in terms of relative frequencies"}
+- {id: kahneman-88, kind: design, p: 331, note: "Set a standing policy instead of deciding case by case.", q: "having a risk policy that they routinely apply whenever a relevant problem arises"}
+- {id: kahneman-89, kind: design, p: 337, note: "Ignore money already spent; weigh only what comes next.", q: "interested only in the future consequences of current investments"}
+- {id: kahneman-90, kind: psychology, p: 340, note: "People regret leaving the default more than staying with it.", q: "It is the departure from the default that produces regret"}
+- {id: kahneman-91, kind: psychology, p: 340, note: "Fear of regret pushes buyers toward known brands.", q: "favoring brand names over generics"}
+- {id: kahneman-92, kind: psychology, p: 346, note: "People normally meet one option at a time, without the comparison.", q: "in which contrasting alternatives that might change your mind are absent"}
+- {id: kahneman-93, kind: design, p: 351, note: "A number means little without something to compare it with.", q: "because the numbers are not “evaluable” on their own"}
+- {id: kahneman-94, kind: design, p: 352, note: "Comparisons can be rigged by whoever controls what is shown.", q: "you should be wary of joint evaluation when someone who controls what you see has a vested interest"}
+- {id: kahneman-95, kind: psychology, p: 354, note: "Statements with the same facts can carry different associations.", q: "The fact that logically equivalent statements evoke different reactions"}
+- {id: kahneman-96, kind: psychology, p: 355, note: "Giving up a discount is easier to accept than paying a surcharge.", q: "people will more readily forgo a discount than pay a surcharge"}
+- {id: kahneman-97, kind: psychology, p: 358, note: "Experts are swayed by wording as much as lay people.", q: "physicians were just as susceptible to the framing effect as medically unsophisticated people"}
+- {id: kahneman-98, kind: psychology, p: 358, note: "People accept a choice the way it is worded.", q: "most of us passively accept decision problems as they are framed"}
+- {id: kahneman-99, kind: design, p: 363, note: "Pick the unit that leads to the right conclusion.", q: "The mpg frame is wrong, and it should be replaced by the gallons-per-mile frame"}
+- {id: kahneman-100, kind: psychology, p: 364, note: "The preset option largely decides what people end up with.", q: "the designation of the default option that will be adopted without having to check a box"}
+- {id: kahneman-101, kind: psychology, p: 370, note: "Memory of an experience follows its worst moment and its end.", q: "the level of pain reported at the worst moment of the experience and at its end"}
+- {id: kahneman-102, kind: psychology, p: 370, note: "How long it lasted hardly affects the memory.", q: "The duration of the procedure had no effect whatsoever on the ratings of total pain"}
+- {id: kahneman-103, kind: psychology, p: 377, note: "Stories are about key events and endings.", q: "A story is about significant events and memorable moments, not about time passing"}
+- {id: kahneman-104, kind: psychology, p: 380, note: "People decide whether to repeat an experience from memory.", q: "people choose by memory when they decide whether or not to repeat an experience"}
+- {id: kahneman-105, kind: psychology, p: 382, note: "People absorbed in a task do not want to be interrupted.", q: "interruptions are not welcome in any of these situations"}
+- {id: kahneman-106, kind: design, p: 390, note: "Broad satisfaction questions are easily skewed by small things.", q: "the responses to global well-being questions should be taken with a grain of salt"}
+- {id: kahneman-107, kind: psychology, p: 393, note: "Whatever you focus on seems more important than it is.", q: "Nothing in life is as important as you think it is when you are thinking about it"}
+- {id: kahneman-108, kind: psychology, p: 395, note: "Attention fades as things become familiar; most, not all, lasting changes are adapted to.", q: "attention is withdrawn from a new situation as it becomes more familiar"}
+- {id: kahneman-109, kind: design, p: 397, note: "First excitement says little about lasting appeal.", q: "initially exciting, even if they will eventually lose their appeal"}
+- {id: kahneman-110, kind: design, p: 404, note: "Write terms simply enough for real customers to read and understand.", q: "sufficiently simple to be read and understood by Human customers"}
+- {id: kahneman-111, kind: design, p: 404, note: "Compete on a better product, not on hiding things.", q: "A world in which firms compete by offering better products is preferable"}
+- {id: kahneman-112, kind: design, p: 404, note: "Do not hide important information in small print.", q: "hiding important information in plain sight"}
+- {id: kahneman-113, kind: design, p: 405, note: "If you state the flattering figure, show the unflattering one just as clearly.", q: "contiguous to, in lettering of the same color, size, and type as"}
+- {id: kahneman-114, kind: design, p: 408, note: "Use checklists to catch errors as routine.", q: "Organizations can institute and enforce the application of useful checklists"}
+- {id: kahneman-115, kind: design, p: 408, note: "Check quality all the time, not only after a disaster.", q: "Constant quality control is an alternative to the wholesale reviews of processes"}
+- {id: kahneman-116, kind: design, p: 423, note: "A plan with many steps is less likely to succeed than each step suggests.", q: "the overall probability of success can be quite low if the number of events is large"}
+- {id: kahneman-117, kind: design, p: 438, note: "Test a decision by wording it more than one way.", q: "deliberate attempts to frame a decision problem in more than one way"}
+- {id: kahneman-118, kind: psychology, p: 441, note: "Removing a risk is valued more than shrinking it, so wording full cover for part of a risk can mislead.", q: "insurance should appear more attractive when it is framed as the elimination of risk than when it is described as a reduction of risk"}
+- {id: kahneman-119, kind: design, p: 442, note: "Framing can be used deliberately to manipulate.", q: "exploited deliberately to manipulate the relative attractiveness of options"}
+- {id: kahneman-120, kind: psychology, p: 445, note: "A saving is judged relative to the item price.", q: "gains and losses in relative rather than in absolute terms"}
+- {id: kahneman-121, kind: psychology, p: 449, note: "Feelings about a result depend on expectations and on what others got.", q: "it is also affected by expectations and social comparisons"}
+- {id: kahneman-122, kind: psychology, p: 352, note: "Side-by-side judgment is usually more stable, unless someone rigs what is compared.", q: "the comparative judgment, which necessarily involves System 2, is more likely to be stable than single evaluations"}

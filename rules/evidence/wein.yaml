@@ -1,0 +1,94 @@
+- {id: wein-01, kind: psychology, p: 17, note: "What people see depends on background, familiarity and expectation.", q: "What you think people are going to see on your Web page may not be what they do see"}
+- {id: wein-02, kind: psychology, p: 19, note: "People get the gist of a page from peripheral vision.", q: "usually decide what a page is about based on a quick glimpse"}
+- {id: wein-03, kind: design, p: 19, note: "No blinking or animation beside things that need concentration.", q: "animation or blinking elements in their peripheral vision"}
+- {id: wein-04, kind: design, p: 21, note: "Group and space to create patterns.", q: "Use grouping and white space to create patterns"}
+- {id: wein-05, kind: design, p: 21, note: "Draw recognisable things with simple geometric shapes.", q: "use a simple geomet- ric drawing of the object"}
+- {id: wein-06, kind: psychology, p: 23, note: "Faces looking at the viewer carry the most emotion; a gaze points attention to what it looks at.", q: "Faces looking right at people will have the greatest emotional impact"}
+- {id: wein-07, kind: psychology, p: 23, note: "Looking where a face looks is not the same as paying attention.", q: "This doesn’t necessarily mean that they paid attention to it"}
+- {id: wein-08, kind: design, p: 27, note: "Put key content at the top or middle, not the edges.", q: "Avoid putting anything important at the edges"}
+- {id: wein-09, kind: design, p: 27, note: "Follow the normal reading pattern.", q: "people can move in their normal reading pattern"}
+- {id: wein-10, kind: design, p: 31, note: "Give cues for what can be done; avoid false cues; do not depend on hover for touch.", q: "Avoid providing incorrect affordance cues"}
+- {id: wein-11, kind: psychology, p: 33, note: "People miss changes on screen; mark changes.", q: "Don’t assume that people will see something on a computer screen just because it’s there"}
+- {id: wein-12, kind: design, p: 34, note: "Use distance to show what belongs together before adding lines and boxes.", q: "Put more space between items that don’t go together and less space between items that do"}
+- {id: wein-13, kind: design, p: 35, note: "Avoid red text on blue and the reverse.", q: "Avoid blue or green text on a red background"}
+- {id: wein-14, kind: design, p: 36, note: "Meaning given by colour needs a second cue.", q: "wherever you use color to give speciﬁc meaning, you need a redundant coding scheme"}
+- {id: wein-15, kind: design, p: 41, note: "Check colour associations for each main culture.", q: "avoiding unintended color associations for that culture"}
+- {id: wein-16, kind: psychology, p: 41, note: "A colour on a screen alone does not seem to change mood.", q: "The effect does not seem to work if he or she is simply looking at a computer screen"}
+- {id: wein-17, kind: design, p: 45, note: "Use all capitals sparingly.", q: "use all uppercase sparingly"}
+- {id: wein-18, kind: psychology, p: 43, note: "The word-shape reason against capitals is a myth.", q: "There’s no research showing that the shapes of words help us read"}
+- {id: wein-19, kind: design, p: 49, note: "Give a meaningful headline; match reading level to audience.", q: "Provide a meaningful title or headline"}
+- {id: wein-20, kind: design, p: 49, note: "Use simple words.", q: "Tailor the reading level of your text to your audience"}
+- {id: wein-21, kind: psychology, p: 50, note: "No measured difference between serif and sans.", q: "research shows no difference in comprehension, reading speed, or preference between serif and sans serif fonts"}
+- {id: wein-22, kind: design, p: 50, note: "Avoid type so decorative letters are hard to identify.", q: "some fonts interfere with the brain’s ability to recognize patterns"}
+- {id: wein-23, kind: psychology, p: 63, note: "Group information into chunks of about four.", q: "Include no more than four items in each chunk"}
+- {id: wein-24, kind: psychology, p: 65, note: "Repetition and links to existing knowledge help memory.", q: "If people already have a schema that relates to information that you are providing"}
+- {id: wein-25, kind: psychology, p: 66, note: "Recognition is easier than recall.", q: "Try not to require people to recall information"}
+- {id: wein-26, kind: psychology, p: 68, note: "Concrete terms and icons are easier to remember.", q: "Use concrete terms and icons"}
+- {id: wein-27, kind: psychology, p: 70, note: "Do not trust people’s accounts of past behaviour; wording changes memory.", q: "Don’t rely on self-reports of past behavior"}
+- {id: wein-28, kind: design, p: 72, note: "Supply important information; do not rely on memory.", q: "Design with forgetting in mind"}
+- {id: wein-29, kind: design, p: 77, note: "Show what is needed when needed.", q: "Show people what they need when they need it"}
+- {id: wein-30, kind: design, p: 77, note: "Prefer less thinking over fewer clicks.", q: "use more clicks and less thinking"}
+- {id: wein-31, kind: design, p: 80, note: "Reduce mental load; make targets large enough.", q: "Make sure your targets are large enough to be easily reached"}
+- {id: wein-32, kind: design, p: 82, note: "Show people where they are.", q: "Make sure you build in feedback about where people are"}
+- {id: wein-33, kind: psychology, p: 84, note: "Evidence against a belief can harden it; begin with a small commitment.", q: "The best way to change a belief is to get someone to commit to something very small"}
+- {id: wein-34, kind: psychology, p: 88, note: "Match the product’s model to the audience’s mental model.", q: "model of your product matches, as much as possible, the mental models of your audi- ence"}
+- {id: wein-35, kind: psychology, p: 91, note: "Stories make information understandable and memorable, and imply cause.", q: "using stories will make it understandable, interesting, and memorable"}
+- {id: wein-36, kind: psychology, p: 90, note: "Stories can suggest causes that do not exist.", q: "Stories may create causation when none is there"}
+- {id: wein-37, kind: design, p: 94, note: "Show, do not just tell.", q: "Don’t just tell people what to do. Show them"}
+- {id: wein-38, kind: design, p: 96, note: "Organise large amounts of information; naming matters.", q: "What you call things is often more important than how you have it organized"}
+- {id: wein-39, kind: design, p: 98, note: "Show progress for waits.", q: "Always provide progress indicators"}
+- {id: wein-40, kind: design, p: 107, note: "Research in every culture served.", q: "conduct audience research in multiple locations"}
+- {id: wein-41, kind: design, p: 111, note: "Do not assume the obvious is obvious.", q: "What is obvious to you as the designer may not be obvious to the people using"}
+- {id: wein-42, kind: design, p: 113, note: "Allow undo for actions and sequences.", q: "Make it easy for people to undo not only their last action"}
+- {id: wein-43, kind: design, p: 115, note: "Use a strong signal for rare important events.", q: "use a strong signal to get their attention"}
+- {id: wein-44, kind: psychology, p: 117, note: "People notice only the cues relevant to them.", q: "Design so that the salient cues are obvious"}
+- {id: wein-45, kind: psychology, p: 120, note: "Do not force multitasking.", q: "Avoid forcing people to multitask"}
+- {id: wein-46, kind: psychology, p: 121, note: "Movement, faces, food, sex, danger and stories draw attention.", q: "Pictures of human faces, especially if they are looking right at you"}
+- {id: wein-47, kind: psychology, p: 123, note: "People stop noticing repeated signals.", q: "if the same signal occurs again and again"}
+- {id: wein-48, kind: design, p: 126, note: "Set alert strength by whether a miss or false alarm costs more.", q: "If a false alarm is worse, then tone down the signal"}
+- {id: wein-49, kind: psychology, p: 130, note: "Motivation rises near a goal and drops after it.", q: "The shorter the distance to the goal, the more motivated people are to reach it"}
+- {id: wein-50, kind: psychology, p: 137, note: "Unpredictable rewards are described as addictive: a reason for restraint.", q: "the more people will be addicted to seeking it"}
+- {id: wein-51, kind: psychology, p: 139, note: "Look for intrinsic rewards first.", q: "Look for intrinsic rewards rather than extrinsic rewards"}
+- {id: wein-52, kind: design, p: 143, note: "Show people progress toward goals.", q: "Show people how they’re progressing toward goals"}
+- {id: wein-53, kind: psychology, p: 148, note: "People settle for good enough with the least work.", q: "look for the good-enough solution rather than the optimal solution"}
+- {id: wein-54, kind: psychology, p: 52, note: "Hard-to-read type makes the task itself seem harder.", q: "they will transfer that feeling of difﬁculty to the meaning of the text itself"}
+- {id: wein-55, kind: design, p: 54, note: "Type large enough for all ages; larger x-height on screen.", q: "Choose a point size that is large enough for people of various ages to read comfortably"}
+- {id: wein-56, kind: design, p: 55, note: "Strong contrast, short paragraphs, chunks.", q: "Provide ample contrast between foreground and background"}
+- {id: wein-57, kind: design, p: 57, note: "Line length trades speed (about 100 characters) against preference (45-72).", q: "Use a shorter line length (45 to 72 characters per line) if reading speed is less critical"}
+- {id: wein-58, kind: psychology, p: 60, note: "Do not make people carry information between pages.", q: "Don’t ask people to remember information from one place to another"}
+- {id: wein-59, kind: psychology, p: 61, note: "Working memory holds about four items; seven plus or minus two is called a legend.", q: "The research now shows that the “magical” number is four"}
+- {id: wein-60, kind: design, p: 149, note: "Use defaults most people want and that are cheap to get wrong.", q: "if the result of choosing a default by mistake does not cause costly errors"}
+- {id: wein-61, kind: psychology, p: 151, note: "Researchers blame personality and miss the situation.", q: "miss the situ- ational factors"}
+- {id: wein-62, kind: psychology, p: 153, note: "Habits start from a small easy task and take long to form.", q: "Give people a small, easy task to do, rather than a complex one"}
+- {id: wein-63, kind: psychology, p: 155, note: "People like doing things themselves and feeling in control.", q: "make sure your messaging is about having control"}
+- {id: wein-64, kind: psychology, p: 161, note: "Showing someone doing the task can influence behaviour.", q: "then show someone else doing the same task"}
+- {id: wein-65, kind: psychology, p: 165, note: "Sites are judged by the manners people expect from people.", q: "If the site asks for personal information too early in the interaction"}
+- {id: wein-66, kind: design, p: 166, note: "Interactions should follow person-to-person rules.", q: "Do the interactions follow the rules of a person-to-person interaction?"}
+- {id: wein-67, kind: psychology, p: 175, note: "Smiles seen as fake lower trust.", q: "If they don’t think the smile is real, they’re less likely to trust you"}
+- {id: wein-68, kind: design, p: 178, note: "Pictures of people should show a clear, real emotion.", q: "Try to use photos where the expressions look real"}
+- {id: wein-69, kind: psychology, p: 181, note: "Pair data with anecdotes; emotion and story persuade.", q: "Use anecdotes in addition to, or in place of, factual data"}
+- {id: wein-70, kind: psychology, p: 185, note: "Novelty draws attention; consistency helps tasks.", q: "Things that are new and novel capture attention"}
+- {id: wein-71, kind: design, p: 187, note: "Give people something worthwhile while they wait.", q: "have something interesting for them to do while waiting"}
+- {id: wein-72, kind: psychology, p: 191, note: "Look and feel decides early rejection; content decides trust.", q: "then content and credibility become the determining factors"}
+- {id: wein-73, kind: psychology, p: 190, note: "In one health-site study most reasons for distrust were design factors.", q: "83 percent of their comments were related to design factors"}
+- {id: wein-74, kind: psychology, p: 194, note: "People overestimate how a change will make them feel.", q: "Be careful of believing customers who tell you"}
+- {id: wein-75, kind: psychology, p: 196, note: "When you ask affects satisfaction scores.", q: "you’ll get more positive ratings if you ask people a few days after the interaction"}
+- {id: wein-76, kind: psychology, p: 198, note: "A known brand is a shortcut for safety.", q: "Brands are a shortcut"}
+- {id: wein-77, kind: psychology, p: 197, note: "People prefer the familiar when sad or scared.", q: "people want what is familiar when they are sad or scared"}
+- {id: wein-78, kind: design, p: 202, note: "Error messages say what happened, why, and how to fix it in plain language.", q: "Instructs the person how to correct it"}
+- {id: wein-79, kind: design, p: 202, note: "Prototype with the real users to find errors.", q: "make sure the people who are testing the prototype are the same people who will be using it"}
+- {id: wein-80, kind: psychology, p: 206, note: "Stress narrows attention; strip distractions from hard tasks.", q: "lower the level of arousal by eliminating any distracting elements"}
+- {id: wein-81, kind: design, p: 207, note: "Fix errors with negative consequences first.", q: "minimize or avoid errors with negative consequences ﬁrst"}
+- {id: wein-82, kind: psychology, p: 216, note: "People’s stated reasons may not be the real ones; still give rational reasons.", q: "you have to be skeptical about what they say"}
+- {id: wein-83, kind: psychology, p: 216, note: "Give people logical reasons for a choice too.", q: "they want a rational, logical reason for the decisions they make"}
+- {id: wein-84, kind: psychology, p: 220, note: "Limit choices, or reveal them in steps.", q: "limit the number of choices to three or four"}
+- {id: wein-85, kind: psychology, p: 222, note: "People want to feel in control and resent losing options.", q: "People need to feel that they’re in control and that they have choices"}
+- {id: wein-86, kind: psychology, p: 224, note: "Talk of time and experience often connects better than money.", q: "more inﬂuenced by time and experi- ences that produce a personal connection than money"}
+- {id: wein-87, kind: design, p: 228, note: "Let people judge alone before hearing the group.", q: "consider all relevant information on their own before they see what other people think"}
+- {id: wein-88, kind: design, p: 229, note: "Do not follow the first idea because it was first.", q: "be careful of following the ﬁrst solution just because it’s ﬁrst"}
+- {id: wein-89, kind: psychology, p: 231, note: "Reviews influence unsure people; reviewer detail adds weight.", q: "The more information you provide in the rating and review about the person who left it"}
+- {id: wein-90, kind: psychology, p: 233, note: "People wrongly believe they are not influenced.", q: "most people think others are inﬂuenced by persuasive messages"}
+- {id: wein-91, kind: psychology, p: 237, note: "The physical product in reach raises what people will pay.", q: "Having a product behind glass or any other kind of barrier may lower the price"}
+- {id: wein-92, kind: design, p: 53, note: "Type must be big enough to read without strain, for young and old.", q: "The font size needs to be big enough for users to read the text without strain"}
+- {id: wein-93, kind: psychology, p: 139, note: "An extrinsic reward motivates more when it is unexpected.", q: "If you’re going to give an extrinsic reward, it will be more motivating if it is unexpected"}
+- {id: wein-94, kind: psychology, p: 33, note: "To be sure a change is noticed, add a cue such as blinking or a sound.", q: "add additional visual cues (such as blinking) or auditory cues (such as a beep)"}

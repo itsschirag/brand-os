@@ -1,0 +1,1233 @@
+# Design rules. Every book-based rule cites notes in evidence/ (book, page, exact quote).
+- id: define-problem-first
+  kind: design
+  level: scored
+  judge: human
+  stages: [discover, define]
+  engines: [brand, product]
+  rule: "State the real problem before choosing any design solution."
+  check: "The brief names the problem, the goal and the audience before it mentions a logo, color or layout."
+  why: "Solving the wrong problem well helps nobody."
+  evidence: expert_opinion
+  informed_by: "Airey, Wheeler and Meyerson, Norman, Graphic Design and Print Production Fundamentals"
+  sources: [airey-03, dbi-02, norman-97, bcit-05, norman-96]
+- id: watch-real-people
+  kind: design
+  level: scored
+  judge: human
+  stages: [discover, grow]
+  engines: [brand, ui, product]
+  rule: "Learn needs by watching the people you serve, not only by asking them."
+  check: "Notes exist from watching intended customers do the task where it really happens."
+  why: "What people say they do differs from what they do, and memory of past behavior is unreliable."
+  evidence: research
+  informed_by: "Norman, Wheeler and Meyerson, Weinschenk"
+  sources: [norman-99, norman-101, norman-106, dbi-62, wein-27]
+- id: study-rivals-first
+  kind: design
+  level: scored
+  judge: human
+  stages: [discover, define]
+  engines: [brand, advertising]
+  rule: "Look at rivals' colors, type, art and messages side by side before designing."
+  check: "A page shows your direction next to its main competitors."
+  why: "You can only choose to look different once you know what is already used."
+  evidence: expert_opinion
+  informed_by: "Airey, Graphic Design and Print Production Fundamentals, Wheeler and Meyerson"
+  sources: [airey-08, bcit-11, dbi-64]
+- id: choose-what-to-leave-out
+  kind: design
+  level: scored
+  judge: human
+  stages: [discover, define, launch]
+  engines: [brand, ui, product]
+  rule: "Decide what the brand or product will not do: keep useful complexity and cut what only confuses."
+  check: "The plan lists at least three things decided against and why; features nobody uses are removed."
+  why: "Copying every rival feature makes products alike and harder to use, and features nobody uses only add difficulty."
+  evidence: expert_opinion
+  informed_by: "Wheeler and Meyerson, Norman, Graphic Design and Print Production Fundamentals"
+  sources: [dbi-03, norman-119, norman-121, bcit-73, norman-116]
+- id: agreed-brief
+  kind: design
+  level: scored
+  judge: human
+  stages: [define]
+  engines: [brand, ui, advertising]
+  rule: "Approve a one-page brief, including how success will be measured, before creative work starts."
+  check: "The brief fits one page, names a goal and a measure, and is approved and dated before the first design is shown."
+  why: "A short agreed brief is easier to use as the test for later choices, and it keeps debate on goals rather than taste."
+  evidence: expert_opinion
+  informed_by: "Wheeler and Meyerson, Graphic Design and Print Production Fundamentals"
+  sources: [dbi-68, dbi-69, bcit-08, dbi-57, dbi-98]
+- id: name-final-approver
+  kind: design
+  level: scored
+  judge: human
+  stages: [discover, define]
+  engines: [brand]
+  rule: "Know who gives final approval and confirm decisions in writing."
+  check: "The project record names one approver and dates each decision."
+  why: "Know who approves the work before you present it; a new decision maker joining midway is a known trouble spot."
+  evidence: expert_opinion
+  informed_by: "Airey, Graphic Design and Print Production Fundamentals"
+  sources: [airey-06, bcit-09, dbi-115]
+- id: stakeholder-views
+  kind: design
+  level: advisory
+  judge: human
+  stages: [discover]
+  engines: [brand]
+  rule: "Collect views from several kinds of stakeholder, not only customers."
+  check: "Interviews cover customers, staff and at least one partner or supplier."
+  why: "A product has to satisfy many groups; no single view is enough."
+  evidence: expert_opinion
+  informed_by: "Wheeler and Meyerson, Norman"
+  sources: [dbi-04, norman-18]
+- id: extension-fits-focus
+  kind: design
+  level: scored
+  judge: human
+  stages: [grow, mature]
+  engines: [brand, product]
+  rule: "Add a new product under the brand only if it strengthens what the brand stands for."
+  check: "Say in one sentence how the new product reinforces the brand's focus."
+  why: "Neumeier says ill-considered extensions are the most common reason a brand loses focus, trading long-term value for short-term profit."
+  evidence: expert_opinion
+  informed_by: Neumeier
+  sources: [gap-17, gap-06]
+- id: keep-the-promise
+  kind: design
+  level: must_pass
+  judge: human
+  stages: [define, launch, grow, mature]
+  engines: [brand, product]
+  rule: "Claim only what the organization already does or can prove, and when a promise breaks, fix it quickly and openly."
+  check: "Each public promise has a named action and owner; broken promises are logged with the fix, the date and what customers were told."
+  why: "A gap between what a brand shows and how it behaves creates distrust, and bad impressions form faster and last longer than good ones."
+  evidence: research
+  informed_by: "Neumeier, Wheeler and Meyerson, Kahneman"
+  sources: [gap-14, gap-15, dbi-05, dbi-35, kahneman-78, kahneman-77, gap-03, dbi-116]
+- id: reach-new-buyers
+  kind: design
+  level: scored
+  judge: human
+  stages: [grow, mature]
+  engines: [advertising]
+  rule: "Plan to reach many new and light buyers, not only loyal ones."
+  check: "The media plan covers people who rarely or never buy from you."
+  why: "Sharp reports that brands grow mainly by gaining many more, mostly light, buyers."
+  applies_when: "Media and advertising plans."
+  evidence: research
+  informed_by: Sharp
+  sources: [sharp-01, sharp-11]
+  conflicts_with: [one-sentence-position, recognizable-without-name, stand-apart]
+- id: name-easy-to-use
+  kind: design
+  level: scored
+  judge: human
+  stages: [express]
+  engines: [brand]
+  rule: "Choose a name people can say, spell and remember."
+  check: "New people hear it once, then spell it and repeat it later; view it in real sentences and layouts."
+  why: "A name is spoken, written and shared countless times, across many digital and physical touchpoints, for as long as it exists."
+  evidence: expert_opinion
+  informed_by: "Wheeler and Meyerson, Neumeier"
+  sources: [dbi-27, dbi-71, gap-07]
+- id: name-safe-meaning
+  kind: design
+  level: must_pass
+  judge: human
+  stages: [express]
+  engines: [brand]
+  rule: "Check the name's meaning with native speakers and real readers in each market."
+  check: "Each target language has a named reviewer and a result."
+  why: "A clever name can send a message you never intended."
+  evidence: expert_opinion
+  informed_by: "Wheeler and Meyerson, Norman"
+  sources: [dbi-28, norman-131, dbi-37]
+- id: name-legally-clear
+  kind: design
+  level: must_pass
+  judge: human
+  stages: [express]
+  engines: [brand]
+  rule: "Do not commit to a name until a trademark check has cleared it."
+  check: "A trademark professional has reviewed it before money is spent on it."
+  why: "Teams get attached to names they cannot own."
+  evidence: expert_opinion
+  informed_by: "Wheeler and Meyerson"
+  sources: [dbi-53, dbi-58]
+- id: name-room-to-grow
+  kind: design
+  level: scored
+  judge: human
+  stages: [express]
+  engines: [brand]
+  rule: "Avoid names tied to one place, technology or trend."
+  check: "Ask whether the name still fits if the product or market changes."
+  why: "A narrow name can restrict growth later, and a trendy one wears out quickly."
+  evidence: expert_opinion
+  informed_by: "Wheeler and Meyerson"
+  sources: [dbi-29, dbi-52]
+- id: rename-with-cause
+  kind: design
+  level: scored
+  judge: human
+  stages: [mature]
+  engines: [brand]
+  rule: "Rename only for a compelling reason."
+  check: "The proposal states the business problem the current name causes."
+  why: "A rename gives up what people already recognize."
+  evidence: expert_opinion
+  informed_by: "Wheeler and Meyerson"
+  sources: [dbi-50]
+- id: choose-brand-cues
+  kind: design
+  level: scored
+  judge: human
+  stages: [express, grow]
+  engines: [brand, advertising]
+  rule: "Pick a few brand cues, test that people link them only to you, and protect them."
+  check: "For each cue, record how many people name your brand when they see it alone, and how many name a rival."
+  why: "Instinct is a poor guide to which cues people really know."
+  evidence: expert_opinion
+  informed_by: "Sharp, Wheeler and Meyerson"
+  sources: [sharp-04, dbi-44, dbi-45]
+- id: one-concept
+  kind: design
+  level: scored
+  judge: ai
+  stages: [express]
+  engines: [brand, ui, advertising]
+  rule: "Let one idea, drawn from the strategy, guide every piece."
+  check: "Every piece can be explained by the same sentence."
+  why: "What you want to say should decide how it looks."
+  evidence: expert_opinion
+  informed_by: "Graphic Design and Print Production Fundamentals, Wheeler and Meyerson"
+  sources: [bcit-06, bcit-07, dbi-20]
+- id: explain-each-element
+  kind: design
+  level: scored
+  judge: ai
+  stages: [express]
+  engines: [brand]
+  rule: "Be able to say what each design element does."
+  check: "For each element, write its job; remove or change the ones with none."
+  why: "Parts should be judged by what they do for the whole."
+  evidence: expert_opinion
+  informed_by: "Wheeler and Meyerson, Graphic Design and Print Production Fundamentals, Kandinsky (1911)"
+  sources: [dbi-19, bcit-17, kandinsky-06]
+- id: form-serves-meaning
+  kind: design
+  level: advisory
+  judge: human
+  stages: [express]
+  engines: [brand, ui, advertising]
+  rule: "Beauty alone is not the goal; the design must say the right thing."
+  check: "Viewers can state the intended message after a brief look."
+  why: "A beautiful piece with the wrong message is wasted."
+  evidence: expert_opinion
+  informed_by: "Kandinsky (1911), Graphic Design and Print Production Fundamentals"
+  sources: [kandinsky-15, kandinsky-18, bcit-18]
+- id: protect-logo-space
+  kind: design
+  level: scored
+  judge: human
+  stages: [express, launch]
+  engines: [brand, ui, advertising]
+  rule: "Keep clear space around the logo."
+  check: "Guidelines give a minimum space and every layout keeps it."
+  why: "A mark in busy surroundings loses its visual power."
+  evidence: expert_opinion
+  informed_by: "Wheeler and Meyerson"
+  sources: [dbi-74, bcit-22]
+- id: show-in-real-use
+  kind: design
+  level: scored
+  judge: human
+  stages: [express]
+  engines: [brand]
+  rule: "Judge a mark in real uses, never alone on a blank page."
+  check: "Review includes the hardest uses with real text, not only easy mockups."
+  why: "People meet the mark in use, not on a presentation slide."
+  evidence: expert_opinion
+  informed_by: "Airey, Wheeler and Meyerson"
+  sources: [airey-05, dbi-85, dbi-86, dbi-89]
+- id: color-survives-media
+  kind: design
+  level: scored
+  judge: human
+  stages: [express, launch]
+  engines: [brand, ui, advertising]
+  rule: "Choose a palette that still works when one color shifts between screen and print."
+  check: "Compare screen, coated and uncoated print; the colors keep their relationships."
+  why: "No color reproduces exactly the same everywhere."
+  evidence: expert_opinion
+  informed_by: "Graphic Design and Print Production Fundamentals"
+  sources: [bcit-19, bcit-21, bcit-44]
+- id: fixed-color-recipes
+  kind: design
+  level: scored
+  judge: human
+  stages: [express, launch]
+  engines: [brand]
+  rule: "Record one exact recipe per use for every brand color."
+  check: "Each color has screen, CMYK, spot and device-independent (Lab) values."
+  why: "The same RGB or CMYK numbers look different on different devices."
+  evidence: expert_opinion
+  informed_by: "Graphic Design and Print Production Fundamentals"
+  sources: [bcit-48, bcit-59, bcit-61]
+- id: color-meaning-by-culture
+  kind: design
+  level: scored
+  judge: human
+  stages: [express, launch]
+  engines: [brand, ui, advertising]
+  rule: "Check what your colors mean in every main market."
+  check: "Someone from each market has reviewed the palette."
+  why: "Color meanings vary between cultures and change over time."
+  evidence: expert_opinion
+  informed_by: "Wheeler and Meyerson, Weinschenk, Norman"
+  sources: [dbi-76, wein-15, norman-58]
+- id: no-red-on-blue
+  kind: design
+  level: scored
+  judge: human
+  stages: [express, launch]
+  engines: [brand, ui, advertising]
+  rule: "Do not set red text on blue or blue text on red."
+  check: "No text pair in the palette uses these two hues together."
+  why: "The pair is tiring to look at."
+  evidence: expert_opinion
+  informed_by: Weinschenk
+  sources: [wein-13]
+- id: type-readable
+  kind: design
+  level: scored
+  judge: human
+  stages: [express, launch]
+  engines: [brand, ui, advertising]
+  rule: "Pick type that stays clear at its smallest real size."
+  check: "Older and younger readers can read the smallest text on a real device or print."
+  why: "Type must be big enough to read without strain; older and younger readers both complain when it is too small."
+  evidence: expert_opinion
+  informed_by: "Wheeler and Meyerson, Weinschenk"
+  sources: [dbi-79, wein-55, wein-56, wein-92]
+- id: clear-differences
+  kind: design
+  level: scored
+  judge: human
+  stages: [express, launch]
+  engines: [brand, ui, advertising]
+  rule: "Make a difference obvious or remove it; in text, use about three clearly different levels."
+  check: "No two sizes, weights or colors look almost the same, and a viewer can point to the first, second and third thing to read."
+  why: "Small size differences make little visual impact, and in Scott's example a near-square looks like a faulty square. Large contrasts suit dramatic work; calmer work can use smaller ones, as long as they stay visible."
+  evidence: expert_opinion
+  informed_by: "Graphic Design and Print Production Fundamentals, Scott (1910), Wheeler and Meyerson"
+  sources: [bcit-30, scott-12, bcit-37, bcit-38, dbi-81]
+- id: type-fits-voice
+  kind: design
+  level: advisory
+  judge: human
+  stages: [express]
+  engines: [brand]
+  rule: "Let headings carry personality and keep body text quiet."
+  check: "The heading type suits the voice words; body type draws no attention."
+  why: "Letter style sets a tone as well as carrying words."
+  evidence: expert_opinion
+  informed_by: "Graphic Design and Print Production Fundamentals, Wheeler and Meyerson"
+  sources: [bcit-24, bcit-25, dbi-79]
+- id: licensed-fonts-only
+  kind: design
+  level: must_pass
+  judge: human
+  stages: [express, launch]
+  engines: [brand, ui, advertising]
+  rule: "Use only fonts licensed for every planned use."
+  check: "A licence record covers web, app, print and sharing with partners."
+  why: "Fonts are licensed software."
+  evidence: expert_opinion
+  informed_by: "Wheeler and Meyerson, Graphic Design and Print Production Fundamentals"
+  sources: [dbi-80, bcit-56]
+- id: sparing-capitals
+  kind: design
+  level: advisory
+  judge: ai
+  stages: [express, launch]
+  engines: [brand, ui, advertising]
+  rule: "Use all capitals only for short text."
+  check: "No full sentence or paragraph is set in capitals."
+  why: "People read capitals as shouting and are less used to reading them. Weinschenk says the popular word-shape reason is a myth."
+  evidence: expert_opinion
+  informed_by: Weinschenk
+  sources: [wein-17, wein-18]
+- id: shared-grid
+  kind: design
+  level: advisory
+  judge: human
+  stages: [express, launch]
+  engines: [brand, ui, advertising]
+  rule: "Use a grid that comes from the content and hold it across pages."
+  check: "Pages in one set share columns and margins."
+  why: "A grid keeps pages consistent and settles small choices once."
+  evidence: expert_opinion
+  informed_by: "Graphic Design and Print Production Fundamentals"
+  sources: [bcit-39, bcit-41]
+- id: one-focal-point
+  kind: design
+  level: scored
+  judge: human
+  stages: [express, launch]
+  engines: [ui, advertising]
+  rule: "Give each layout one clear thing to see first."
+  check: "Show it briefly to five people; most name the same first thing."
+  why: "When everything is equally strong, nothing stands out."
+  evidence: expert_opinion
+  informed_by: "Graphic Design and Print Production Fundamentals"
+  sources: [bcit-26, bcit-29]
+- id: leave-quiet-space
+  kind: design
+  level: scored
+  judge: human
+  stages: [express, launch]
+  engines: [ui, advertising]
+  rule: "Leave quiet space around the main item."
+  check: "Nothing unrelated touches or crowds the main item."
+  why: "Without space around it, the main item loses its power."
+  evidence: expert_opinion
+  informed_by: "Graphic Design and Print Production Fundamentals, Scott (1910)"
+  sources: [bcit-22, scott-45]
+- id: repeat-with-variety
+  kind: design
+  level: scored
+  judge: human
+  stages: [express, launch, grow, mature]
+  engines: [brand, advertising]
+  rule: "Repeat the main brand cues and vary the rest."
+  check: "A set of ads clearly belongs together, yet no two are the same."
+  why: "Repetition builds recognition; some variety avoids boredom."
+  evidence: expert_opinion
+  informed_by: "Graphic Design and Print Production Fundamentals, Scott (1910), Kandinsky (1911)"
+  sources: [bcit-35, scott-03, scott-11, kandinsky-17]
+- id: never-hide-for-style
+  kind: design
+  level: scored
+  judge: human
+  stages: [express, launch]
+  engines: [brand, ui, advertising]
+  rule: "Do not make important information harder to find for the sake of style."
+  check: "A first-time reader finds price, contact and key facts without help."
+  why: "Looks can distract a team from whether the thing works."
+  evidence: expert_opinion
+  informed_by: "Graphic Design and Print Production Fundamentals, Norman"
+  sources: [bcit-04, norman-60]
+- id: one-icon-family
+  kind: design
+  level: scored
+  judge: human
+  stages: [express, launch]
+  engines: [ui]
+  rule: "Draw icons in one style and use each for a reason."
+  check: "Icons share line weight and style; each has a stated purpose."
+  why: "A consistent set looks cohesive and builds trust and familiarity."
+  evidence: expert_opinion
+  informed_by: "Wheeler and Meyerson"
+  sources: [dbi-82, dbi-83]
+- id: try-many-ideas
+  kind: design
+  level: scored
+  judge: human
+  stages: [express]
+  engines: [brand, ui, advertising, product]
+  rule: "Make several different ideas before choosing one."
+  check: "At least three clearly different directions were compared against the brief."
+  why: "Teams tend to stick with the first idea just because it was first."
+  evidence: expert_opinion
+  informed_by: "Graphic Design and Print Production Fundamentals, Norman, Weinschenk"
+  sources: [bcit-14, norman-103, wein-88]
+- id: judge-by-brief
+  kind: design
+  level: scored
+  judge: human
+  stages: [express]
+  engines: [brand, ui, advertising]
+  rule: "Settle design disagreements with the brief, not by taste or a vote."
+  check: "The recorded reason for the choice points to the brief."
+  why: "Liking a design is not the same as it working."
+  evidence: expert_opinion
+  informed_by: "Airey, Wheeler and Meyerson"
+  sources: [airey-04, dbi-56, dbi-88]
+- id: respect-sacred-symbols
+  kind: design
+  level: must_pass
+  judge: human
+  stages: [express]
+  engines: [brand, ui, advertising]
+  rule: "Ask permission before using a culture's or religion's symbols."
+  check: "The record shows who gave permission, or the symbol is not used."
+  why: "Sacred symbols can be used without respect for what they mean to their people; asking first can earn trust and acceptance."
+  evidence: expert_opinion
+  informed_by: Airey
+  sources: [airey-10]
+- id: no-stereotypes
+  kind: design
+  level: must_pass
+  judge: human
+  stages: [express, launch]
+  engines: [brand, ui, advertising]
+  rule: "Show a range of people and avoid stereotypes."
+  check: "Someone from each group shown has reviewed the work."
+  why: "Stereotypes misrepresent people and can be misread in other cultures."
+  evidence: expert_opinion
+  informed_by: "Wheeler and Meyerson"
+  sources: [dbi-36, dbi-37]
+- id: borrow-with-understanding
+  kind: design
+  level: advisory
+  judge: human
+  stages: [express]
+  engines: [brand, ui, advertising]
+  rule: "Borrow from another style, such as Art Deco or Bauhaus, only if you understand what it was for and what it means to viewers today."
+  check: "Name what the source style was doing, why that fits this brand and what it signals now; people outside the team confirm the reading."
+  why: "Copying the look alone gives form without meaning."
+  evidence: expert_opinion
+  informed_by: "Kandinsky (1911), Graphic Design and Print Production Fundamentals"
+  sources: [kandinsky-01, kandinsky-02, bcit-80]
+- id: sound-fits-brand
+  kind: design
+  level: advisory
+  judge: human
+  stages: [express]
+  engines: [brand, ui]
+  rule: "Make brand sounds fit the brand and still tell people what happened."
+  check: "Listeners recognize both the event and the brand; the sound does not annoy after many uses."
+  why: "A sound carries information, and a cute one soon becomes tiring."
+  evidence: expert_opinion
+  informed_by: "Wheeler and Meyerson, Norman"
+  sources: [dbi-84, norman-71, norman-69]
+- id: plain-words
+  kind: design
+  level: scored
+  judge: ai
+  stages: [express, launch, grow, mature]
+  engines: [brand, ui, advertising]
+  rule: "Use common words instead of insider or grand ones."
+  check: "A newcomer can explain the text back in their own words."
+  why: "Kahneman reports that needless long words made writers seem less credible."
+  evidence: research
+  informed_by: "Weinschenk, Kahneman, Miller"
+  sources: [wein-20, kahneman-17, miller-14]
+- id: one-lead-message
+  kind: design
+  level: scored
+  judge: ai
+  stages: [define, launch, grow]
+  engines: [brand, advertising]
+  rule: "Lead with one message and repeat it everywhere, varying the words and pictures rather than copying them."
+  check: "Home page, ads and sales talk open with the same promise, in words that fit each place."
+  why: "Several lead messages compete with each other. Miller says repeat the message; Wheeler says reinforce it without simply repeating it."
+  evidence: expert_opinion
+  informed_by: "Miller, Wheeler and Meyerson"
+  sources: [miller-11, miller-22, dbi-11, dbi-117]
+  conflicts_with: [familiarity-grows, few-true-alerts]
+- id: steady-voice
+  kind: design
+  level: scored
+  judge: ai
+  stages: [express, launch, grow, mature]
+  engines: [brand, ui, advertising]
+  rule: "Keep the same voice everywhere; let only the tone change."
+  check: "Samples from support, ads and the app sound like the same speaker."
+  why: "People should recognize the brand in any channel."
+  evidence: expert_opinion
+  informed_by: "Wheeler and Meyerson"
+  sources: [dbi-38]
+- id: plain-tagline
+  kind: design
+  level: scored
+  judge: ai
+  stages: [express]
+  engines: [brand, advertising]
+  rule: "Keep a tagline short, easy to say and clear about the benefit."
+  check: "A stranger can say what the benefit is."
+  why: "Vague slogans tell people nothing."
+  applies_when: "Taglines that must explain the offer: new or little-known brands, websites and direct-response ads. An established brand may use a more provocative line, as Wheeler shows (where each fits is our judgment)."
+  evidence: expert_opinion
+  informed_by: "Wheeler and Meyerson, Miller"
+  sources: [dbi-33, dbi-34, miller-23]
+- id: headline-tells-offer
+  kind: design
+  level: scored
+  judge: ai
+  stages: [launch]
+  engines: [ui, advertising]
+  rule: "Say what you offer in the headline."
+  check: "Someone who reads only the headline can say what is being offered."
+  why: "Many people read no further than the headline."
+  applies_when: "Headlines, ad lines and hero text, where many people read nothing else. Say the offer as the answer to the customer problem from customer-leads-message."
+  evidence: expert_opinion
+  informed_by: "Scott (1910), Miller, Weinschenk"
+  sources: [scott-36, miller-51, wein-19]
+  conflicts_with: [customer-leads-message]
+- id: picture-explains
+  kind: design
+  level: scored
+  judge: human
+  stages: [launch]
+  engines: [ui, advertising]
+  rule: "Use pictures that show the product or its use, not decoration."
+  check: "With the words covered, people can still guess the subject."
+  why: "A picture that only catches the eye can pull attention away from the offer."
+  evidence: expert_opinion
+  informed_by: "Scott (1910), Miller, Weinschenk"
+  sources: [scott-35, miller-48, wein-37, scott-36]
+- id: say-how-to-buy
+  kind: design
+  level: scored
+  judge: ai
+  stages: [launch]
+  engines: [ui, advertising]
+  rule: "Always say how and where to get it."
+  check: "The ad or page gives a clear next action, plus price or where to find it."
+  why: "People who are interested still stop if they do not know what to do."
+  evidence: expert_opinion
+  informed_by: "Scott (1910), Miller"
+  sources: [scott-22, scott-24, miller-17]
+- id: specific-benefit
+  kind: design
+  level: scored
+  judge: ai
+  stages: [launch]
+  engines: [ui, advertising]
+  rule: "Name the result the customer gets in specific words."
+  check: "The copy says what will be different afterwards; proof is on file."
+  why: "People do not work out the benefit for themselves."
+  evidence: expert_opinion
+  informed_by: Miller
+  sources: [miller-19, miller-47]
+- id: own-strengths-only
+  kind: design
+  level: advisory
+  judge: ai
+  stages: [launch, grow]
+  engines: [advertising]
+  rule: "Lead with your own strengths and never attack or mock a rival; a fair, factual comparison is allowed under honest-comparisons."
+  check: "No line attacks or mocks a named competitor, and any comparison meets honest-comparisons."
+  why: "Criticizing a rival gives the rival attention."
+  applies_when: "Advertising copy that mentions competitors."
+  evidence: expert_opinion
+  informed_by: "Scott (1910)"
+  sources: [scott-23, scott-27]
+  conflicts_with: [honest-comparisons]
+- id: undo-and-keep-work
+  kind: design
+  level: must_pass
+  judge: human
+  stages: [launch]
+  engines: [ui]
+  rule: "Never lose people's work, let them undo actions, and ask for confirmation only where undo is impossible."
+  check: "Closing, crashing or timing out keeps the work or offers to save it; destructive actions can be undone, and any confirmation names what will be lost."
+  why: "People will make mistakes, so mistakes should be cheap. Undo beats confirmation, because people are sure right after they ask for something."
+  evidence: expert_opinion
+  informed_by: "Norman, Weinschenk, Wheeler and Meyerson"
+  sources: [norman-87, norman-90, wein-42, dbi-40, norman-63, norman-133]
+- id: instant-feedback
+  kind: design
+  level: scored
+  judge: human
+  stages: [launch]
+  engines: [ui]
+  rule: "Respond to every action at once."
+  check: "Something visible changes within about a tenth of a second; longer waits show progress."
+  why: "Without a response people repeat the action or give up."
+  evidence: expert_opinion
+  informed_by: "Norman, Wheeler and Meyerson"
+  sources: [norman-21, norman-12, norman-33, dbi-42]
+- id: helpful-errors
+  kind: design
+  level: scored
+  judge: human
+  stages: [launch, grow]
+  engines: [ui]
+  rule: "Treat errors as design problems: prevent them where you can, and when one happens, say what happened and how to fix it, without blaming the person."
+  check: "Each message gives a fix, blames nobody and keeps the person's work; each repeated problem becomes a design task."
+  why: "People tend to blame themselves for poor design, stop trying and may hide the problem. Norman would replace error messages with help, and Weinschenk would improve them; this rule asks for both."
+  evidence: expert_opinion
+  informed_by: "Weinschenk, Norman"
+  sources: [wein-78, norman-36, norman-37, norman-35, norman-132]
+- id: controls-look-different
+  kind: design
+  level: scored
+  judge: human
+  stages: [launch]
+  engines: [ui]
+  rule: "Make controls with different results look different."
+  check: "Delete and save cannot be confused at a glance."
+  why: "Look-alike controls cause wrong choices."
+  evidence: expert_opinion
+  informed_by: Norman
+  sources: [norman-57, norman-77]
+- id: confirm-names-object
+  kind: design
+  level: scored
+  judge: ai
+  stages: [launch]
+  engines: [ui]
+  rule: "In a confirmation, name both the action and the thing affected."
+  check: "The dialog says, for example, \"Delete the file Budget?\" rather than \"Are you sure?\""
+  why: "People often confirm the right action on the wrong item."
+  evidence: expert_opinion
+  informed_by: Norman
+  sources: [norman-91]
+- id: visible-controls
+  kind: design
+  level: scored
+  judge: human
+  stages: [launch]
+  engines: [ui]
+  rule: "Make it visible what can be clicked, typed in or moved."
+  check: "New users find each control without hovering or being told."
+  why: "A clue that cannot be seen does not help."
+  evidence: expert_opinion
+  informed_by: "Norman, Weinschenk"
+  sources: [norman-01, norman-07, norman-08, wein-10]
+- id: controls-near-target
+  kind: design
+  level: scored
+  judge: human
+  stages: [launch]
+  engines: [ui]
+  rule: "Put a control on or beside the thing it changes."
+  check: "No control sits far from what it affects without a clear link."
+  why: "Closeness shows which control belongs to what."
+  evidence: expert_opinion
+  informed_by: Norman
+  sources: [norman-10, norman-54]
+- id: accept-any-format
+  kind: design
+  level: scored
+  judge: human
+  stages: [launch]
+  engines: [ui]
+  rule: "Accept dates, phone numbers and similar entries in the ways people write them."
+  check: "Try common formats with spaces, dashes and local order; all work."
+  why: "The computer can tidy formats more easily than people can."
+  evidence: expert_opinion
+  informed_by: Norman
+  sources: [norman-39]
+- id: show-where-you-are
+  kind: design
+  level: scored
+  judge: human
+  stages: [launch]
+  engines: [ui]
+  rule: "Show people where they are and what is left to do."
+  check: "From any page or step, a person can say where they are and what comes next."
+  why: "People get interrupted and need to pick up again."
+  evidence: expert_opinion
+  informed_by: "Weinschenk, Norman"
+  sources: [wein-32, norman-80]
+- id: same-thing-same-way
+  kind: design
+  level: scored
+  judge: human
+  stages: [launch, grow, mature]
+  engines: [ui]
+  rule: "Use the same words, order and colors for the same thing, and keep familiar patterns unless yours is clearly better."
+  check: "The same action has one name and one look across the product."
+  why: "Each needless change has to be learned."
+  evidence: expert_opinion
+  informed_by: "Wheeler and Meyerson, Norman"
+  sources: [dbi-39, norman-66]
+- id: one-main-button
+  kind: design
+  level: scored
+  judge: human
+  stages: [launch]
+  engines: [ui, advertising]
+  rule: "Give each page one main button that stands out."
+  check: "Its color is used for nothing else and no equal button competes with it."
+  why: "Equal buttons make the next step unclear."
+  evidence: expert_opinion
+  informed_by: Miller
+  sources: [miller-40, miller-41, miller-52]
+- id: few-true-alerts
+  kind: design
+  level: scored
+  judge: human
+  stages: [launch, grow]
+  engines: [ui, advertising]
+  rule: "Save alerts and repeated notices for what matters, rank them by the cost of missing them, and retire the ones people no longer notice."
+  check: "Each alert has a reason and a level; notices shown often are reviewed, and those nobody acts on are cut or changed."
+  why: "People stop noticing repeated, expected signals, so too many alerts get ignored or switched off."
+  applies_when: "Alerts, warnings, notifications and other repeated signals inside a product or service. Not brand advertising: see familiarity-grows."
+  evidence: research
+  informed_by: "Norman, Weinschenk, Kahneman"
+  sources: [norman-13, norman-89, wein-48, wein-47, norman-92, kahneman-108]
+  conflicts_with: [familiarity-grows, one-lead-message]
+- id: design-for-everyone
+  kind: design
+  level: must_pass
+  judge: human
+  stages: [express, launch]
+  engines: [brand, ui, advertising, product]
+  rule: "Design for disabled people from the start."
+  check: "Test with captions, alt text, keyboard, large text and at least one disabled user."
+  why: "Nobody is average, and what helps some people often helps all."
+  evidence: expert_opinion
+  informed_by: "Wheeler and Meyerson, Norman"
+  sources: [dbi-93, dbi-99, norman-112, norman-114]
+- id: short-scannable-text
+  kind: design
+  level: scored
+  judge: ai
+  stages: [launch]
+  engines: [ui, advertising]
+  rule: "Break text into short paragraphs and put detail one step further in."
+  check: "A reader gets the main point from headings and first lines."
+  why: "Miller says people scan websites rather than read them, and Weinschenk says people settle for good enough."
+  evidence: expert_opinion
+  informed_by: "Weinschenk, Miller"
+  sources: [wein-56, wein-53, miller-54, miller-64]
+- id: calm-near-reading
+  kind: design
+  level: scored
+  judge: human
+  stages: [launch]
+  engines: [ui]
+  rule: "Keep movement and flashing away from text people need to read."
+  check: "Nothing moves by itself beside reading or forms."
+  why: "Movement at the edge of vision draws the eye."
+  applies_when: "Continuous or decorative movement near text and forms. A brief cue that marks an important change is allowed: see people-miss-things."
+  evidence: expert_opinion
+  informed_by: Weinschenk
+  sources: [wein-03]
+  conflicts_with: [people-miss-things]
+- id: big-enough-targets
+  kind: design
+  level: scored
+  judge: human
+  stages: [launch]
+  engines: [ui]
+  rule: "Make buttons and links large enough to hit easily."
+  check: "People with large fingers or unsteady hands hit them first time on a phone."
+  why: "Small targets take more effort."
+  evidence: expert_opinion
+  informed_by: Weinschenk
+  sources: [wein-31]
+- id: experts-and-newcomers
+  kind: design
+  level: advisory
+  judge: human
+  stages: [launch, grow, mature]
+  engines: [ui]
+  rule: "Serve both newcomers and experts."
+  check: "Newcomers finish unaided; regular users have a faster way."
+  why: "The same person changes from one into the other."
+  evidence: expert_opinion
+  informed_by: Norman
+  sources: [norman-95]
+- id: test-small-and-often
+  kind: design
+  level: scored
+  judge: human
+  stages: [express, launch, grow]
+  engines: [ui, advertising, product]
+  rule: "Test rough versions with about five people, fix, then test again."
+  check: "Two or more short rounds happened before launch."
+  why: "Several small rounds with fixes in between improve a design more than one large test. (Outside the books: a group this small cannot give reliable percentages.)"
+  evidence: expert_opinion
+  informed_by: "Norman, Wheeler and Meyerson"
+  sources: [norman-104, norman-105, dbi-61]
+- id: real-content-layouts
+  kind: design
+  level: scored
+  judge: human
+  stages: [launch, grow]
+  engines: [ui, advertising]
+  rule: "Build pages and templates from real content, and test them with its extremes."
+  check: "Layouts were tried with the longest and shortest real text; missing data and odd images still work."
+  why: "Real content varies in length and quality, and templates fail at the extremes."
+  evidence: expert_opinion
+  informed_by: "Wheeler and Meyerson, Graphic Design and Print Production Fundamentals"
+  sources: [dbi-92, bcit-68, bcit-74, bcit-75]
+- id: pack-in-reading-order
+  kind: design
+  level: scored
+  judge: human
+  stages: [express, launch]
+  engines: [brand, product]
+  rule: "Lead the pack with the main message and order the rest the way a shopper reads."
+  check: "A shopper at arm's length can say the brand and what it is."
+  why: "Shoppers take in a pack step by step."
+  evidence: expert_opinion
+  informed_by: "Neumeier, Wheeler and Meyerson"
+  sources: [gap-08, dbi-96]
+- id: change-needs-proof
+  kind: design
+  level: must_pass
+  judge: human
+  stages: [grow, mature]
+  engines: [brand, product]
+  rule: "Change a recognized asset only to fix a demonstrated problem, keep at least one cue people are shown to recognize, and show a new pack in advertising."
+  check: "The proposal has evidence beyond the team being tired of it; tests show which cues people know and the new design keeps one or more; regular buyers find a new pack on a real shelf as fast as the old one."
+  why: "Buyers look for the cues and pack they already know, and changing them confuses people."
+  evidence: expert_opinion
+  informed_by: "Wheeler and Meyerson, Sharp, Norman, Scott (1910)"
+  sources: [dbi-49, sharp-08, dbi-110, dbi-112, norman-44, scott-44, scott-46]
+- id: pack-whole-life
+  kind: design
+  level: advisory
+  judge: human
+  stages: [express, launch, mature]
+  engines: [brand, product]
+  rule: "Plan what happens to the product and pack from making to disposal."
+  check: "Materials, transport, use and disposal each have a decision."
+  why: "The cost to the environment lasts past the sale."
+  evidence: expert_opinion
+  informed_by: "Wheeler and Meyerson, Norman"
+  sources: [dbi-97, norman-130]
+- id: ads-show-brand
+  kind: design
+  level: scored
+  judge: human
+  stages: [launch, grow, mature]
+  engines: [advertising]
+  rule: "Make it clear whose ad it is, using the brand's own cues throughout."
+  check: "After one viewing, people name the right brand."
+  why: "An ad that is noticed but credited to nobody, or to a rival, does not help."
+  evidence: research
+  informed_by: "Sharp, Scott (1910)"
+  sources: [sharp-06, sharp-07, sharp-09, scott-42]
+- id: steady-advertising
+  kind: design
+  level: scored
+  judge: human
+  stages: [grow, mature]
+  engines: [advertising]
+  rule: "Advertise steadily instead of in bursts followed by silence."
+  check: "The yearly plan has no long gaps."
+  why: "Memory of the brand needs refreshing."
+  evidence: expert_opinion
+  informed_by: "Sharp, Scott (1910)"
+  sources: [sharp-10, scott-33, sharp-06]
+- id: careful-discounts
+  kind: design
+  level: scored
+  judge: human
+  stages: [grow, mature]
+  engines: [advertising]
+  rule: "Do not run so many price cuts that people learn to wait for them."
+  check: "Each promotion has a reason and an end; full-price sales are tracked."
+  why: "Buyers learn the pattern."
+  evidence: expert_opinion
+  informed_by: Sharp
+  sources: [sharp-12]
+- id: check-surroundings
+  kind: design
+  level: scored
+  judge: human
+  stages: [launch]
+  engines: [advertising]
+  rule: "Check what will appear around your ad."
+  check: "Placement rules list content the ad must not sit beside."
+  why: "Unpleasant neighbors can affect how the product is seen."
+  evidence: expert_opinion
+  informed_by: "Scott (1910)"
+  sources: [scott-47, scott-48, scott-51]
+- id: several-channels
+  kind: design
+  level: advisory
+  judge: human
+  stages: [launch, grow]
+  engines: [advertising]
+  rule: "Use the channels the audience already uses, and fit the piece to each."
+  check: "Each channel has a reason and its own version of the same message."
+  why: "Different groups are reached in different places."
+  evidence: expert_opinion
+  informed_by: "Bernays (1923), Wheeler and Meyerson"
+  sources: [bernays-03, bernays-17, dbi-06]
+- id: plan-production-early
+  kind: design
+  level: scored
+  judge: human
+  stages: [express]
+  engines: [brand, advertising]
+  rule: "Decide how a piece will be made before designing it."
+  check: "Size, material, printer or platform limits are in the brief."
+  why: "Screen tools do not prepare artwork for print by themselves."
+  evidence: expert_opinion
+  informed_by: "Graphic Design and Print Production Fundamentals"
+  sources: [bcit-01, bcit-53]
+- id: check-print-files
+  kind: design
+  level: scored
+  judge: human
+  stages: [launch, grow]
+  engines: [brand, advertising]
+  rule: "Check print files before sending them."
+  check: "A printer's check covers fonts, colors, size and image resolution; the file is PDF/X."
+  why: "Print mistakes are costly to fix later."
+  evidence: expert_opinion
+  informed_by: "Graphic Design and Print Production Fundamentals"
+  sources: [bcit-54, bcit-63, bcit-66]
+- id: one-master-record
+  kind: design
+  level: scored
+  judge: human
+  stages: [launch, grow, mature]
+  engines: [brand, ui, advertising, product]
+  rule: "Keep one master copy of brand data; everything else reads from it."
+  check: "No second editable copy of colors, prices or texts exists."
+  why: "The book says one system should hold the data and the others read from it. It says this about print orders; applying it to brand data is our extension."
+  evidence: expert_opinion
+  informed_by: "Graphic Design and Print Production Fundamentals"
+  sources: [bcit-78]
+- id: guidelines-explain-why
+  kind: design
+  level: scored
+  judge: human
+  stages: [launch, grow, mature]
+  engines: [brand]
+  rule: "Explain the reasons in brand guidelines, show examples and keep them current."
+  check: "Each guideline has a reason and a picture; a review date is set."
+  why: "People apply a system better when they understand it."
+  evidence: expert_opinion
+  informed_by: "Wheeler and Meyerson, Graphic Design and Print Production Fundamentals"
+  sources: [dbi-103, dbi-104, bcit-27]
+- id: staff-first
+  kind: design
+  level: scored
+  judge: human
+  stages: [launch]
+  engines: [brand]
+  rule: "Tell staff what is changing and why before telling the public."
+  check: "Staff can explain the change in their own words before launch day."
+  why: "Staff keep the promise, so they need to know it."
+  evidence: expert_opinion
+  informed_by: "Wheeler and Meyerson"
+  sources: [dbi-101, dbi-102]
+- id: easy-to-stay-on-brand
+  kind: design
+  level: scored
+  judge: human
+  stages: [launch, grow, mature]
+  engines: [brand]
+  rule: "Give staff templates that make the right way the easy way."
+  check: "A non-designer can make a common item without breaking the rules."
+  why: "Building rules into tools removes many small errors."
+  evidence: expert_opinion
+  informed_by: "Graphic Design and Print Production Fundamentals"
+  sources: [bcit-71, bcit-76]
+- id: keep-improving
+  kind: design
+  level: scored
+  judge: human
+  stages: [grow, mature]
+  engines: [brand, ui, advertising, product]
+  rule: "Keep watching, fixing and funding the work after launch."
+  check: "A yearly budget, an owner and a feedback route exist."
+  why: "Launch is where real use begins."
+  evidence: expert_opinion
+  informed_by: "Graphic Design and Print Production Fundamentals, Wheeler and Meyerson, Norman"
+  sources: [bcit-77, dbi-15, norman-110]
+- id: crisis-plan
+  kind: design
+  level: scored
+  judge: human
+  stages: [grow, mature]
+  engines: [brand]
+  rule: "Have a practiced crisis plan, and never speculate in public."
+  check: "The plan names roles, was practiced in the last year, and statements hold only confirmed facts."
+  why: "There is no time to design a response during a crisis."
+  evidence: expert_opinion
+  informed_by: "Wheeler and Meyerson"
+  sources: [dbi-47, dbi-48]
+- id: measure-to-decide
+  kind: design
+  level: scored
+  judge: human
+  stages: [grow, mature]
+  engines: [brand, advertising]
+  rule: "Run only research that can change a decision."
+  check: "Before the study, write what you will do for each possible result."
+  why: "Data nobody acts on, or that only justifies a past choice, is waste."
+  evidence: expert_opinion
+  informed_by: "Sharp, Wheeler and Meyerson"
+  sources: [sharp-13, dbi-59]
+- id: after-the-sale
+  kind: design
+  level: scored
+  judge: human
+  stages: [grow, mature]
+  engines: [product]
+  rule: "Design help, repair and service as part of the product."
+  check: "The path from problem to fix has been walked and tested."
+  why: "One bad service experience can color the rest."
+  evidence: expert_opinion
+  informed_by: Norman
+  sources: [norman-129, norman-29]
+- id: whole-experience
+  kind: design
+  level: scored
+  judge: human
+  stages: [launch, grow, mature]
+  engines: [brand, ui, advertising, product]
+  rule: "Make every part people meet tell one coherent story."
+  check: "Walk through ad, purchase, unboxing, use and support; list mismatches."
+  why: "People form one picture from all the parts."
+  evidence: expert_opinion
+  informed_by: "Norman, Wheeler and Meyerson"
+  sources: [norman-16, norman-127, dbi-21]
+- id: fair-comparison
+  kind: design
+  level: scored
+  judge: human
+  stages: [grow, mature]
+  engines: [ui, advertising, product]
+  rule: "Claim something worked only after comparing it with a similar group that did not get it."
+  check: "A comparison group and a large enough sample were set before the test."
+  why: "Extreme results often return toward normal by themselves, and small samples swing more."
+  evidence: research
+  informed_by: Kahneman
+  sources: [kahneman-51, kahneman-50, kahneman-34]
+- id: imagine-failure
+  kind: design
+  level: scored
+  judge: human
+  stages: [define, mature]
+  engines: [brand, ui, advertising, product]
+  rule: "Before a big commitment, imagine it failed and write down why."
+  check: "A dated list of likely causes exists, with changes made because of it."
+  why: "It makes doubts easier to voice in a confident team."
+  evidence: expert_opinion
+  informed_by: Kahneman
+  sources: [kahneman-69]
+- id: outside-forecast
+  kind: design
+  level: scored
+  judge: human
+  stages: [define, grow]
+  engines: [brand, product]
+  rule: "Base forecasts on how similar projects turned out, then adjust."
+  check: "The forecast names the comparison cases and their results."
+  why: "Plans built only from the inside sit too close to the best case."
+  evidence: research
+  informed_by: Kahneman
+  sources: [kahneman-65, kahneman-43, kahneman-64]
+- id: judge-alone-first
+  kind: design
+  level: scored
+  judge: human
+  stages: [discover, express, grow]
+  engines: [brand, ui, advertising, product]
+  rule: "Collect written opinions separately before a group talks."
+  check: "Notes from each person are dated before the meeting."
+  why: "Early and loud voices pull a group toward them."
+  evidence: research
+  informed_by: "Kahneman, Weinschenk"
+  sources: [kahneman-27, kahneman-63, wein-87]
+- id: score-parts-first
+  kind: design
+  level: scored
+  judge: human
+  stages: [express, grow]
+  engines: [brand, product]
+  rule: "Compare options on a few separate points before giving an overall opinion."
+  check: "Each point was scored for all options, one at a time, before the final choice."
+  why: "A strong overall impression otherwise colors every point."
+  evidence: expert_opinion
+  informed_by: Kahneman
+  sources: [kahneman-59, kahneman-60]
+- id: true-press-material
+  kind: design
+  level: must_pass
+  judge: human
+  stages: [launch, grow, mature]
+  engines: [advertising]
+  rule: "Give the press only material that is true and checked."
+  check: "Each fact has a source, and one person has signed it off."
+  why: "Bernays (1923) says material for the press must be truthful and accurate, and must also suit the particular outlet."
+  evidence: expert_opinion
+  informed_by: "Bernays (1923)"
+  sources: [bernays-32]
+- id: readable-contrast
+  kind: design
+  level: must_pass
+  judge: code
+  stages: [express, launch, grow, mature]
+  engines: [brand, ui, advertising]
+  rule: "Approved text and interface color pairs must be readable."
+  check: "At least 4.5:1 for text, 3:1 for large text and interface parts."
+  evidence: standard
+  informed_by: "WCAG 2.2 AA"
+  sources: [dbi-77, norman-114]
+- id: use-approved-values
+  kind: design
+  level: must_pass
+  judge: code
+  stages: [launch, grow, mature]
+  engines: [ui, advertising]
+  rule: "Finished work uses current brand colors and fonts."
+  check: "Retired colors are errors; unknown colors and fonts are warnings to review."
+  evidence: house_rule
+  informed_by: "Brand OS"
+- id: not-color-alone
+  kind: design
+  level: scored
+  judge: human
+  stages: [express, launch]
+  engines: [brand, ui]
+  rule: "Never rely on color alone to carry meaning."
+  check: "Wherever color carries meaning, a second cue (text, icon, pattern or position) carries the same meaning; the simulated color-blindness distance is an extra warning, not a way to pass. Brand OS gives that warning automatically; a person confirms the second cue."
+  evidence: standard
+  informed_by: "WCAG 2.2; the distance threshold is a house heuristic"
+  sources: [wein-14]
+- id: open-color-space
+  kind: design
+  level: scored
+  judge: code
+  stages: [express, mature]
+  engines: [brand]
+  rule: "The lead color should not be mistaken for a close competitor's."
+  check: "Compare it with every mapped competitor, then look at them side by side."
+  evidence: house_rule
+  informed_by: "Distinctive asset thinking (Sharp, Romaniuk); threshold is a house heuristic"
+  sources: [dbi-09, dbi-64, sharp-04]
+- id: one-sentence-position
+  kind: design
+  level: scored
+  judge: ai
+  stages: [define]
+  engines: [brand, product]
+  rule: "Say who the brand is for and why to choose it in one plain sentence."
+  check: "Ask whether a competitor could truthfully say the same sentence."
+  applies_when: "Defining the brand and product. It does not narrow who you advertise to: see reach-new-buyers."
+  evidence: expert_opinion
+  informed_by: Neumeier
+  sources: [dbi-65, gap-05, bcit-12]
+  conflicts_with: [reach-new-buyers, recognizable-without-name, stand-apart]
+- id: stand-apart
+  kind: design
+  level: advisory
+  judge: human
+  stages: [define, express]
+  engines: [brand, product]
+  rule: "Look for a meaningful difference, not only a different look."
+  check: "Name what customers would lose if the brand disappeared."
+  applies_when: "Strategy and product: giving people a reason to choose the brand."
+  evidence: expert_opinion
+  informed_by: Neumeier
+  sources: [gap-04, dbi-66]
+  conflicts_with: [one-sentence-position, reach-new-buyers, recognizable-without-name]
+- id: simple-mark
+  kind: design
+  level: scored
+  judge: human
+  stages: [express]
+  engines: [brand]
+  rule: "Give a logo one idea that survives small sizes and a single color."
+  check: "Review it at 16 px, in one color and reversed."
+  evidence: expert_opinion
+  informed_by: Airey
+  sources: [airey-01, airey-09, dbi-73, dbi-78]

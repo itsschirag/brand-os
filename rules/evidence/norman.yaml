@@ -1,0 +1,133 @@
+- {id: norman-01, kind: design, p: 22, note: "Two marks of good design: people can find what is possible and understand what it means.", q: "Two of the most important characteristics of good design are dis- coverability and understanding"}
+- {id: norman-02, kind: psychology, p: 25, note: "Design for how people behave, not how we wish they would.", q: "We have to accept human behavior the way it is, not the way we would wish it to be"}
+- {id: norman-03, kind: psychology, p: 27, note: "Assume people will make errors.", q: "ma- chines on the assumption that people will make errors"}
+- {id: norman-04, kind: design, p: 28, note: "Design for the cases where things go wrong.", q: "focus their attention on the cases where things go wrong, not just on when things work as planned"}
+- {id: norman-05, kind: design, p: 28, note: "Understand needs by watching; people are often unaware of them.", q: "people themselves are often un- aware of their true needs"}
+- {id: norman-06, kind: psychology, p: 29, note: "Experience decides how fondly people remember; emotion and thinking are linked.", q: "Experience is critical, for it determines how fondly people re- member their interactions"}
+- {id: norman-07, kind: design, p: 33, note: "Provide signs of what can be done and where.", q: "What people need, and what designers must provide, are signifiers"}
+- {id: norman-08, kind: design, p: 38, note: "Clues must be perceivable.", q: "Signifiers must be perceivable, else they fail to function"}
+- {id: norman-09, kind: design, p: 38, note: "Needing a pasted-on explanation is a sign of poor design.", q: "trying to explain how to work them, what to do and what not to do, you are also looking at poor design"}
+- {id: norman-10, kind: design, p: 41, note: "Group related controls; keep them close to what they affect.", q: "related controls should be grouped to- gether. Controls should be close to the item being controlled"}
+- {id: norman-11, kind: design, p: 41, note: "What feels natural may be cultural.", q: "what is natural for one culture is not necessarily natural for another"}
+- {id: norman-12, kind: design, p: 42, note: "Feedback at once and informative.", q: "Feedback must be immediate"}
+- {id: norman-13, kind: design, p: 43, note: "Too many announcements get ignored.", q: "Too many announcements cause people to ignore all of them"}
+- {id: norman-14, kind: design, p: 44, note: "Confirm every action unobtrusively; rank messages by importance.", q: "All actions need to be confirmed, but in a manner that is unobtrusive"}
+- {id: norman-15, kind: psychology, p: 47, note: "A good conceptual model lets people predict effects.", q: "A good conceptual model allows us to predict the effects of our actions"}
+- {id: norman-16, kind: design, p: 50, note: "Everything people see about a product must tell one coherent story.", q: "When the system image is incoherent or in- appropriate"}
+- {id: norman-17, kind: design, p: 51, note: "Good communication creates good models, which create understandable products.", q: "good communication is the key to good conceptual models"}
+- {id: norman-18, kind: design, p: 54, note: "A product must satisfy all disciplines; no single view wins.", q: "The successful product has to satisfy all these requirements"}
+- {id: norman-19, kind: design, p: 55, note: "Put all parties in the team at the same time.", q: "representatives from all the constituencies present at the same time"}
+- {id: norman-20, kind: psychology, p: 55, note: "Shoppers weigh price and looks; the same person at home weighs function.", q: "In the store, the purchaser focuses on price and appear- ance"}
+- {id: norman-21, kind: design, p: 59, note: "Help people know how to act and see what happened.", q: "We bridge the Gulf of Evaluation through the use of feedback and a conceptual model"}
+- {id: norman-22, kind: design, p: 62, note: "For new ideas keep asking what the real goal is.", q: "always asking what the real goal is"}
+- {id: norman-23, kind: psychology, p: 67, note: "People use reasons after the fact to justify decisions.", q: "we use logic and reason after the fact, to justify our decisions"}
+- {id: norman-24, kind: psychology, p: 68, note: "Positive mood suits exploring; negative mood narrows focus.", q: "A brain in a negative emotional state provides focus"}
+- {id: norman-25, kind: psychology, p: 70, note: "Appearance drives the first reaction, separate from usability.", q: "appearances, whether sound or sight, touch or smell, drive the visceral response"}
+- {id: norman-26, kind: psychology, p: 71, note: "Every action carries an expectation; feedback settles it.", q: "every action is associated with an expectation"}
+- {id: norman-27, kind: psychology, p: 72, note: "Reflection and memory drive recommendation.", q: "It is reflection that drives us to recommend a product"}
+- {id: norman-28, kind: design, p: 73, note: "Work at first impression, use and memory levels together.", q: "Enjoyment requires all three"}
+- {id: norman-29, kind: psychology, p: 73, note: "One bad service experience can colour the rest.", q: "One nasty experience with a service provider can spoil all future experiences"}
+- {id: norman-30, kind: psychology, p: 75, note: "Absorption needs a challenge matched to skill.", q: "neither too easy nor too difficult relative to our level of skill"}
+- {id: norman-31, kind: psychology, p: 76, note: "Storytelling persuades because people look for causes, often wrongly.", q: "People are innately disposed to look for causes of events"}
+- {id: norman-32, kind: psychology, p: 78, note: "Without information people invent their own explanation.", q: "In the absence of external information, people can let their imagination run free"}
+- {id: norman-33, kind: design, p: 79, note: "Acknowledge within a tenth of a second; show progress on long tasks.", q: "provide feedback within 0.1 second of any operation"}
+- {id: norman-34, kind: design, p: 80, note: "When estimating time give the range or the longest value.", q: "show the slowest, longest value"}
+- {id: norman-35, kind: psychology, p: 82, note: "People blame themselves for poor design and stop trying.", q: "the more they have trouble, the more helpless they may feel"}
+- {id: norman-36, kind: design, p: 83, note: "Do not blame people; treat trouble as a sign of what to improve.", q: "Do not blame people when they fail to use your products properly"}
+- {id: norman-37, kind: design, p: 84, note: "Replace error messages with help; never make people start over.", q: "Never make people start over"}
+- {id: norman-38, kind: design, p: 86, note: "Make errors as cheap as possible.", q: "make errors as cost-free as possible"}
+- {id: norman-39, kind: design, p: 89, note: "Accept the different formats people type.", q: "Why not figure out the variety of ways a person might fill out a form and accommodate all of them"}
+- {id: norman-40, kind: design, p: 90, note: "At every step people can answer what to do, how, and what happened.", q: "Anyone using a product should always be able to determine the answers to all seven questions"}
+- {id: norman-41, kind: psychology, p: 91, note: "Present information the way people view their goals.", q: "Information must match human needs"}
+- {id: norman-42, kind: psychology, p: 96, note: "Put the needed knowledge in the design so newcomers succeed.", q: "designer can put sufficient cues into the design"}
+- {id: norman-43, kind: psychology, p: 99, note: "People remember only enough to tell familiar options apart.", q: "people maintain only partial descriptions of the things to be remembered"}
+- {id: norman-44, kind: psychology, p: 101, note: "Changing the features people use to tell things apart causes confusion.", q: "When the rules for discrimination change, people can become con- fused and make errors"}
+- {id: norman-45, kind: design, p: 107, note: "Over-strict requirements push people into unsafe workarounds.", q: "The more complex the password requirements, the less secure the system"}
+- {id: norman-46, kind: psychology, p: 113, note: "For design, plan on three to five items in working memory.", q: "it is best to think of it as holding only three to five items"}
+- {id: norman-47, kind: design, p: 113, note: "Do not make critical messages vanish before they can be used.", q: "Don’t count on much being retained in STM"}
+- {id: norman-48, kind: psychology, p: 115, note: "Memories are rebuilt, not replayed.", q: "not remember our experiences as an exact recording"}
+- {id: norman-49, kind: psychology, p: 118, note: "Meaningful structure makes things easier to remember.", q: "When things make sense, they correspond to knowledge that we already have"}
+- {id: norman-50, kind: psychology, p: 119, note: "Best memory aid is not needing memory.", q: "The most effective way of helping peo- ple remember is to make it unnecessary"}
+- {id: norman-51, kind: design, p: 127, note: "A reminder needs a signal and a message.", q: "The ideal reminder has to have both components"}
+- {id: norman-52, kind: design, p: 129, note: "Hiding everything looks cleaner but costs first-time ease of use.", q: "at the cost of ease | of use at first encounter"}
+- {id: norman-53, kind: psychology, p: 130, note: "People forget what they cannot see.", q: "Out of sight, out of mind"}
+- {id: norman-54, kind: design, p: 134, note: "Best: controls on the item; then close by; then same layout.", q: "Controls are mounted directly on the item to be con- trolled"}
+- {id: norman-55, kind: design, p: 136, note: "The buyer is often not the user.", q: "often the purchaser is not the user"}
+- {id: norman-56, kind: design, p: 141, note: "Breaking a convention brings a confusing period.", q: "expect a period of confusion until people adapt to the new system"}
+- {id: norman-57, kind: design, p: 144, note: "Limit possible actions so the right one is clear.", q: "Constraints are powerful clues, limiting the set of possible ac- tions"}
+- {id: norman-58, kind: psychology, p: 148, note: "Cultural meanings, including colours, change over time.", q: "Cultural constraints are likely to change with time"}
+- {id: norman-59, kind: psychology, p: 150, note: "Breaking a cultural convention can ruin an interaction.", q: "Violation of cultural conventions can completely disrupt an interaction"}
+- {id: norman-60, kind: design, p: 153, note: "Focus on looks may hide lack of usability.", q: "The focus on aesthetics may blind the designer (and the purchaser) to the lack of usability"}
+- {id: norman-61, kind: design, p: 156, note: "Begin by watching how tasks are really done.", q: "careful observations of how the tasks being supported are actually performed"}
+- {id: norman-62, kind: design, p: 159, note: "Organise controls around activities rather than devices.", q: "control screens cover lights, sound, computer, and video projec- tion"}
+- {id: norman-63, kind: design, p: 162, note: "Prevent loss of unsaved work; offer save in the message.", q: "any attempt to exit the application without saving work is prevented"}
+- {id: norman-64, kind: design, p: 164, note: "Safeguards that annoy get disabled.", q: "minimize the nuisance value while retaining the safety feature"}
+- {id: norman-65, kind: psychology, p: 168, note: "People object to changed conventions whatever the merit.", q: "People invariably object and complain whenever a new approach is introduced"}
+- {id: norman-66, kind: design, p: 168, note: "Stay consistent if the new way is only slightly better.", q: "only slightly better than the old, it is better to be consistent"}
+- {id: norman-67, kind: design, p: 174, note: "If all else fails, standardise.", q: "simply design ev- erything the same way, so people only have to learn once"}
+- {id: norman-68, kind: design, p: 175, note: "Sound should carry information about its source.", q: "Sounds should be generated so as to give knowledge about the source"}
+- {id: norman-69, kind: design, p: 175, note: "Cute sounds turn annoying.", q: "pleasant or cute easily be- come annoying rather than useful"}
+- {id: norman-70, kind: design, p: 178, note: "Borrowing the look of the old eases moving to the new.", q: "eas- ing the transition from the old to the new"}
+- {id: norman-71, kind: design, p: 180, note: "Brand sounds must stay recognisable for their function as well as unique.", q: "If they vary too much, novel sounds might confuse the listener"}
+- {id: norman-72, kind: design, p: 183, note: "Keep asking why after finding a human error.", q: "the analysis to understand why the error occurred, and what can be done to prevent it"}
+- {id: norman-73, kind: design, p: 186, note: "If the system lets an error happen, improve the system.", q: "When people err, change the system so that type of error will be reduced or eliminated"}
+- {id: norman-74, kind: psychology, p: 187, note: "Time pressure is a major cause of error.", q: "A major cause of error is time stress"}
+- {id: norman-75, kind: psychology, p: 192, note: "Skilled users slip more because they act automatically.", q: "they tend to occur more frequently to skilled people than to novices"}
+- {id: norman-76, kind: design, p: 193, note: "Make different sequences differ from the first step.", q: "sequences should be designed to differ from the very start"}
+- {id: norman-77, kind: design, p: 194, note: "Controls with different purposes must look clearly different.", q: "controls and displays for differ- ent purposes are significantly different from one another"}
+- {id: norman-78, kind: design, p: 195, note: "Cut steps and remind people what remains.", q: "minimize the number of steps; another, to provide vivid reminders"}
+- {id: norman-79, kind: design, p: 198, note: "Avoid modes; if needed show the active mode.", q: "the equipment must make it obvious which mode is invoked"}
+- {id: norman-80, kind: design, p: 204, note: "Keep goals, plan and state visible so people can resume.", q: "ensure that all the relevant information is con- tinuously available"}
+- {id: norman-81, kind: psychology, p: 206, note: "Social pressure makes sensible people act against better judgement.", q: "Never underestimate the power of social pressures on behavior"}
+- {id: norman-82, kind: design, p: 208, note: "Checklists cut slips; name who does what.", q: "it is essential that the lines of responsibility be clearly spelled out"}
+- {id: norman-83, kind: psychology, p: 209, note: "More checkers can mean less careful checking.", q: "adding more people to check a task makes it less likely that it will be done right"}
+- {id: norman-84, kind: design, p: 210, note: "Do not force an order the task does not need.", q: "bad design to impose a sequential structure to task execution unless the task itself requires it"}
+- {id: norman-85, kind: design, p: 211, note: "Thank people who report errors.", q: "Rather than stigmatize those who admit to error, we should thank those who do so"}
+- {id: norman-86, kind: psychology, p: 216, note: "Hindsight makes outcomes look obvious.", q: "Hindsight makes events seem obvious and predictable"}
+- {id: norman-87, kind: design, p: 218, note: "Make actions reversible, and irreversible ones harder.", q: "harder to do what cannot be reversed"}
+- {id: norman-88, kind: psychology, p: 219, note: "Multitasking lowers performance and raises errors.", q: "severe degradation of performance, increased errors"}
+- {id: norman-89, kind: design, p: 220, note: "Too many alarms get switched off.", q: "Warning signals are usually not the answer"}
+- {id: norman-90, kind: design, p: 222, note: "Offer undo.", q: "the most powerful tool to minimize the impact of errors is the Undo command"}
+- {id: norman-91, kind: design, p: 223, note: "Confirmation should show both action and object.", q: "a prominent display of both the action to be taken and the object"}
+- {id: norman-92, kind: design, p: 224, note: "Expected warnings go unread.", q: "Warning messages are surprisingly ineffective against mistakes"}
+- {id: norman-93, kind: design, p: 225, note: "Query values that are far from normal.", q: "query- ing if the amount was considerably larger than normal"}
+- {id: norman-94, kind: design, p: 234, note: "Plan for every mishap; reverse and cheapen errors.", q: "Make actions reversible; make errors less costly"}
+- {id: norman-95, kind: design, p: 235, note: "Support experts and newcomers alike.", q: "make it possible for non-experts to use the knowledge in the world"}
+- {id: norman-96, kind: design, p: 237, note: "Solving the wrong problem well is worse than nothing.", q: "A brilliant solu- tion to the wrong problem can be worse than no solution at all"}
+- {id: norman-97, kind: design, p: 238, note: "Find the real problem before choosing a solution, then consider many.", q: "They don’t try to search for a solution until they have determined the real problem"}
+- {id: norman-98, kind: design, p: 239, note: "Widen then narrow, first on the problem and then on the solution.", q: "Then they converge upon a single problem statement"}
+- {id: norman-99, kind: design, p: 241, note: "Watch likely customers where the product is really used.", q: "observe the would-be customers in their natural environment"}
+- {id: norman-100, kind: design, p: 242, note: "Study the actual intended people; for another country go there.", q: "the people being observed match those of the intended audience"}
+- {id: norman-101, kind: psychology, p: 244, note: "What people say differs from what they do.", q: "what people say they do and want does not correspond with their actual behavior or desires"}
+- {id: norman-102, kind: design, p: 245, note: "Serve both buying and using; use both design and market research.", q: "marketing and design, buying and using"}
+- {id: norman-103, kind: design, p: 245, note: "Make many ideas; do not fix on one early.", q: "It is dangerous to become fixated upon one or two ideas too early in the process"}
+- {id: norman-104, kind: design, p: 246, note: "Test ideas with quick mock-ups.", q: "The only way to really know whether an idea is reasonable is to test it"}
+- {id: norman-105, kind: design, p: 248, note: "Test five, improve, test five more.", q: "do one test of five, use the results to improve the system"}
+- {id: norman-106, kind: design, p: 249, note: "Requirements come from watching, not asking.", q: "Requirements produced by asking people what they need are invariably wrong"}
+- {id: norman-107, kind: design, p: 250, note: "For a broad audience design around the activity.", q: "The answer is to focus on activities, not the individual person"}
+- {id: norman-108, kind: design, p: 252, note: "Support the whole activity rather than one task.", q: "Focusing upon tasks is too limiting"}
+- {id: norman-109, kind: design, p: 254, note: "Iterate within stages, with reviews at gates.", q: "The best methods combine the benefits of both iteration and stage reviews"}
+- {id: norman-110, kind: design, p: 257, note: "Keep research always going so it is ready when projects start.", q: "have design researchers always out in the field"}
+- {id: norman-111, kind: design, p: 261, note: "Late piecemeal changes weaken a product.", q: "piecemeal, after-the-fact changes invariably weaken the cohesion of the product"}
+- {id: norman-112, kind: design, p: 262, note: "Nobody is average.", q: "There is no such thing as the average person"}
+- {id: norman-113, kind: psychology, p: 263, note: "People reject aids that advertise their difficulty.", q: "Most peo- ple do not wish to advertise their infirmities"}
+- {id: norman-114, kind: design, p: 265, note: "Larger high-contrast lettering helps everyone.", q: "Make the lettering larger, with high-contrast type, and everyone can read it better"}
+- {id: norman-115, kind: design, p: 265, note: "Let people adjust size, light and contrast.", q: "Allow them to adjust lighting, font size, and contrast"}
+- {id: norman-116, kind: design, p: 266, note: "Complexity is fine if it matches life; confusion is not.", q: "complexity is essential: it is confusion that is undesirable"}
+- {id: norman-117, kind: design, p: 271, note: "Standardise neither too soon nor too late.", q: "don’t standardize too soon; you may be locked into a primitive technology"}
+- {id: norman-118, kind: design, p: 274, note: "Only deliberately restrict use where harm or security calls for it.", q: "some things are deliberately difficult to use—and ought to be"}
+- {id: norman-119, kind: design, p: 281, note: "Adding features to match rivals makes products alike and hard to use.", q: "they end up hurting themselves"}
+- {id: norman-120, kind: design, p: 282, note: "Build up strengths rather than fix every weakness.", q: "focus on strengths, not weaknesses"}
+- {id: norman-121, kind: design, p: 283, note: "Focus on what users truly need, not competitor noise.", q: "focusing on the true needs of the people who use the product"}
+- {id: norman-122, kind: psychology, p: 287, note: "People change far more slowly than technology.", q: "Technology changes rapidly, but people and culture change slowly"}
+- {id: norman-123, kind: design, p: 297, note: "A small gain is not worth upsetting an established habit.", q: "different enough to make upsetting the legacy worthwhile"}
+- {id: norman-124, kind: design, p: 298, note: "Most strong innovation is small and steady.", q: "the most common and powerful form of it is actually small and incremental"}
+- {id: norman-125, kind: design, p: 300, note: "Small steps improve what exists but cannot find a better hill.", q: "Hill climbing cannot find higher hills"}
+- {id: norman-126, kind: psychology, p: 307, note: "Outside aids make people capable; unaided thinking is limited.", q: "The power of the unaided mind is highly overrated"}
+- {id: norman-127, kind: design, p: 312, note: "Design the total experience: function, understanding, use and feeling.", q: "the design must be thought of as a total experience"}
+- {id: norman-128, kind: design, p: 312, note: "Avoid needless products and features.", q: "design of superfluous, overloaded, unnecessary things"}
+- {id: norman-129, kind: design, p: 313, note: "Service after purchase is part of the product.", q: "If the service provided to these people is inadequate, the product will suffer"}
+- {id: norman-130, kind: design, p: 313, note: "Consider environmental cost across the product’s life.", q: "the full life cycle of the product must be taken into consideration"}
+- {id: norman-131, kind: design, p: 318, note: "Check names with the real readers: a clever title sent the wrong message.", q: "business often ignored the book because the title sent the wrong message"}
+- {id: norman-132, kind: psychology, p: 84, note: "People who make errors feel guilty and hide them or blame themselves.", q: "Invariably people feel guilty and either try to hide the error or blame themselves"}
+- {id: norman-133, kind: design, p: 222, note: "Confirmation requests are ill-timed: people are sure right after asking.", q: "But these requests are usually ill-timed because after requesting an operation"}

@@ -1,0 +1,27 @@
+# Working with Brand OS
+
+Brand OS holds approved brand decisions. You, the agent, connect it to other tools.
+
+1. Call `get_brand` and `get_rules` before creating anything for a brand.
+2. Take exact values from `get_tokens`. Never invent or round a brand value.
+3. Apply them with whatever connection you have: Figma, Canva, code or another tool. If you have none, say so.
+4. Read the real values back from that tool and pass them to `check_design`. Do not check from memory.
+5. Report errors, warnings and what was not checked. Rules judged by `human` need a person.
+6. When two rules conflict, show the trade-off and let the user choose.
+
+For the reasoning behind a decision, open the matching box in `knowledge/`. Boxes advise; approved brand values and rules win.
+
+## Choosing the brand's art
+
+1. Call `get_art_dialogue` and ask the person its questions in plain words. Fill in what the brand core already answers and confirm it.
+2. Call `suggest_art` with the answers. Offer two or three pairings of one medium and one style, with reasons and watch-outs. Never decide for them.
+3. Sketch each pairing in a real layout before anyone commissions finished art.
+4. Record the person's choice with `propose_change` on `art.medium` and `art.style`. A person approves it like any other change.
+5. Follow the rules each suggestion lists, especially the must-pass ones on rights, consent, AI and living traditions.
+
+## Changing a brand
+
+- Use `propose_change` with a reason. Locked items also need real evidence; never make it up.
+- Only a person approves, by running `brandos approve` in their own terminal. Do not run `approve` or `reject`,
+  and do not edit `core.yaml`, `decisions.yaml`, `history/` or `proposals/` to get around this.
+- After approval, call `get_tokens` again, update the connected tools, then run `check_design`.

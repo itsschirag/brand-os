@@ -1,0 +1,685 @@
+- id: define-problem-first
+  verdict: FIX
+  support: airey p10, norman p238 and bcit p30 all put defining the problem and goals before designing
+  problem: Why (solving the wrong problem well is no help) is said on norman p237, not on any cited page.
+  fix: 'sources: add norman-96'
+- id: watch-real-people
+  verdict: SUPPORTED
+  support: norman p241 and p249 say observe would-be customers where the product is used; dbi p147 and wein p70 distrust self-report
+  problem: The research label rests only on the memory studies on wein p70; norman p244 gives the say/do gap as the view of designers in a debate with marketing, not as a study finding.
+- id: study-rivals-first
+  verdict: SUPPORTED
+  support: airey p15, bcit p36 and dbi p151 all tell you to audit rivals' color, type and messages
+- id: choose-what-to-leave-out
+  verdict: SUPPORTED
+  support: dbi p25 says strategy is choosing what not to do; norman p281 says matching rival features makes products the same and less usable
+- id: agree-success-first
+  verdict: SUPPORTED
+  support: bcit p34 asks for performance criteria at the start; dbi p135 wants agreement on what success looks like
+- id: name-final-approver
+  verdict: FIX
+  support: airey p14 asks who makes the final decision; bcit p34 asks for written confirmation
+  problem: Why (late surprise undoes work) is not on either cited page. dbi p135 lists new decision makers joining midway as a problem scenario, but is not cited.
+  fix: 'why: You need to know who can approve the work before you present it; a new decision maker joining midway is a known trouble spot. sources: add dbi-57 (same page, p135)'
+- id: short-brief
+  verdict: SUPPORTED
+  support: dbi p162 asks for a simple one-page brand brief, approved before the creative brief is written
+- id: stakeholder-views
+  verdict: SUPPORTED
+  support: dbi p28 says gather views from a variety of stakeholders; norman p54 says a product must satisfy every discipline
+- id: extension-fits-focus
+  verdict: FIX
+  support: gap p54 says good extensions reinforce the brand's focus
+  problem: Why makes a memory claim (extensions blur what people remember) that is nowhere in gap. The book says ill-considered extensions cause loss of focus (p52) and cost long-term brand value (p54).
+  fix: 'why: Neumeier says ill-considered extensions are the most common reason a brand loses focus, and that they trade long-term value for short-term profit.'
+- id: keep-the-promise
+  verdict: SUPPORTED
+  support: gap p143 says mismatch breeds distrust; dbi p84 warns about words without actions
+- id: reach-new-buyers
+  verdict: SUPPORTED
+  support: sharp p5 says share grows by gaining many more buyers, mostly light; p19 lists neglect of new buyers as a mistake
+  contested: 'Outside knowledge: well supported for established packaged-goods brands; less settled for new, niche or subscription businesses.'
+- id: name-easy-to-use
+  verdict: FIX
+  support: dbi p62 and gap p92 ask for names that are easy to say and spell; dbi p165 says examine a name in context
+  problem: Why (used far more by others than by you) is not on the page. The page says the name is spoken, written and shared countless times.
+  fix: 'why: A name is spoken, written and shared countless times, in places you do not control.'
+- id: name-safe-meaning
+  verdict: FIX
+  support: dbi p63 and p165 say check meaning and pronunciation in relevant languages; norman p318 tells how a clever title misfired
+  problem: Native speakers are not mentioned on the cited pages; dbi p89 does call for trusted native experts but is not cited.
+  fix: 'sources: add dbi-37 (p89, trusted native experts and testing to avoid negative associations)'
+- id: name-legally-clear
+  verdict: SUPPORTED
+  support: dbi p120 and p136 say clear a trademark before deciding or becoming attached
+- id: name-room-to-grow
+  verdict: FIX
+  support: dbi p120 warns against names tied to a geography, technology or trend
+  problem: Why (business can change faster than its name can) is the writer's own line, not the book's.
+  fix: 'why: A narrow name can restrict growth later, and a trendy one wears out quickly.'
+- id: rename-with-cause
+  verdict: SUPPORTED
+  support: dbi p120 asks for a compelling reason and clear business benefits
+  problem: 'Why is slightly strong: the page says a rename affects established brand equity, not that it gives recognition up. Softer: "A rename puts established recognition at risk."'
+- id: choose-brand-cues
+  verdict: SUPPORTED
+  support: sharp p6 says research, use and protect distinctive assets; dbi p101 says unique and well known, and that gut feeling misleads
+- id: one-concept
+  verdict: SUPPORTED
+  support: bcit p31 says a concept frames decisions for every design piece and what you say determines how you say it
+- id: explain-each-element
+  verdict: SUPPORTED
+  support: bcit p45 gives two questions for every design decision; kandinsky p190 judges parts by the whole
+  problem: dbi p46 is about explaining meaning, not function; bcit carries the rule.
+- id: form-serves-meaning
+  verdict: SUPPORTED
+  support: bcit p46 says brilliance that fails to communicate to the right audience is wasted
+  problem: Kandinsky's inner meaning (p309, p346) is the artist's spiritual need, not a message to viewers. bcit-18 alone supports the rule; do not present Kandinsky as backing message clarity.
+- id: protect-logo-space
+  verdict: FIX
+  support: dbi p168 says the best signatures have isolation zones
+  problem: Why (crowding makes it harder to pick out) is not on the cited page, which only says zones protect presence. bcit p54 says a focal point loses power in busy surroundings.
+  fix: 'sources: add bcit-22. why: A mark in busy surroundings loses its visual power.'
+- id: show-in-real-use
+  verdict: SUPPORTED
+  support: dbi p182 says never show a mark on blank paper; p183 says use the hardest applications and real text
+- id: color-survives-media
+  verdict: SUPPORTED
+  support: bcit p54 says build a palette that works in both color systems and leans on no single color; p91 puts relationships above single matches
+  problem: Why is slightly absolute; the book says ranges of screen and print overlap but are not the same.
+- id: fixed-color-recipes
+  verdict: SUPPORTED
+  support: bcit p102 explains device-dependent numbers; p130 wants one name, one library and a fixed CMYK value
+- id: color-meaning-by-culture
+  verdict: SUPPORTED
+  support: dbi p172 and wein p41 say meanings differ by culture; norman p148 shows a cultural color convention changing
+- id: no-red-on-blue
+  verdict: SUPPORTED
+  support: wein p35 says avoid this pairing, as it can be hard and tiring to read
+  problem: Page says "can be"; the why says "is".
+  contested: 'Outside knowledge: the depth effect (chromostereopsis) is real but varies a lot between people and displays.'
+- id: type-readable
+  verdict: FIX
+  support: wein p54 says choose a size people of various ages can read; dbi p174 puts legibility first
+  problem: Why (slows everyone, shuts some out) is not on a cited page; no reading-speed claim is made there.
+  fix: 'why: Type must be big enough to read without strain; older and younger readers both complain when it is too small. sources: also cite wein p53'
+- id: clear-type-levels
+  verdict: SUPPORTED
+  support: bcit p73 says subtle differences do not work; p74 recommends three levels of hierarchy
+- id: type-fits-voice
+  verdict: SUPPORTED
+  support: bcit p57 says titling type draws attention and text type should be quiet
+- id: licensed-fonts-only
+  verdict: SUPPORTED
+  support: dbi p175 says licensing is legally required; bcit p128 says make sure fonts are licensed
+- id: shared-grid
+  verdict: SUPPORTED
+  support: bcit p76 says grids add consistency and efficiency and come from content and concept
+- id: one-focal-point
+  verdict: SUPPORTED
+  support: bcit p64 says if everything is equal nothing stands out; p66 says make only one focal point
+- id: leave-quiet-space
+  verdict: SUPPORTED
+  support: bcit p54 says the focal point loses power in a busy area; scott p221 praises an uncrowded picture
+- id: clear-differences
+  verdict: FIX
+  support: bcit p67 says subtle scale differences make little impact
+  problem: 'Why generalizes one case: scott p50 says only that a near-square rectangle looks like an imperfect square. bcit p67 also says smaller differences suit professional content, which the rule ignores.'
+  fix: 'why: Small differences in size make little visual impact, and in Scott''s example a near-square looks like a faulty square. Large contrasts suit dramatic work; calmer work can use smaller ones, as long as they are still visible.'
+  contested: 'Outside knowledge: the 1900s pleasing-proportion figures beside this on scott p50 are poorly replicated; the rule rightly does not use them.'
+- id: repeat-with-variety
+  verdict: SUPPORTED
+  support: scott p29 says repeat characteristic features and change others; bcit p71 says repetition gives consistency but too much is monotonous
+  problem: kandinsky p319 is about inner unity of a painting and adds nothing about ads.
+- id: never-hide-for-style
+  verdict: SUPPORTED
+  support: bcit p26 wants ease of access over built-in visual difficulty; norman p153 says focus on looks can hide poor usability
+- id: one-icon-family
+  verdict: FIX
+  support: dbi p177 says consistent line weight and style, and no icons without purpose
+  problem: Why (easier to learn) is not on the page; it says cohesion, trust and familiarity. Check forbids decoration while the page allows icons that add visual interest.
+  fix: 'why: A consistent set looks cohesive and builds trust and familiarity. check: Icons share line weight and style; each has a stated purpose.'
+- id: try-many-ideas
+  verdict: SUPPORTED
+  support: bcit p43, norman p245 and wein p229 all say generate many and beware the first
+  problem: Why rests on one study of four-person groups on wein p229, where the first answer proposed became the final one 94 percent of the time.
+- id: judge-by-brief
+  verdict: SUPPORTED
+  support: airey p11 returns to the brief instead of taste; dbi p185 says never allow voting
+- id: no-stereotypes
+  verdict: SUPPORTED
+  support: dbi p85 says represent a diverse array and avoid stereotypes; p89 says test to avoid them
+- id: borrow-with-understanding
+  verdict: SUPPORTED
+  support: kandinsky p143 says borrowed methods work only when learned fundamentally; p72 says copied form is soulless
+  problem: p143 is about one art borrowing from another (music to painting), and p72 says past styles cannot really be revived at all; the rule is a fair but loose extension.
+- id: sparing-capitals
+  verdict: FIX
+  support: wein p45 says use all uppercase sparingly, for headlines and attention
+  problem: Why skips the book's actual reasons (capitals read as shouting and people are unused to them) and its myth claim comes from p43, which is not cited.
+  fix: 'why: People read capitals as shouting and are less used to reading them. Weinschenk says the popular word-shape reason is a myth. sources: add wein-18'
+- id: respect-sacred-symbols
+  verdict: FIX
+  support: airey p28 (with p27) tells how a designer had the client ask Zia elders before using a symbol they hold sacred, then praises courtesy and respect
+  problem: Rule generalizes one case study, which is fair, but why claims harm; the page speaks of inappropriate use without respect for meaning.
+  fix: 'why: Sacred symbols are often used without respect for what they mean to their people; asking first can earn trust and acceptance.'
+- id: sound-fits-brand
+  verdict: SUPPORTED
+  support: dbi p179 says sound must complement the brand; norman p175 says cute sounds easily become annoying; p180 wants sounds both standard enough to understand and individual
+  problem: norman p180 is about warning sounds for electric cars.
+- id: plain-words
+  verdict: SUPPORTED
+  support: wein p49 says simple words; kahneman p65 reports Oppenheimer's work on needless long words; miller p30 drops inside language
+  problem: The miller page is a single sales anecdote, not a study.
+  contested: 'Outside knowledge: Oppenheimer''s effect is one set of student studies; wider claims about easy reading and credibility have a mixed replication record. The why already attributes it.'
+- id: one-lead-message
+  verdict: SUPPORTED
+  support: miller p23 says create simple messages to repeat; p48 says focus on one desire for the overall brand; dbi p38 wants one coherent message
+  problem: 'Real tension between books: dbi p38 says content and design should reinforce messaging without simply repeating it over and over. Consider: "Lead with one message and reinforce it everywhere."'
+- id: steady-voice
+  verdict: SUPPORTED
+  support: dbi p95 says tone may vary but voice stays consistent across channels
+- id: plain-tagline
+  verdict: SUPPORTED
+  support: dbi p78-79 says short, easy to say and meaningful; miller p50 replaces a vague tagline with a plain benefit
+  problem: Only miller demands a clear benefit. dbi p79 lists provocative and imperative lines (for example commands with no stated benefit) as valid types, so this is a real disagreement between the books and should stay scored, not must_pass.
+- id: headline-tells-offer
+  verdict: SUPPORTED
+  support: scott p161 says display type must tell the story quickly because most readers only glance; miller p127 says state exactly what you do
+- id: picture-explains
+  verdict: FIX
+  support: scott p158 says the cut must illustrate, not just be a picture; miller p106 says show people using the product
+  problem: Why (an eye-catching picture diverts attention from the offer) is on scott p161, which is not cited for this rule. wein p94 is about teaching by example, not ad pictures.
+  fix: 'sources: add scott-36'
+- id: say-how-to-buy
+  verdict: SUPPORTED
+  support: scott p119 and p123 say never leave doubt about how and where to buy; miller p37 asks for a clear call to action
+- id: specific-benefit
+  verdict: SUPPORTED
+  support: miller p39 and p105 say tell people how life improves and be specific
+  problem: Why is Miller's assertion, not a finding.
+- id: own-strengths-only
+  verdict: SUPPORTED
+  support: scott p121 and p138 say emphasize your strengths; slurs draw attention to the rival
+  problem: Scott p121 admits cases where criticism is justifiable and even necessary; the check's flat ban is stricter than the source.
+  contested: 'Outside knowledge: later research on comparative advertising is mixed and often finds more attention and recall for the comparing brand, at some cost in believability. The rule does not mention this.'
+- id: undo-everything
+  verdict: SUPPORTED
+  support: norman p218 and p222, wein p113 and dbi p96 all say offer undo and make irreversible actions harder
+  problem: norman p222 says plain confirmation questions are usually ill-timed and people just click yes; the check's "clear extra step" should say it is more than an "Are you sure?" box.
+- id: instant-feedback
+  verdict: SUPPORTED
+  support: norman p42 and p79 say feedback must be immediate, within 0.1 second, with progress for long tasks
+- id: helpful-errors
+  verdict: SUPPORTED
+  support: wein p202 lists what a good error message contains; norman p83-84 says do not blame people or make them start over
+  problem: Norman p84 goes further and wants error messages replaced by help; Weinschenk wants better messages. Real disagreement between books, small in practice.
+- id: controls-look-different
+  verdict: SUPPORTED
+  support: norman p194 says controls for different purposes must differ significantly, or slips follow
+  problem: norman-57 (p144, physical constraints) does not bear on look-alike controls and could be dropped.
+- id: confirm-names-object
+  verdict: SUPPORTED
+  support: norman p223 says show both the action and the object, since people focus on the action
+  problem: Norman says people tend to focus on the action rather than the object; "often confirm the right action on the wrong item" is a fair inference but not a counted fact.
+- id: visible-controls
+  verdict: SUPPORTED
+  support: norman p33 and p38 say signifiers are needed and must be perceivable; wein p31 warns about hover cues on touch devices
+- id: controls-near-target
+  verdict: SUPPORTED
+  support: norman p41 and p134 say controls belong on the item, or as near as possible
+- id: accept-any-format
+  verdict: SUPPORTED
+  support: norman p89 asks for software that accepts the ways people write dates and phone numbers
+  problem: The check should cover ambiguous day/month order, where silently accepting an entry can store the wrong date.
+- id: show-where-you-are
+  verdict: SUPPORTED
+  support: wein p82 says give feedback on where people are; norman p204 says keep goals, plans and state available against interruptions
+- id: same-thing-same-way
+  verdict: SUPPORTED
+  support: dbi p96 asks for consistent sequence, terms and color; norman p168 says be consistent unless the new way is vastly better
+  problem: Norman's bar is vastly superior, slightly higher than "clearly better".
+- id: one-main-button
+  verdict: SUPPORTED
+  support: miller p87, p91 and p129 say one obvious button, in a color of its own, repeated
+- id: few-true-alerts
+  verdict: SUPPORTED
+  support: norman p43 and p220 say too many signals get ignored or disabled; wein p126 ranks signal strength by the cost of a miss
+- id: design-for-everyone
+  verdict: SUPPORTED
+  support: dbi p191 says ensure accessibility and ask about it at each stage; norman p262-265 says there is no average person and that special features often help everyone
+- id: never-lose-work
+  verdict: SUPPORTED
+  support: norman p162 describes a lock-in that stops exit without saving; norman p84 tells of work lost to one wrong key
+- id: calm-near-reading
+  verdict: SUPPORTED
+  support: wein p19 says no animation or blinking in peripheral vision when people must concentrate
+- id: big-enough-targets
+  verdict: SUPPORTED
+  support: wein p80 says make targets large enough to reach easily
+- id: experts-and-newcomers
+  verdict: SUPPORTED
+  support: norman p235 says allow efficient expert use while letting non-experts rely on knowledge in the world
+- id: complex-not-confusing
+  verdict: SUPPORTED
+  support: norman p266 says complexity is needed but confusion is not; bcit p184 says unused features only add complexity
+- id: test-small-and-often
+  verdict: FIX
+  support: norman p248 says test five, improve, then test five more; dbi p146 says test early and often with small groups
+  problem: The second sentence of why (use larger samples for percentages) is not on any cited page. It is sound outside advice but is presented as sourced.
+  fix: 'why: Several small rounds with fixes in between improve a design more than one large test. (Outside the books: a group this small cannot give reliable percentages.)'
+  contested: 'Outside knowledge: whether five people is enough is debated; it depends on how often each problem occurs and how varied the users are.'
+- id: content-before-screens
+  verdict: FIX
+  support: dbi p191 says begin site structure with content, not screens; bcit p171 says leave room for the largest and smallest record
+  problem: Why talks about filler text, which no cited page mentions.
+  fix: 'why: Real text varies in length, so a layout needs room for the longest and shortest real content.'
+- id: pack-in-reading-order
+  verdict: SUPPORTED
+  support: gap p100 gives the shopper's sequence; dbi p198 says prioritize the most important message
+  problem: Both are practitioner views, rightly labelled expert opinion.
+- id: short-scannable-text
+  verdict: FIX
+  support: wein p55 says chunks and short paragraphs; miller p132 says put long text behind a read-more link
+  problem: Why says most people skim. wein p148 covers only settling for good enough and never mentions scanning; the scanning claim is on miller p129, which is not cited.
+  fix: 'sources: add miller-52. why: Miller says people scan websites rather than read them, and Weinschenk says people settle for good enough.'
+  contested: 'Outside knowledge: web skimming is well supported by usability studies.'
+- id: pack-stays-findable
+  verdict: SUPPORTED
+  support: sharp p18 lists pack changes that reduce noticing as a mistake; scott p222 says ads that show the pack help shoppers recognize it
+- id: pack-whole-life
+  verdict: SUPPORTED
+  support: dbi p199 and norman p313 say consider the whole life cycle through disposal
+- id: ads-show-brand
+  verdict: FIX
+  support: sharp p14 says an ad must be noticed, processed and linked to the correct brand; p6 says use distinctive assets consistently; scott p191 counts people who recalled an ad but not its maker
+  problem: 'Label is too modest: sharp p14 reports a study of 143 TV ads and scott p191 a recall test.'
+  fix: 'evidence: research'
+- id: steady-advertising
+  verdict: FIX
+  support: sharp p19 lists bursts then silence as a mistake; scott p151 says keep advertising after the habit forms
+  problem: Why (memory needs refreshing) comes from sharp p6, not the cited pages.
+  fix: 'sources: add sharp-06'
+- id: careful-discounts
+  verdict: SUPPORTED
+  support: sharp p19 lists teaching consumers to buy on discount as a mistake
+  problem: One bullet in a list, stated without data on that page.
+- id: check-surroundings
+  verdict: SUPPORTED
+  support: scott p230 and p232 say nearby unpleasant or dubious ads harm a food ad; p262 says trust in the medium carries over
+  contested: 'Outside knowledge: modern studies of ads beside unpleasant content give mixed results; the why says "can", which is fair.'
+- id: several-channels
+  verdict: SUPPORTED
+  support: bernays p403 says divide the appeal and use the widest variety of existing avenues; dbi p33 says reach the audience where they are
+  problem: bernays p93 is a case story about publicity for Lithuania, not a stated rule.
+- id: plan-production-early
+  verdict: SUPPORTED
+  support: bcit p10 says consider the whole workflow when conceiving a design; p122 says most graphics software is built for electronic media
+- id: test-templates-hard
+  verdict: SUPPORTED
+  support: bcit p171 and p184 say hold longest and shortest records, try best and worst cases, and pilot with real data
+- id: check-print-files
+  verdict: SUPPORTED
+  support: bcit p142 describes preflight and its cost of failure; p167 recommends PDF/X; p126 gives the resolution rule
+  problem: bcit p167 notes PDF/X sets no minimum resolution, so the resolution part of the check must be done separately.
+- id: one-master-record
+  verdict: FIX
+  support: bcit p187 says only one system should hold the data and the others should access it
+  problem: The page is about print order data in a management system, not colors, prices or texts; "copies drift apart" is not on it.
+  fix: 'why: The book says one system should hold the data and the others read from it. It says this about print orders; applying it to brand data is our extension.'
+- id: guidelines-explain-why
+  verdict: SUPPORTED
+  support: dbi p222 says people are more likely to use guidelines giving both what and why, with more visuals and current content
+- id: staff-first
+  verdict: SUPPORTED
+  support: dbi p215 says go internal before external; p217 says tell employees why
+- id: easy-to-stay-on-brand
+  verdict: SUPPORTED
+  support: bcit p179 and p185 describe templates that let any employee order items and stay on brand
+- id: keep-improving
+  verdict: SUPPORTED
+  support: bcit p187 wants continuous assessment after launch; dbi p41 wants a plan and resources beyond day one
+  problem: norman p257 is about field research between projects, not post-launch care.
+- id: change-keeps-a-cue
+  verdict: SUPPORTED
+  support: dbi p112 asks what must be kept to preserve equity; p331 and p333 show a tested name and mark and a kept color; norman p101 says changed distinguishing features confuse people
+  problem: p331 and p333 are case stories, and norman p101 is about coins and adds that people adjust with time. dbi p112 also allows a revolutionary change, so keep this scored.
+- id: crisis-plan
+  verdict: SUPPORTED
+  support: dbi p109 says have a regularly trained plan, refine it yearly, and do not speculate
+- id: measure-to-decide
+  verdict: SUPPORTED
+  support: sharp p19 criticizes tracking that informs no decision; dbi p140 says research should not justify decisions already made
+- id: after-the-sale
+  verdict: SUPPORTED
+  support: norman p313 says poor service makes the product suffer; p73 says one nasty experience can spoil later ones
+  problem: Norman p73 also says one superb experience can make up for past faults.
+- id: whole-experience
+  verdict: SUPPORTED
+  support: norman p50 and p312 describe the system image and total experience; dbi p50 wants every touchpoint to feel familiar
+- id: fair-comparison
+  verdict: SUPPORTED
+  support: kahneman p180 says compare with a control group; p174 explains regression; p110 says small samples give more extreme results
+- id: imagine-failure
+  verdict: SUPPORTED
+  support: kahneman p257 describes the premortem and says it legitimizes doubt in a converging team
+  contested: 'Outside knowledge: direct evidence that premortems improve outcomes is thin; expert_opinion is the right label.'
+- id: outside-forecast
+  verdict: SUPPORTED
+  support: kahneman p244 sets out reference class forecasting; p242 defines the planning fallacy
+- id: judge-alone-first
+  verdict: SUPPORTED
+  support: kahneman p84 and p238 say collect written positions before discussion; wein p228 says let people consider information alone first
+  problem: wein p228 also reports that pairs decide better when they then discuss disagreements and confidence freely; the rule covers only the first half.
+- id: score-parts-first
+  verdict: SUPPORTED
+  support: kahneman p225-226 says score a few independent traits one at a time to avoid the halo effect
+  problem: The pages are about hiring. Kahneman cites a vast amount of research for hiring; using it for design options is an extension, so expert_opinion is a fair, careful label.
+- id: people-miss-things
+  verdict: SUPPORTED
+  support: kahneman p26 (gorilla study) and wein p33 say people can miss what is in plain view
+  contested: 'Outside knowledge: inattentional and change blindness are well replicated.'
+- id: expectation-shapes-seeing
+  verdict: SUPPORTED
+  support: wein p17 says what people see depends on background and expectations; kahneman p79 shows context deciding how a shape is read
+- id: closeness-means-related
+  verdict: SUPPORTED
+  support: wein p34 and bcit p67-68 say near and similar items are seen as belonging together
+  problem: Cited pages describe Gestalt theory rather than reporting a particular study.
+  contested: 'Outside knowledge: grouping by proximity and similarity is well established.'
+- id: true-press-material
+  verdict: FIX
+  support: bernays p605 says press material must be truthful and accurate, timely, and suited to the paper
+  problem: Why (trust with editors is hard to regain) is not on the page, nor found by a search of the book for editors, confidence and reputation.
+  fix: 'why: Bernays (1923) says material for the press must be truthful and accurate, and must also suit the particular outlet.'
+- id: small-groups
+  verdict: SUPPORTED
+  support: wein p61 and p63 say about four items and chunks of no more than four; norman p113 says plan on three to five
+  contested: 'Outside knowledge: about four is the mainstream estimate, but it varies with material; the menu caveat in the why is correct and useful.'
+- id: no-memory-between-screens
+  verdict: SUPPORTED
+  support: dbi p96, wein p60 and norman p119 all say do not make people carry information across screens
+- id: show-choices
+  verdict: SUPPORTED
+  support: wein p66 says recognition is easier than recall; norman p96 says put enough cues in the design
+  contested: 'Outside knowledge: the recognition advantage is robust.'
+- id: easy-reading-helps-truth
+  verdict: SUPPORTED
+  support: kahneman p62 and p64 say cognitive ease feels familiar and true, and advise legibility for a true message; wein p52 says hard type makes the task seem hard
+  contested: 'Outside knowledge: the repetition-truth effect is robust, but effects of contrast or print legibility on belief are small and have a mixed replication record. The why does not say so; "can feel" would be safer than "feels".'
+- id: repeat-only-truth
+  verdict: SUPPORTED
+  support: kahneman p64 says frequent repetition makes falsehoods believable
+  problem: The fact is sourced; the duty to have proof is the writer's ethical conclusion. scott p29 is only about repeating ads and is not evidence for the truth effect.
+  contested: 'Outside knowledge: the illusory truth effect is well replicated.'
+- id: familiarity-grows
+  verdict: SUPPORTED
+  support: kahneman p68 and cialdini p143 report that repeated exposure raises liking; cialdini p144 says contact under unpleasant conditions lowers it
+  contested: 'Outside knowledge: mere exposure is well supported but levels off or reverses with heavy repetition. The why warns about unpleasant settings, not about simple overexposure; the frequency limit in the check covers it.'
+- id: honest-story
+  verdict: SUPPORTED
+  support: wein p90-91 says stories are memorable and imply causes that may not exist; miller p17 calls story a sense-making device
+  problem: Miller's account of brains burning calories is a metaphor, not science; the rule rightly leaves it out.
+- id: strong-finish
+  verdict: SUPPORTED
+  support: kahneman p370 reports the peak-end rule and duration neglect in patients' pain ratings
+  problem: The page covers worst pain and end; "strongest" moment in good experiences is an extension.
+  contested: 'Outside knowledge: the peak-end effect is generally supported, though other summary measures often predict nearly as well.'
+- id: state-loss-fairly
+  verdict: SUPPORTED
+  support: kahneman p274 and cialdini p189 say losses weigh more than equal gains; miller p38 says use stakes like salt
+  contested: 'Outside knowledge: loss aversion is broadly supported but debated for small amounts, and loss-framed messages show little average advantage over gain-framed ones. "Often" is a fair hedge; the rule does not mention the message-framing doubt.'
+- id: fair-defaults
+  verdict: SUPPORTED
+  support: kahneman p364 shows defaults driving donation choices; wein p149 says use defaults most people want where a wrong default is not costly
+  problem: p364 shows defaults on consent forms, not actual donations.
+  contested: 'Outside knowledge: default effects are well supported in general but vary widely by setting.'
+- id: fewer-choices-at-once
+  verdict: SUPPORTED
+  support: wein p220 reports the jam study and advises three or four choices, then revealing more; p77 describes progressive disclosure
+  problem: The caution about later studies is correct but comes from outside the book; say so if sources are shown.
+  contested: 'Outside knowledge: choice overload averages near zero across studies and depends on conditions. The rule already warns about this.'
+- id: keep-people-in-control
+  verdict: SUPPORTED
+  support: wein p155 and p222 say people like control and dislike losing options; cialdini p194 describes reactance
+  problem: 'Label is modest: reactance on cialdini p194 rests on a research theory (Brehm). Expert opinion is safe for the design advice itself.'
+- id: concrete-over-abstract
+  verdict: SUPPORTED
+  support: wein p67-68 says concrete words are stored more easily than abstract ones and advises concrete terms and icons
+  problem: bernays p503 is Bernays quoting Walter Lippmann, about group images; do not credit the idea to Bernays.
+  contested: 'Outside knowledge: the concreteness advantage in memory is well replicated.'
+- id: one-person-plus-data
+  verdict: FIX
+  support: kahneman p170-171 reports students learning from individual cases but not statistics; wein p181 says anecdotes persuade more than data; cialdini p130 says showing only happy customers biases the picture
+  problem: Why is stated as a flat law, while the evidence is contested. Also wein p181 allows anecdotes in place of data, which this rule rightly refuses.
+  fix: 'why: One vivid case can sway people more than a statistic, so on its own it can mislead. (Outside the books: reviews of persuasion studies disagree on whether stories or statistics win.)'
+  contested: 'Outside knowledge: meta-analyses of narrative versus statistical evidence are mixed; some find statistics shift beliefs more. The rule does not warn about this.'
+- id: real-similar-proof
+  verdict: SUPPORTED
+  support: cialdini p98 defines social proof; p117 reports stronger effects from similar others; p99 warns about fake evidence
+  contested: 'Outside knowledge: the general effect is well supported; its size in real marketing varies a lot.'
+- id: relevant-experts
+  verdict: SUPPORTED
+  support: cialdini p175 says symbols of authority can work like substance; p183 asks whether credentials are relevant to the topic
+- id: admit-limits
+  verdict: FIX
+  support: cialdini p184 says seeming to argue a little against your own interest can make later claims more believable
+  problem: Cialdini describes this as a tactic of compliance professionals that works when correctly done with a secondary drawback. Why says it "makes" claims more believable, which is too strong.
+  fix: 'why: Admitting a true drawback can make other claims more believable. Cialdini describes it as a persuasion tactic, so never invent or shrink a weakness for effect.'
+  contested: 'Outside knowledge: reviews of two-sided messages find they gain credibility mainly when the drawback is also answered or is minor.'
+- id: no-false-scarcity
+  verdict: SUPPORTED
+  support: cialdini p190 and p193 show true and false limits used to stop people thinking; p210 says scarcity arousal suppresses careful thought
+  contested: 'Outside knowledge: scarcity raising desirability is supported; the claim that it shuts down thinking is less directly tested.'
+- id: first-look-counts
+  verdict: SUPPORTED
+  support: norman p70 says appearance drives the first gut response; wein p191 says design decides early rejection and content decides trust; kahneman p82 says first impressions gain weight by the halo effect
+- id: protect-trust
+  verdict: FIX
+  support: kahneman p293-294 says bad impressions form faster and resist change, and one act can ruin a friendship
+  problem: '"Fix it quickly and openly" is on none of the cited pages. dbi p109 (crisis principles: be quick, be transparent) supports it.'
+  fix: 'sources: add dbi-47'
+  contested: 'Outside knowledge: negativity bias is broadly supported, though not universal.'
+- id: show-progress
+  verdict: SUPPORTED
+  support: wein p130 says motivation rises as the goal nears; p143 says show progress toward goals people set
+  problem: wein p130 notes even illusory progress works; the rule is deliberately stricter and asks for real progress.
+  contested: 'Outside knowledge: the goal-gradient effect has good support.'
+- id: easiest-path-is-right
+  verdict: SUPPORTED
+  support: kahneman p37 states the law of least effort; wein p148 says people settle for good enough
+- id: match-their-picture
+  verdict: FIX
+  support: wein p88 says match the product's model to the audience's mental model or provide training; norman p47 says a good model allows prediction
+  problem: Neither cited page reports or rests on a study; both are practitioner guidance.
+  fix: 'evidence: expert_opinion'
+- id: avoid-signal-fatigue
+  verdict: SUPPORTED
+  support: wein p123 says repeated signals get ignored; norman p224 says an expected dialog went unread
+  problem: kahneman p395 is about adapting to life changes such as paraplegia or a move, not warnings, and says constant loud noise is an exception; it is stretched here and can be dropped.
+  contested: 'Outside knowledge: habituation and alarm fatigue are well documented.'
+- id: new-look-known-use
+  verdict: SUPPORTED
+  support: wein p185 says novelty gets attention and consistency helps tasks; norman p168 says people object to changed conventions
+- id: change-feels-like-loss
+  verdict: SUPPORTED
+  support: kahneman p283 and p297 say the disadvantages of change loom larger and losers fight harder; cialdini p206 says lost freedoms are resisted
+  contested: 'Outside knowledge: status quo bias is well supported; loss aversion as its sole cause is debated.'
+- id: people-blame-themselves
+  verdict: FIX
+  support: norman p82 says people blame themselves for poorly designed things and stop trying; p83 says do not blame people
+  problem: '"Stay silent" is not on the cited pages (norman-35, norman-36). norman p84, which is not cited, says people try to hide errors.'
+  fix: 'sources: add norman-37 (p84). why: People tend to blame themselves for poor design, stop trying, and may hide the problem.'
+  contested: 'Outside knowledge: Norman extends learned helplessness from one failure to whole tasks, and hedges it himself.'
+- id: calm-under-stress
+  verdict: SUPPORTED
+  support: wein p206 says remove distracting elements from difficult or stressful tasks; norman p187 names time stress as a major cause of error; cialdini p217 says rushed or stressed people use less information
+- id: raise-no-false-anchor
+  verdict: SUPPORTED
+  support: kahneman p118 describes anchoring; cialdini p18 and p21 describe fake original prices and decoy houses
+  problem: The ban on invented prices is the writer's ethical conclusion; the facts behind it are sourced.
+  contested: 'Outside knowledge: anchoring is among the most robust effects when people consider the number; merely glimpsed unrelated numbers have weak effects.'
+- id: show-both-sides-of-number
+  verdict: SUPPORTED
+  support: kahneman p87 and p442 describe framing effects and their use to manipulate; p405 describes a rule requiring "10% fat" beside "90% fat-free" in equal type
+  contested: 'Outside knowledge: framing effects are well replicated.'
+- id: clear-numbers
+  verdict: FIX
+  support: kahneman p160 reports fewer errors with "how many of 100" than "what percentage"; p322 says frequency format raises perceived risk and can manipulate; p351 says some numbers mean little alone
+  problem: Why turns a finding about one kind of logic puzzle into a general law. The sources also show counts inflate risk, so a counts-only rule can mislead.
+  fix: 'rule: Give key numbers both as a count of people and as a percentage, with something fair to compare them to. check: Statistics say "3 in 100 people (3 percent)" and name the comparison. why: In one kind of reasoning test people made fewer errors with counts than with percentages, but counts can also make a risk feel bigger.'
+  contested: 'Outside knowledge: research on risk communication is mixed; some trials find percentages are understood as well as or better than natural frequencies.'
+- id: fair-comparisons-only
+  verdict: SUPPORTED
+  support: kahneman p352 warns about comparisons controlled by an interested party; cialdini p19 explains the contrast principle
+- id: no-bait
+  verdict: SUPPORTED
+  support: cialdini p86 describes lowballing and why people stay with the choice; p94 and p21 give a price mismatch and added extras
+- id: gifts-without-strings
+  verdict: SUPPORTED
+  support: cialdini p30 and p32 say free samples and uninvited gifts create a feeling of debt; p49 separates favors from tricks
+  problem: '"Must" is strong; the page shows gifts raising compliance in many, not all, people.'
+- id: understand-then-prove
+  verdict: SUPPORTED
+  support: miller p55, p72 and p75 pair naming the problem with evidence of competence
+  problem: The pairing is drawn from story characters, not studies; expert_opinion is right.
+- id: who-they-become
+  verdict: SUPPORTED
+  support: miller p115 and p117 say define an aspirational identity by asking how customers want friends to describe them
+- id: fair-associations
+  verdict: SUPPORTED
+  support: cialdini p153 and p155 say feelings carry over by association, even without a logical link
+  problem: The demand for a real link is the writer's ethical conclusion; the book reports that advertisers do not need one.
+- id: feeling-with-reason
+  verdict: SUPPORTED
+  support: scott p35 says emotion helps memory but the ad must also convince reason; wein p216 says people want rational reasons even for unconscious decisions; wein p181 pairs anecdotes with data
+  problem: Scott 1910 is opinion, so expert_opinion is the right label.
+  contested: 'Outside knowledge: emotion improving memory is well supported; Weinschenk''s "most decisions are unconscious" is a popular simplification.'
+- id: no-fear-without-help
+  verdict: FIX
+  support: miller p100 says give a specific action that removes the risk and reports Infante and colleagues' claim that very high and very low fear both change little
+  problem: 'The why presents a curvilinear fear curve as research, but Miller is quoting a communication textbook, and the large 2015 meta-analysis (Tannenbaum et al., Psychological Bulletin) did not support it: stronger fear appeals were usually more persuasive, especially with a clear action. The rule is sound for ethical reasons, not because strong fear fails.'
+  fix: 'why: Fear works best with a specific action people can take; keep it proportionate because exaggerated risk is dishonest. Miller (citing Infante and colleagues) says strong fear backfires, but a 2015 meta-analysis did not find that. evidence: expert_opinion'
+  contested: 'Contested (web): https://pubmed.ncbi.nlm.nih.gov/26501228/ reports that fear appeals are effective and that the high-fear-backfires prediction was not supported.'
+- id: no-color-magic
+  verdict: SUPPORTED
+  support: wein p41 says color on a screen alone does not seem to change mood; kandinsky p241 footnote says his color statements have no scientific basis; p296 calls his color feelings provisional
+  problem: The p241 footnote covers his claims about color movement; "his own color feelings" relies on p296 as well, which is fine because both are cited.
+  contested: 'Outside knowledge: color and emotion associations exist and are partly shared across cultures, but fixed causal mood effects of color are weakly supported, so the rule is well placed.'
+- id: judge-color-in-place
+  verdict: SUPPORTED
+  support: bcit p91 says a color looks darker next to a light color; bcit p54 says light, texture and nearby colors change appearance; kandinsky p175 says neighboring colors affect a red
+  problem: The research label rests on established color perception (simultaneous contrast), which bcit states as textbook fact without reporting studies on the page.
+  contested: 'Outside knowledge: simultaneous contrast is a robust, uncontested effect.'
+- id: faces-with-purpose
+  verdict: SUPPORTED
+  support: wein p23 reports newborn face preference and eye studies, and says people look where a face looks but this does not mean they paid attention; wein p178 says use real-looking expressions
+  contested: 'Outside knowledge: face attention and gaze cueing are well replicated; whether faces help or steal attention from ad copy varies across eye-tracking studies, which the check handles.'
+- id: order-saves-effort
+  verdict: SUPPORTED
+  support: bcit p70 says disorder makes the viewer reorder the layout mentally instead of reading the content; wein p21 says use grouping and white space to create patterns
+  problem: '"Do not mention the layout" in the check is an indirect test, but it can be carried out.'
+  contested: 'Outside knowledge: clutter and low processing fluency harm comprehension; well supported in general.'
+- id: fair-price-changes
+  verdict: SUPPORTED
+  support: kahneman p298 reports 82 percent called the snow-shovel price rise unfair, exploiting market power; p299 reports customers who later saw a lower catalog price cut purchases by 15 percent
+  contested: 'Outside knowledge: the Kahneman, Knetsch and Thaler fairness findings have held up, and the catalog field study supports them.'
+- id: one-task-at-a-time
+  verdict: SUPPORTED
+  support: norman p219 says multitasking degrades performance and raises errors and many errors follow interruptions; wein p120 says do not force multitasking; kahneman p382 says absorbed people do not welcome interruptions
+  contested: 'Outside knowledge: dual-task and interruption costs are well replicated; Weinschenk''s claim that self-rated great multitaskers are worst rests on a few studies.'
+- id: give-real-reasons
+  verdict: SUPPORTED
+  support: cialdini p13 reports Langer's copier study where a reason raised compliance to 94 percent; norman p78 says without information people invent their own explanation
+  problem: '"True" reason is the writer''s ethical addition; in Langer''s study even an empty reason worked for a small request.'
+  contested: 'Outside knowledge: the Langer study is small and old; the placebic reason stopped working for a larger request, so a real reason matters more as the ask grows.'
+- id: no-cheap-extras
+  verdict: SUPPORTED
+  support: kahneman p157 reports Hsee's dinnerware study, where the smaller intact set was priced higher when judged alone; p162 says a cheap gift made an expensive deal less attractive
+  problem: The rule is flat, but the page shows the effect reverses slightly when both offers are compared side by side; the check rightly tests each alone.
+  contested: 'Outside knowledge: the less-is-more effect in separate evaluation was replicated by List, as the page notes.'
+- id: polite-product
+  verdict: FIX
+  support: wein p165-166 says people expect sites to follow person-to-person social rules and shows a site asking for data too early
+  problem: The label is research, but the cited pages report no study; they give Weinschenk's argument and an example.
+  fix: 'evidence: expert_opinion'
+  contested: 'Outside knowledge: studies that people apply social rules to computers (Reeves and Nass) exist, but they are not cited here.'
+- id: you-are-not-the-audience
+  verdict: SUPPORTED
+  support: scott p166 says the advertiser becomes so hardened to ads that his own judgment needs great caution and must be checked by tests; bernays p163 says few can sense what others feel
+  contested: 'Outside knowledge: false consensus and the curse of knowledge are well supported.'
+- id: new-through-familiar
+  verdict: SUPPORTED
+  support: bernays p404 says people like to hear new things in accustomed ways; bcit p15 says too much change alienates while new delivery in a familiar form works; norman p178 says borrowing the old eases the move to the new
+  problem: bcit p15 is a design-history passage about Industrial Revolution advertising, not a general finding.
+  contested: 'Outside knowledge: liking for familiar forms (mere exposure) is well supported; the history passage is illustration, not evidence.'
+- id: no-hooks
+  verdict: SUPPORTED
+  support: wein p137 says the more unpredictable the information, the more people become addicted to seeking it; p139 says look for intrinsic rewards
+  problem: Weinschenk offers this as a technique to use; turning it into a ban is the writer's ethical conclusion. wein p139 also says unexpected extrinsic rewards motivate more, which sits a little awkwardly with the rule.
+  contested: 'Outside knowledge: variable reward schedules do produce persistent behavior, but Weinschenk''s dopamine "addiction" story is a popular simplification, and the claim that money rewards backfire is debated.'
+- id: ask-one-clear-action
+  verdict: FIX
+  support: cialdini p116 says be precise about the need and assign the task to one person; p114 says bystanders fail to help because they are unsure, not unkind; miller p37 says without a clear call to action people will not engage
+  problem: The why lifts a finding about bystanders in emergencies into a general claim about all requests, without saying so.
+  fix: 'why: In emergencies, bystanders often fail to help because they are unsure what is needed and who should act; Cialdini and Miller both argue a precise request removes that doubt.'
+  contested: 'Outside knowledge: the bystander effect is replicated but smaller in clearly dangerous emergencies; carrying it over to marketing calls to action is an analogy.'
+- id: small-print-in-daylight
+  verdict: SUPPORTED
+  support: kahneman p404 says Humans do not read fine print, that firms can hide important information in plain sight, and that contracts should be simple enough for real customers
+- id: believe-slowly
+  verdict: SUPPORTED
+  support: kahneman p81 describes confirmation bias, including in scientists; p85 says System 1 cannot allow for missing information; p86 reports one-sided evidence raising confidence
+  contested: 'Outside knowledge: confirmation bias is well established; p81 also cites ego depletion, which has replicated poorly, but the rule does not rely on it.'
+- id: readable-contrast
+  verdict: SUPPORTED
+  support: The numbers come from WCAG 2.2 AA (1.4.3 text 4.5:1, large text 3:1; 1.4.11 interface parts 3:1), which the rule names as its source; dbi p173 asks whether the system was checked for contrast and accessibility; norman p265 says high-contrast type helps everyone
+  problem: The books support checking contrast but give no ratios; the ratios rest only on the standard, which is correctly labeled.
+- id: use-approved-values
+  verdict: SUPPORTED
+  support: Labeled house_rule with no book source, and claims none
+  problem: No book is cited. dbi p173 (identity standards that make the color system easy to use) could serve as background if wanted.
+- id: not-color-alone
+  verdict: FIX
+  support: wein p36 says wherever color gives specific meaning you need a redundant coding scheme; WCAG 2.2 1.4.1 says the same
+  problem: 'The check contradicts the rule and both sources: under it a pair passes if it stays distinguishable under simulated color blindness, even with no second cue. Weinschenk and WCAG require the second cue whenever color carries meaning.'
+  fix: 'check: Wherever color carries meaning, a second cue (text, icon, pattern or position) carries the same meaning; the simulated color-blindness distance is an extra warning, not a way to pass.'
+- id: open-color-space
+  verdict: FIX
+  support: dbi p36 says distinctive colors must stand out from competitors; dbi p151 says use colors and forms the competition does not use
+  problem: informed_by names Sharp and Romaniuk, but no Sharp note is cited; the cited support is Wheeler. sharp p6 does say a brand should look like them and only them.
+  fix: 'sources: add sharp-04 (p6, which also says the branding must look like them and only them), or change informed_by to Wheeler and Meyerson; keep the threshold labeled a house heuristic.'
+- id: one-sentence-position
+  verdict: SUPPORTED
+  support: dbi p159 says the big idea can always fit one sentence; gap p50 gives the focus test (who, what, why it matters); bcit p36 says one sentence forces out the main problem
+  problem: informed_by names only Neumeier, but most support is Wheeler and the BCIT text. The check matches Neumeier's onliness test on dbi p160.
+  contested: 'Real disagreement between books: Sharp (p5-6) says brands compete mainly as near lookalikes and puts distinctiveness above positioning, against Neumeier and Ritson.'
+- id: customer-leads-message
+  verdict: SUPPORTED
+  support: miller p11 says customers care about their own story, so make them the hero; p19 says state what they want and which problem you solve; p55 says naming their problem shows understanding
+  problem: Miller's framework starts with what the customer wants, then the problem; the check accepts a problem or a goal, so it fits.
+- id: recognizable-without-name
+  verdict: SUPPORTED
+  support: 'dbi p167 quotes Bierut: cover the logo and still know the company; gap p127 gives the same test for voice; sharp p6 says research, use and protect distinctive assets'
+  problem: The research label rests on Sharp's evidence base (Ehrenberg-Bass); p6 summarizes rather than reports the studies. The listed conflict with stand-apart reflects a real disagreement between Sharp and Neumeier.
+- id: stand-apart
+  verdict: SUPPORTED
+  support: 'dbi p160 quotes Neumeier: say why the brand is both different and compelling, or fix the company; gap p40 says people notice what is different'
+  problem: gap p40 is about noticing difference, which supports a different look more than a meaningful one. The check (what customers would lose) is the writer's own test, not on a page.
+  contested: 'Real disagreement between books: Sharp p6 says brands are only slightly differentiated and compete as lookalikes, so distinctiveness matters more than meaningful difference.'
+- id: simple-mark
+  verdict: SUPPORTED
+  support: airey p6 says a mark must work at an inch, down to a favicon; airey p19 says even a detailed mark kept a simplified small version; dbi p168 demands legibility at many scales and media; dbi p173 asks if the mark can be reversed out of black
+  problem: 16 px is inferred from "favicon", not stated. One-color testing is not on a cited page; the airey index lists black and white or monochrome design, which could be cited.
+- id: visible-next-step
+  verdict: SUPPORTED
+  support: norman p22 names discoverability and understanding as key; p59 says feedback and a conceptual model bridge the gulf of evaluation
+  problem: The research label rests on Norman's cognitive-science framework; these pages state principles rather than report studies. Watching a new user is the writer's test, though Norman favors observation elsewhere.
+- id: honest-persuasion
+  verdict: SUPPORTED
+  support: cialdini p190 says limited-number claims were sometimes wholly false; p219 says the proper targets are those who falsify or misrepresent the cues people rely on
+  problem: Correctly labeled a house rule built on Cialdini's line between fair and faked cues.
+- id: change-needs-proof
+  verdict: SUPPORTED
+  support: dbi p112 asks what must be kept to preserve brand equity; sharp p18 lists changing packaging so the brand is less noticeable as a common mistake
+  problem: '"The team being tired of it" is the writer''s phrase, not on the pages; the label is house_rule, which is honest.'

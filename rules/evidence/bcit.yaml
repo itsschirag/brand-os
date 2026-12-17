@@ -1,0 +1,82 @@
+- {id: bcit-01, kind: design, p: 10, note: "Plan for how the piece will be produced from the start.", q: "the entire workflow through to production is taken into consideration"}
+- {id: bcit-02, kind: psychology, p: 15, note: "Historical observation: new media borrowed familiar forms; too much change alienates.", q: "Too much change alienates, but novelty of delivery works"}
+- {id: bcit-03, kind: design, p: 23, note: "Plain grid-based design works with a strong idea or complex content; otherwise it can be dull.", q: "there is a fine line between clean and simple, and simply boring"}
+- {id: bcit-04, kind: design, p: 26, note: "Historical observation on Post Modern design: style should not block access to information.", q: "The chaos created by our technological advancements needs to be balanced with the ease of accessing information"}
+- {id: bcit-05, kind: design, p: 30, note: "Define goals, message and audience before designing.", q: "Defining goals allows you to home in on precisely what to communicate and who the audience is"}
+- {id: bcit-06, kind: design, p: 31, note: "One concept should guide every piece in a brand or campaign.", q: "A good concept provides a framework for design decisions at every stage"}
+- {id: bcit-07, kind: design, p: 31, note: "What you are saying decides how it looks.", q: "form should follow and support function"}
+- {id: bcit-08, kind: design, p: 34, note: "Agree how success will be judged before work starts.", q: "What are the performance criteria that will be used to evaluate whether project goals are met?"}
+- {id: bcit-09, kind: design, p: 34, note: "Get decisions confirmed in writing.", q: "ensure that you have written confirmation of decisions"}
+- {id: bcit-10, kind: design, p: 35, note: "Check every assumption in research.", q: "Check every assumption, ask more questions, and add detail"}
+- {id: bcit-11, kind: design, p: 36, note: "Compare your look side by side with competitors.", q: "how you look when placed alongside them"}
+- {id: bcit-12, kind: design, p: 36, note: "State the problem in one sentence.", q: "A single sentence forces you to extract the main problem"}
+- {id: bcit-13, kind: design, p: 39, note: "A concept must suit the audience and set you apart.", q: "helps with differentiation from the competition"}
+- {id: bcit-14, kind: design, p: 43, note: "Try many options and compare them before choosing.", q: "No design work should ever be done without going through an iterative development process"}
+- {id: bcit-15, kind: psychology, p: 44, note: "A polished look can make a weak idea seem better than it is.", q: "this can trick you into thinking an idea is better than it is"}
+- {id: bcit-16, kind: design, p: 41, note: "If you exaggerate for effect, make it obvious that you are exaggerating.", q: "one must be careful to ensure that hyperbole is a clear exaggeration"}
+- {id: bcit-17, kind: design, p: 45, note: "For each design choice, ask how it serves the goals.", q: "How does what is accomplished help to meet the project goals?"}
+- {id: bcit-18, kind: design, p: 46, note: "Brilliant work that says the wrong thing is wasted.", q: "it doesn’t communicate what it should to the right audience, then all that brilliance is wasted"}
+- {id: bcit-19, kind: design, p: 54, note: "Choose brand colours that work on screen and in print.", q: "Always choose colours that will work in both systems"}
+- {id: bcit-20, kind: psychology, p: 54, note: "Light, texture and nearby colours change how a colour looks.", q: "Colours are affected and influenced by the amount of atmospheric light"}
+- {id: bcit-21, kind: design, p: 54, note: "Do not let the palette depend on one exact colour.", q: "doesn’t rely too heavily on a specific colour"}
+- {id: bcit-22, kind: design, p: 54, note: "Leave quiet space around the main item or it loses power.", q: "the focal point loses its power because the elements all have a similar visual value"}
+- {id: bcit-23, kind: design, p: 56, note: "Choose paper and finish to suit the message.", q: "The choice of substrate texture affects how the viewer perceives the content"}
+- {id: bcit-24, kind: design, p: 57, note: "Type style sets a tone of voice as well as carrying words.", q: "Typography is the tonal equivalent of a voice"}
+- {id: bcit-25, kind: design, p: 57, note: "Headings may attract attention; body text should be quiet and easy to read.", q: "one that is quiet and does not call attention to itself"}
+- {id: bcit-26, kind: design, p: 64, note: "Make something dominant; equal items hide each other.", q: "If everything is equal, nothing stands out"}
+- {id: bcit-27, kind: design, p: 64, note: "Design systems must be explained so that others can apply them.", q: "convey how their systems work, how to apply their rules"}
+- {id: bcit-28, kind: design, p: 65, note: "Let one type of contrast lead.", q: "No design makes use of only one kind of contrast, but usually one dominates the others"}
+- {id: bcit-29, kind: design, p: 66, note: "Give each composition one clear focal point.", q: "making only one focal point and clearly emphasizing it"}
+- {id: bcit-30, kind: design, p: 67, note: "Use clear size differences; small ones are hardly noticed.", q: "Subtle scale differences do not make much visual impact"}
+- {id: bcit-31, kind: psychology, p: 67, note: "Things placed close together look related.", q: "close proximity of objects, regardless of shape, size, or content, indicates a connection"}
+- {id: bcit-32, kind: psychology, p: 68, note: "Things that look alike are seen as a group.", q: "Similarity of medium, shape, size, colour, or texture will trigger a sense of similarity"}
+- {id: bcit-33, kind: psychology, p: 68, note: "People fill in missing parts of a shape if given enough of it.", q: "the mind’s tendency to complete incomplete shapes"}
+- {id: bcit-34, kind: psychology, p: 70, note: "Disorder makes people spend effort on layout rather than content.", q: "the viewer will waste time trying to mentally reorder it rather than focus on the embedded content"}
+- {id: bcit-35, kind: design, p: 71, note: "Repeat elements for consistency but vary enough to avoid boredom.", q: "Excessive repetition, however, creates monotony"}
+- {id: bcit-36, kind: design, p: 73, note: "Centred layouts suit stability; asymmetric layouts suit energy.", q: "Centred design compositions work very well for stable, security-inspiring content"}
+- {id: bcit-37, kind: design, p: 73, note: "Make levels of text clearly different from each other.", q: "Subtle signs of difference are not effective"}
+- {id: bcit-38, kind: design, p: 74, note: "Three levels of type are a good default.", q: "apply three levels of typographic hierarchy"}
+- {id: bcit-39, kind: design, p: 76, note: "Use a grid for consistency across pages.", q: "they introduce consistency and guide hierarchy"}
+- {id: bcit-40, kind: design, p: 76, note: "Settling some choices in advance frees time for the others.", q: "A well-defined constraint can free up the thought process"}
+- {id: bcit-41, kind: design, p: 76, note: "Let content and concept decide the grid.", q: "The plan for the grid comes from the content and concept"}
+- {id: bcit-42, kind: psychology, p: 87, note: "Colour depends on object, light and viewer, not the object alone.", q: "Only with the interaction of these three things"}
+- {id: bcit-43, kind: psychology, p: 91, note: "The same colour looks darker next to a light one than next to a dark one.", q: "A colour placed next to a light colour appears darker"}
+- {id: bcit-44, kind: design, p: 91, note: "Keeping colour relationships right matters more than matching one colour exactly.", q: "it is more important to preserve the overall colour relationships in our image"}
+- {id: bcit-45, kind: psychology, p: 92, note: "People notice errors in skin, sky and grass colours most.", q: "If these key colours aren’t right, then everything will look wrong"}
+- {id: bcit-46, kind: design, p: 97, note: "Measure colour difference with Delta E; about 2 is the smallest visible difference.", q: "The minimum Delta E for seeing a difference is about 2"}
+- {id: bcit-47, kind: design, p: 97, note: "About Delta E 4 is the most variation to accept from one machine.", q: "A Delta E of 4 is the upper threshold for acceptable machine repeatability"}
+- {id: bcit-48, kind: design, p: 102, note: "The same RGB or CMYK numbers look different on different devices; keep a device-independent (Lab) value.", q: "There is no inherent consistency between any two devices"}
+- {id: bcit-49, kind: design, p: 106, note: "A change of paper, ink or resolution needs a new colour profile.", q: "If any of those parameters are significantly altered, it requires a new profile"}
+- {id: bcit-50, kind: design, p: 104, note: "Keep total ink within what the press and paper can take.", q: "represents the upper threshold that the sum of the four process inks can total"}
+- {id: bcit-51, kind: design, p: 113, note: "The aim of colour management is that colour looks the same across devices.", q: "Our primary goal in colour management is to provide a consistent perceptual experience"}
+- {id: bcit-52, kind: design, p: 117, note: "When checking colour, look at strong colours, skin, greys and highlights first.", q: "saturated colours, flesh tones, neutrals, and the highlights"}
+- {id: bcit-53, kind: design, p: 122, note: "Screen-first tools do not prepare artwork for print; check print needs separately.", q: "Computer graphics designers are not aware of, or concerned with, optimizing their designs for the manufacturing process"}
+- {id: bcit-54, kind: design, p: 126, note: "For halftone printing, image resolution should be twice the line screen at final size.", q: "Required PPI = 2 x lines per inch (LPI) at final size"}
+- {id: bcit-55, kind: design, p: 127, note: "Test a font for kerning and clean outlines before choosing it.", q: "If no kerning value appears, the font is usually a poor one"}
+- {id: bcit-56, kind: design, p: 128, note: "Check that fonts are licensed and can be handed to others.", q: "make sure that the fonts are licensed and packaged to deliver to other computer systems"}
+- {id: bcit-57, kind: design, p: 129, note: "Pick print colours from printed swatches and compare them with the screen.", q: "Designers compare their on-screen rendering of a colour to the printed sample swatch"}
+- {id: bcit-58, kind: design, p: 129, note: "Swatch books fade, so a match is close rather than exact.", q: "the swatch books fade over time"}
+- {id: bcit-59, kind: design, p: 130, note: "Use one exact name and library for each brand spot colour.", q: "The spot colours have to be named exactly the same and come from the same library"}
+- {id: bcit-60, kind: design, p: 130, note: "Some vivid spot colours cannot be printed in CMYK; test before choosing.", q: "very vibrant orange, purple, and green Pantone spot colours are not achievable with process inks"}
+- {id: bcit-61, kind: design, p: 130, note: "Give each brand colour a fixed CMYK recipe.", q: "specify a common CMYK colour value that will print reliably on the output device"}
+- {id: bcit-62, kind: design, p: 135, note: "Fine white detail on solid black can fill in when printed.", q: "will all fill in and be obliterated when imaged"}
+- {id: bcit-63, kind: design, p: 142, note: "Check files before sending them to print.", q: "Preflight tries to catch the problems before they reach the RIP"}
+- {id: bcit-64, kind: design, p: 162, note: "Fold paper along the grain for a clean fold.", q: "folds that run parallel to the grain will be smooth and sharp"}
+- {id: bcit-65, kind: design, p: 160, note: "Thin paper printed on both sides needs enough opacity.", q: "Opacity values are very important when projects require thinner paper stocks"}
+- {id: bcit-66, kind: design, p: 167, note: "Send print files in a PDF/X format.", q: "Submitting documents for print using one of these standards is highly recommended"}
+- {id: bcit-67, kind: design, p: 169, note: "Personalised content must be relevant to the reader.", q: "it is critical that the content presented is relevant and has value for the intended audience"}
+- {id: bcit-68, kind: design, p: 171, note: "Templates must hold the longest and shortest real content.", q: "sufficient space to accommodate the largest and smallest record"}
+- {id: bcit-69, kind: design, p: 172, note: "Line up columns of numbers by the decimal point.", q: "lining up vertically in columns with the decimal points aligned"}
+- {id: bcit-70, kind: design, p: 174, note: "Paper choice carries part of the message.", q: "Your paper choice can convey a message or set a tone as much as the content printed on it"}
+- {id: bcit-71, kind: design, p: 179, note: "Use templates so staff can make everyday items without breaking the brand.", q: "This allows any employee of the client company to order business cards and stay true to the brand"}
+- {id: bcit-72, kind: design, p: 183, note: "If test users struggle, it is the wrong tool.", q: "If these end-users have difficulty using the software, then it is not the right choice"}
+- {id: bcit-73, kind: design, p: 184, note: "More features are not more value; unused ones add complexity.", q: "more does not necessarily mean better"}
+- {id: bcit-74, kind: design, p: 184, note: "Test templates with best and worst cases.", q: "entering best- and worst-case scenarios"}
+- {id: bcit-75, kind: design, p: 184, note: "Run a pilot with real data before launch.", q: "A testing phase or pilot period is necessary to find any other bugs"}
+- {id: bcit-76, kind: design, p: 185, note: "Let code enforce brand formatting so every item looks the same whoever makes it.", q: "regardless of who creates an order, all products will be formatted consistently"}
+- {id: bcit-77, kind: design, p: 187, note: "Keep checking and fixing after launch; a launch is not the end.", q: "There should always be a system of continuous assessment in place to respond to customer feedback"}
+- {id: bcit-78, kind: design, p: 187, note: "Keep one master copy of the data; other systems read from it.", q: "Only one digital system should ‘hold’ the data"}
+- {id: bcit-79, kind: design, p: 189, note: "Involve customers in building a service they must use.", q: "involving the customer as much as possible"}
+- {id: bcit-80, kind: design, p: 53, note: "A period look, such as a nostalgic palette, adds meaning that must make sense to the viewer.", q: "it adds another layer of meaning to the work, and that meaning has to make sense for the viewer"}
+- {id: bcit-81, kind: design, p: 44, note: "A hand-drawn comp is often more cost-effective than a digital one, for example to show a photographer a planned layout.", q: "it’s often more cost effective to create a sketch"}
+- {id: bcit-82, kind: design, p: 44, note: "Concepts are usually explored through three to five rough sketches.", q: "Often a concept is explored through the development of three to five roughs"}

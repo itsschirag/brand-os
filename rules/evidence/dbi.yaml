@@ -1,0 +1,120 @@
+- {id: dbi-01, kind: design, p: 24, note: "Strategy should be clear, consistent and focused on the customer.", q: "The best strategies are clear, consistent, and customer-focused"}
+- {id: dbi-02, kind: design, p: 25, note: "Diagnose before setting strategy; set strategy before tactics.", q: "Diagnosis first, strategy second"}
+- {id: dbi-03, kind: design, p: 25, note: "Strategy means deciding what not to do.", q: "Strategy is choosing what you will not do"}
+- {id: dbi-04, kind: design, p: 28, note: "Collect views from a range of stakeholders, not only customers.", q: "Uncover opinions and biases from a variety of stakeholders"}
+- {id: dbi-05, kind: design, p: 30, note: "Culture decides whether the promise is kept.", q: "A strong culture helps ensure that employees deliver on an organization’s promise"}
+- {id: dbi-06, kind: design, p: 33, note: "Be wherever the audience already is.", q: "Reach your audience where they are"}
+- {id: dbi-07, kind: design, p: 34, note: "Architecture should make what is on offer clear to customers.", q: "should clarify what is available to customers"}
+- {id: dbi-08, kind: psychology, p: 36, note: "Shape is remembered first, then colour, then words/content.", q: "The brain acknowledges and | remembers shapes first. Color is second in the sequence"}
+- {id: dbi-09, kind: design, p: 36, note: "Choose colour to stand out from competitors as well as to be known.", q: "not only to | build brand awareness, but also to stand out from the competi- tion"}
+- {id: dbi-10, kind: psychology, p: 37, note: "Repeated exposure fixes brand elements in memory.", q: "Through repeated exposure, the brain retains and recalls these elements"}
+- {id: dbi-11, kind: design, p: 38, note: "One coherent message, one consistent voice everywhere.", q: "the brand | must have a coherent message and a consistent voice"}
+- {id: dbi-12, kind: design, p: 38, note: "An elevator pitch is about the customer.", q: "the focus of an elevator pitch should be on your customer, not you"}
+- {id: dbi-13, kind: design, p: 39, note: "Clarity, brevity and precision in copy.", q: "Aim for clarity, brevity, and precision"}
+- {id: dbi-14, kind: design, p: 39, note: "One umbrella message supported by three.", q: "umbrella message is often supported by three subordinate messages"}
+- {id: dbi-15, kind: design, p: 41, note: "Plan and fund the work after launch day.", q: "you need | a plan and resources for | day two and beyond"}
+- {id: dbi-16, kind: design, p: 42, note: "Functional criteria: bold, memorable, appropriate; works across media and scale.", q: "Works well across media and scale"}
+- {id: dbi-17, kind: design, p: 43, note: "Consistency need not be rigid.", q: "Consistency does not | need to be rigid or limiting in order to feel | like one company"}
+- {id: dbi-18, kind: design, p: 46, note: "Agree essence and attributes before showing visuals or names.", q: "precedes any presentation of visual solutions, naming conventions, or key messages"}
+- {id: dbi-19, kind: design, p: 46, note: "Every identity element should have an explainable meaning.", q: "All elements of the | brand identity system should have a framework of | meaning and logic"}
+- {id: dbi-20, kind: design, p: 48, note: "Expression must match mission, market, culture and values.", q: "Brand expression must be congruent | with the organization’s unique mission"}
+- {id: dbi-21, kind: design, p: 50, note: "Coherence: feels familiar at every touchpoint.", q: "it is a baseline designed to build trust, foster loyalty, and delight the customer"}
+- {id: dbi-22, kind: design, p: 50, note: "Use clear language consistently to help people choose.", q: "helps the customer navigate choices"}
+- {id: dbi-23, kind: design, p: 53, note: "The system must work from website to invoice to vehicle.", q: "from the website to an invoice to a vehicle or retail environment"}
+- {id: dbi-24, kind: design, p: 53, note: "Balance control and creativity.", q: "balance between control and creativity"}
+- {id: dbi-25, kind: design, p: 58, note: "Good is not enough; be distinctive and easy to see and remember.", q: "It is not enough to be good"}
+- {id: dbi-26, kind: psychology, p: 60, note: "Familiar trademarks reassure.", q: "Consumers are reassured by trademarks that are recognizable and familiar"}
+- {id: dbi-27, kind: design, p: 62, note: "Names: memorable, meaningful, easy to say and spell.", q: "most good names are memorable, meaningful, and easy to say and spell"}
+- {id: dbi-28, kind: design, p: 63, note: "Name must avoid bad meanings in relevant languages.", q: "Avoids inappropriate meanings, connotations, | associations, and pronunciation challenges"}
+- {id: dbi-29, kind: design, p: 63, note: "Name can stretch as the brand changes.", q: "Can stretch to accommodate changes in the brand"}
+- {id: dbi-30, kind: design, p: 64, note: "No fixed rule says which type of mark suits which company.", q: "no hard-and-fast rules to determine the best | type of visual identifier"}
+- {id: dbi-31, kind: design, p: 66, note: "Wordmarks must be legible and distinctive.", q: "The best wordmarks depict names legibly and distinctively"}
+- {id: dbi-32, kind: design, p: 74, note: "Emblems are hard to read when tiny.", q: "present the biggest legibility challenge when miniaturized"}
+- {id: dbi-33, kind: design, p: 78, note: "Taglines: meaningful, memorable, used often and consistently.", q: "require frequent and consistent use"}
+- {id: dbi-34, kind: design, p: 79, note: "Tagline is short, unique, easy to say, no negative meaning.", q: "Captures the brand essence and positioning"}
+- {id: dbi-35, kind: design, p: 84, note: "Stances must be backed by action.", q: "When words are not backed up with actions"}
+- {id: dbi-36, kind: design, p: 85, note: "Avoid stereotypes; represent a range of people.", q: "avoid stereotypes"}
+- {id: dbi-37, kind: design, p: 89, note: "Test across cultures to avoid stereotypes and misreadings.", q: "Research and test to avoid stereotypes and other | misconceptions"}
+- {id: dbi-38, kind: design, p: 95, note: "Tone may vary by channel but voice stays the same.", q: "Your tone may vary, but your company’s voice | needs to remain consistent across all channels"}
+- {id: dbi-39, kind: design, p: 96, note: "Interfaces: consistent sequences, terms and colour.", q: "Keep sequences, terminology, and color consistent | where possible"}
+- {id: dbi-40, kind: design, p: 96, note: "Design so serious errors cannot be made, and let people undo.", q: "let users know that errors can be undone"}
+- {id: dbi-41, kind: psychology, p: 96, note: "Do not make people carry information from one screen to the next.", q: "Avoid making users remember information from one display to the next"}
+- {id: dbi-42, kind: design, p: 96, note: "Every action gets feedback.", q: "For every user action, there should be an interface feedback"}
+- {id: dbi-43, kind: design, p: 99, note: "An app should do one thing very well.", q: "The best apps focus on one task, and do it very, very well"}
+- {id: dbi-44, kind: design, p: 101, note: "Distinctive assets must be unique to the brand and well known.", q: "Make your target audience think of your brand, not competitors’"}
+- {id: dbi-45, kind: design, p: 101, note: "Measure asset strength; do not trust instinct.", q: "distinctive asset | strength is likely to | lead you astray"}
+- {id: dbi-46, kind: design, p: 101, note: "Roughly 60/40 brand building to activation on average; the mix varies.", q: "roughly 60 percent of its communications | budget on brand-building activity"}
+- {id: dbi-47, kind: design, p: 109, note: "Have a crisis plan, train on it and keep it updated.", q: "Have a plan on which you and the | leadership team have been trained"}
+- {id: dbi-48, kind: design, p: 109, note: "In a crisis do not speculate.", q: "If you don’t know, say you don’t know"}
+- {id: dbi-49, kind: design, p: 112, note: "Before redesign ask what must be kept.", q: "What elements need to be maintained to preserve brand equity?"}
+- {id: dbi-50, kind: design, p: 120, note: "Rename only for a compelling reason.", q: "Be clear about why change is needed"}
+- {id: dbi-51, kind: design, p: 120, note: "Agree what the name must say before naming.", q: "Know what you are trying to say before you | name it"}
+- {id: dbi-52, kind: design, p: 120, note: "Avoid names tied to one place, technology or trend.", q: "in the long run they could restrict your | ability to grow"}
+- {id: dbi-53, kind: design, p: 120, note: "Check you can own a name before investing.", q: "Check trademark offices, | common-law usages, URLs, social media handles"}
+- {id: dbi-54, kind: design, p: 124, note: "Do not skip process stages to save time.", q: "can pose substan- | tial risks and undermine long-term benefits"}
+- {id: dbi-55, kind: design, p: 135, note: "Do not let focus groups make the decision.", q: "Focus groups are used as a tool, not as a | replacement for the decision-making process"}
+- {id: dbi-56, kind: design, p: 135, note: "Keep personal taste apart from functional criteria.", q: "Personal aesthetics and opinions get confused with functional criteria"}
+- {id: dbi-57, kind: design, p: 135, note: "Agree goals and positioning before creative work.", q: "Agreement on goals and positioning strategy | precedes creative strategy"}
+- {id: dbi-58, kind: design, p: 136, note: "Do not fall for a trademark before it is cleared.", q: "don’t fall in love with a trademark | before it is cleared"}
+- {id: dbi-59, kind: design, p: 140, note: "Research should inform choices, not justify ones already made.", q: "not justify decisions already made"}
+- {id: dbi-60, kind: design, p: 142, note: "Ask the right question before seeking answers.", q: "Asking the right question is more difficult"}
+- {id: dbi-61, kind: design, p: 146, note: "Test early and often with small groups of representative users.", q: "Test early and often with small groups of"}
+- {id: dbi-62, kind: design, p: 147, note: "Watch what people do, not what they say they would do.", q: "Usability testing shows what visitors actually do"}
+- {id: dbi-63, kind: design, p: 148, note: "Audit past brand material before changing it.", q: "you must have a sense of its history"}
+- {id: dbi-64, kind: design, p: 151, note: "Use shape, colour and form rivals do not use.", q: "that the competition does not use"}
+- {id: dbi-65, kind: design, p: 159, note: "The big idea must fit one sentence.", q: "The big idea can always be expressed in one sentence"}
+- {id: dbi-66, kind: design, p: 160, note: "Position from customer needs, rivals and own strengths.", q: "is informed by customer needs, the competition, | and the brand’s advantages"}
+- {id: dbi-67, kind: design, p: 161, note: "State what is shared with rivals as well as what differs.", q: "Establish shared brand points-of-parity"}
+- {id: dbi-68, kind: design, p: 162, note: "Approve the brand brief before writing the creative brief.", q: "Never write it until the brand brief has | been approved"}
+- {id: dbi-69, kind: design, p: 162, note: "Keep the brief to one page.", q: "one-page document, rather than a | twenty-page treatise"}
+- {id: dbi-70, kind: design, p: 164, note: "Judge names against positioning, criteria and availability.", q: "Names need to be judged against positioning | goals, performance criteria, and availability"}
+- {id: dbi-71, kind: design, p: 165, note: "Look at a name in context.", q: "Always examine a name in context"}
+- {id: dbi-72, kind: design, p: 167, note: "Brand still identifiable with logo covered.", q: "You should be able to cover up the logo and you | still identify the company because the look and feel is so | distinctive"}
+- {id: dbi-73, kind: design, p: 168, note: "Logotype legible at various scales and media.", q: "Legibility at various | scales and in a range of media is imperative"}
+- {id: dbi-74, kind: design, p: 168, note: "Keep clear space around the signature.", q: "isolation zones to protect their presence"}
+- {id: dbi-75, kind: psychology, p: 172, note: "Colour is read after shape and before content.", q: "reads color after it registers a shape and before | it reads content"}
+- {id: dbi-76, kind: design, p: 172, note: "Colour meanings vary by culture; research them.", q: "Colors have different connotations in different cultures"}
+- {id: dbi-77, kind: design, p: 173, note: "Check contrast and colour accessibility.", q: "Have you checked the system for contrast and | color accessibility?"}
+- {id: dbi-78, kind: design, p: 173, note: "Test the mark reversed out of black.", q: "Can you reverse the mark out of black and still maintain the original intention?"}
+- {id: dbi-79, kind: design, p: 174, note: "Type must be clear and legible and carry personality.", q: "Clarity, legibility, and | personality are paramount"}
+- {id: dbi-80, kind: design, p: 175, note: "Limit and license fonts.", q: "Understanding the licensing terms for any font | used as part of a brand identity system is vital"}
+- {id: dbi-81, kind: design, p: 175, note: "Type supports information hierarchy.", q: "Intelligent typography supports information | hierarchy"}
+- {id: dbi-82, kind: design, p: 177, note: "Icons share one line weight and style.", q: "Use a consistent line weight and style"}
+- {id: dbi-83, kind: design, p: 177, note: "No decorative icons without purpose.", q: "Don’t use icons without any purpose"}
+- {id: dbi-84, kind: design, p: 179, note: "Sound must fit the existing brand.", q: "Sound needs to complement the existing brand"}
+- {id: dbi-85, kind: design, p: 182, note: "Never show a mark on blank paper; show it as customers see it.", q: "No mark should ever be shown on a | blank piece of paper"}
+- {id: dbi-86, kind: design, p: 183, note: "Test the hardest applications and real text.", q: "Choose the most challenging applications"}
+- {id: dbi-87, kind: design, p: 185, note: "Present each option as a strategy; discuss meaning, not looks.", q: "Present each approach as a strategy with a unique | positioning concept"}
+- {id: dbi-88, kind: design, p: 185, note: "No voting on design.", q: "Never allow voting"}
+- {id: dbi-89, kind: design, p: 187, note: "Design real applications before finalising standards.", q: "Produce real applications before finalizing | standards"}
+- {id: dbi-90, kind: design, p: 187, note: "Identity is about what works, not likes.", q: "Identity design is not about what one likes or dislikes"}
+- {id: dbi-91, kind: psychology, p: 188, note: "Useful or strongly emotional content is shared more.", q: "content that has practical value or | sparks strong emotions"}
+- {id: dbi-92, kind: design, p: 191, note: "Start a site from content, not screens.", q: "Begin site structure with content, not a screen | design"}
+- {id: dbi-93, kind: design, p: 191, note: "Build in contrast, alt text, captions and labels.", q: "Ensure accessibility through color contrast, alt text, captions, and clear labels"}
+- {id: dbi-94, kind: design, p: 192, note: "Collateral carries a consistent call to action.", q: "Systems should include a consistent call to action"}
+- {id: dbi-95, kind: design, p: 197, note: "One product design language across products.", q: "A consistent design language across all products"}
+- {id: dbi-96, kind: design, p: 198, note: "Pack must stand out, be memorable, lead with the main message.", q: "impression, the package must stand out, be"}
+- {id: dbi-97, kind: design, p: 199, note: "Plan the full life of the package.", q: "Consider the entire lifecycle of the package"}
+- {id: dbi-98, kind: design, p: 200, note: "Settle the ad's objective first.", q: "Campaign objectives must be clarified"}
+- {id: dbi-99, kind: design, p: 203, note: "Spaces must serve disabled customers.", q: "Consider the needs of disabled customers"}
+- {id: dbi-100, kind: design, p: 205, note: "Signs: distance, speed, light, colour and contrast.", q: "Distance, speed, light, | color, and contrast affect legibility"}
+- {id: dbi-101, kind: design, p: 217, note: "Tell employees why before launch.", q: "Tell employees why you did it"}
+- {id: dbi-102, kind: design, p: 215, note: "Launch inside before outside.", q: "Go internal before you go external"}
+- {id: dbi-103, kind: design, p: 222, note: "Guidelines should give the why, not just the what.", q: "more likely to use brand guidelines that explain both the “what” and the “why.”"}
+- {id: dbi-104, kind: design, p: 222, note: "Guidelines: clear, visual, current.", q: "Are clear and easy to understand—more visuals, less text"}
+- {id: dbi-105, kind: design, p: 255, note: "Case (DuPont): redesign kept the equity of a classic mark.", q: "great respect for the equity of"}
+- {id: dbi-106, kind: design, p: 245, note: "Case: range consistency with enough difference to navigate.", q: "too much difference makes for an incoherent shopping experience"}
+- {id: dbi-107, kind: design, p: 239, note: "Case: research which cues people recognise before changing them (Batiste).", q: "was able to recognize the Batiste logo"}
+- {id: dbi-108, kind: design, p: 287, note: "Case (KatKin): identity must match what the organisation actually believes.", q: "longer reflected the organization’s irreverent"}
+- {id: dbi-109, kind: design, p: 281, note: "Case (Human Rights First): principles let a brand be consistent yet flexible.", q: "allowing the brand to be consistent yet flexible"}
+- {id: dbi-110, kind: design, p: 331, note: "Case (US Open): test whether people recognise and correctly link the name and mark before changing them.", q: "study to see whether people associated the"}
+- {id: dbi-111, kind: design, p: 331, note: "Case (US Open): evolve a mark that still has equity but looks dated.", q: "it still had equity"}
+- {id: dbi-112, kind: design, p: 333, note: "Case (Viva): keep one known element for continuity when changing the rest.", q: "retained from the previous visual identity for con- | tinuity"}
+- {id: dbi-113, kind: design, p: 251, note: "Case (Deloitte): guidelines as a living service, not static files.", q: "transform a repository of static guidelines"}
+- {id: dbi-114, kind: design, p: 293, note: "Case (LEGO): many touchpoints had nothing consistent beyond the logo.", q: "LEGO logo, nothing was consistent"}
+- {id: dbi-115, kind: design, p: 135, note: "A new decision maker joining midway is a known trouble spot.", q: "New decision makers get involved in the middle of the process"}
+- {id: dbi-116, kind: design, p: 109, note: "In a crisis, be quick and be transparent.", q: "Be quick: Get ahead of the story by getting your"}
+- {id: dbi-117, kind: design, p: 38, note: "Reinforce the message without simply repeating it word for word.", q: "messaging without simply repeating it over and"}
+- {id: dbi-118, kind: design, p: 167, note: "Decide which kinds of visuals (photography, illustration, video, patterns) will tell the brand's stories.", q: "Determine the types of visuals that | will help the company tell its stories | illustration, video, abstract patterns?"}
+- {id: dbi-119, kind: design, p: 170, note: "Every part of the visual language should serve the brand strategy and work as one whole.", q: "should be intentionally designed to advance the | brand strategy, each doing its part and working together as a whole"}
+- {id: dbi-120, kind: design, p: 170, note: "For imagery, style, focus and color all need deciding, whether photography, illustration or iconography.", q: "style, focus, and color all need | imagery is photography | illustration, or iconography"}

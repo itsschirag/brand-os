@@ -1,0 +1,23 @@
+# Evidence notes whose own "note" field misstates the cited page.
+# Notes cited by no rule were not checked.
+- id: kahneman-15
+  problem: The note adds "so never repeat unproven claims". p64 reports only that repetition makes statements feel true; the advice is not on the page.
+  fix: "note: Frequent repetition makes statements feel true, even false ones."
+- id: wein-53
+  problem: The note adds "design for scanning". p148 covers only satisficing (good enough with least effort); scanning is not mentioned on p147-148.
+  fix: "note: People settle for good enough with the least work."
+- id: bernays-28
+  problem: The note presents the idea as Bernays's own, but at that paragraph Bernays is quoting Walter Lippmann.
+  fix: "note: Attribute the point to Walter Lippmann, quoted by Bernays."
+- id: kahneman-108
+  problem: The note states a general rule, but the passage is about adapting to life changes and lists exceptions such as chronic pain and loud noise.
+  fix: "note: People adapt to most lasting changes in circumstances, with exceptions such as chronic pain and constant loud noise."
+- id: bcit-04
+  problem: Mild. p26 is a design-history passage about Post Modernism, not a stated design rule; the note reads it as advice.
+  fix: "note: Describe it as a historical observation about Post Modern design, not a rule."
+- id: cialdini-15
+  problem: Mild. "Earns no loyalty" goes beyond p49, which says only that a trick does not have to be repaid as a favor.
+  fix: "note: A trick disguised as a favor creates no obligation to repay it."
+- id: bcit-02
+  problem: Mild. p15 is a history of Industrial Revolution advertising; the note turns a historical observation into a general finding.
+  fix: "note: In design history, new media borrowed familiar styles; too much change alienates, new delivery in a familiar form works."

@@ -1,0 +1,33 @@
+gap 1/1 read in full
+sharp 1/1 read in full
+airey 1/1 read in full
+dbi 01-03 read in full (p1-140)
+dbi 04-06 read in full (p141-255)
+dbi 07-09 read in full (p256-347; p336-347 is the index)
+wein 01-03 read p1-50, p62-148
+wein 01 p51-61, 04, 05 read in full (p149-239). wein 06 = references and index only
+norman 01-03 read in full (p1-107)
+norman 04-06 read in full (p108-206)
+norman 07-09 read in full (p207-304)
+norman 10 read in full (p305-335; notes from 324). norman 11 = notes, references and index only
+kahneman 01-02 read in full (p1-67). Do not build rules on ch. 3 ego depletion or ch. 4 behaviour priming (later replication trouble)
+kahneman 03-05 read in full (p68-161)
+kahneman 06-08 read in full (p162-252)
+kahneman 09-11 read in full (p253-348)
+kahneman 12-14 read in full (p349-439)
+cialdini 01-02 read in full (p1-59)
+kahneman 15-17 main text read in full (p440-454); notes and index from p455 skimmed. BOOK COMPLETE
+cialdini 03-04 read in full (p60-111)
+cialdini 05-07 read in full (p112-190)
+cialdini 08-09 main text read in full (p191-220); notes, bibliography, index skimmed. BOOK COMPLETE
+miller 01 read in full (p1-51)
+miller 02-04 read in full (p52-176); p177+ is testimonials and notes
+miller 05 skimmed (testimonials, resources, notes). BOOK COMPLETE
+bcit 01-03 read in full (p1-108)
+bcit 04-06 read in full (p109-186)
+bcit 07 read in full (p187-196). BOOK COMPLETE
+scott 01-02 read in full (p1-125); old scan, some text garbled
+scott 03-05 read in full (p126-277; p267 onward is a book list)
+scott 06 skimmed (p278-296: book and magazine lists, index). BOOK COMPLETE
+bernays 01-04 read in full (paragraphs 1-757; 704 onward is the Project Gutenberg licence). BOOK COMPLETE
+kandinsky 01-03 read in full (paragraphs 1-418; 368 onward is the Project Gutenberg licence). BOOK COMPLETE

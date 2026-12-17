@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "brand-os": {
+      "command": "/path/to/brand-os/.venv/bin/brandos-mcp",
+      "args": []
+    }
+  }
+}

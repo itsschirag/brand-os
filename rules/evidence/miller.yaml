@@ -1,0 +1,64 @@
+- {id: miller-01, kind: design, p: 11, note: "Make the customer the hero of the story, not the brand.", q: "Your customer should be the hero of the story, not your brand"}
+- {id: miller-02, kind: design, p: 13, note: "Clarify the message before paying for design.", q: "If we pay a lot of money to a design agency without first clarifying our message"}
+- {id: miller-03, kind: design, p: 14, note: "The message should be simple, relevant and repeatable by the whole team.", q: "Is it simple, relevant, and repeatable?"}
+- {id: miller-04, kind: psychology, p: 15, note: "Simple, predictable messages are easier to take in.", q: "The more simple and predictable the communication, the easier it is for the brain to digest"}
+- {id: miller-05, kind: design, p: 16, note: "Company facts that do not help the customer get ignored.", q: "our customers don’t care"}
+- {id: miller-06, kind: psychology, p: 17, note: "People tune out sources that make them process random information.", q: "people begin to ignore the source of that useless information"}
+- {id: miller-07, kind: psychology, p: 17, note: "Story helps people make sense of information.", q: "story is a sense-making device"}
+- {id: miller-08, kind: design, p: 19, note: "Say what the customer wants, which problem you solve and what life looks like afterwards.", q: "what our customer wants, what problem we are helping them solve, and what life will look like after"}
+- {id: miller-09, kind: design, p: 20, note: "Judge a message by what customers hear, not by what you meant.", q: "customers make buying decisions not based on what we say but on what they hear"}
+- {id: miller-10, kind: design, p: 20, note: "Do not answer questions customers never asked.", q: "answering a hundred questions his customers had never asked"}
+- {id: miller-11, kind: design, p: 23, note: "Repeat a few simple, relevant messages.", q: "create simple, relevant messages we can repeat over and over"}
+- {id: miller-12, kind: design, p: 29, note: "Remove anything that does not serve the customer story, even if it looks good.", q: "anything that doesn’t serve the plot has to go"}
+- {id: miller-13, kind: design, p: 29, note: "A visitor should know within five seconds what you offer, how it helps and how to buy.", q: "they should be able to answer these questions within five seconds of looking at our website"}
+- {id: miller-14, kind: design, p: 30, note: "Replace insider terms with the result the customer wants.", q: "he also stopped using inside language"}
+- {id: miller-15, kind: design, p: 35, note: "The brand should act as a guide, not a rival hero.", q: "Brands that position themselves as heroes unknowingly compete with their potential customers"}
+- {id: miller-16, kind: design, p: 36, note: "Lay out a clear path for doing business with you.", q: "a clear path we’ve laid out that takes away any confusion"}
+- {id: miller-17, kind: design, p: 37, note: "Give a clear, direct call to action.", q: "Without clear calls to action, people will not engage our brand"}
+- {id: miller-18, kind: design, p: 38, note: "Mention the cost of not acting, but sparingly.", q: "Failure is like salt: use too much and you’ll ruin the flavor"}
+- {id: miller-19, kind: design, p: 39, note: "Spell out how life improves; do not assume people can tell.", q: "NEVER ASSUME PEOPLE UNDERSTAND HOW YOUR BRAND CAN CHANGE THEIR LIVES"}
+- {id: miller-20, kind: design, p: 46, note: "Show the experience the customer wants, not your building.", q: "unless they were trying to sell their buildings, they weren’t exactly inviting customers into a story"}
+- {id: miller-21, kind: psychology, p: 47, note: "An open question or gap holds attention until it is resolved.", q: "you place a gap between a character and what they want"}
+- {id: miller-22, kind: design, p: 48, note: "Lead the overall brand with one customer desire; keep the rest for sub-messages.", q: "focus on one simple desire"}
+- {id: miller-23, kind: design, p: 50, note: "Replace vague slogans with a plain benefit.", q: "in defining what his customer wanted, he was vague"}
+- {id: miller-24, kind: design, p: 53, note: "Any potential customer should be able to say where the brand will take them.", q: "every potential customer knows exactly where we want to take them"}
+- {id: miller-25, kind: design, p: 55, note: "Name the customer's problem; it shows you understand them.", q: "when we identify our customers’ problems, they recognize us as a brand that understands them"}
+- {id: miller-26, kind: design, p: 57, note: "Focus the message on one real root problem, never a made-up scare.", q: "Never go down the path of being a fearmonger"}
+- {id: miller-27, kind: psychology, p: 60, note: "Frustration moves people more than the practical problem does (Miller's claim, from stories).", q: "people’s internal desire to resolve a frustration is a greater motivator"}
+- {id: miller-28, kind: design, p: 62, note: "Show how you solve both the practical problem and the feeling behind it.", q: "Framing our products as a resolution to both external and internal problems increases the perceived value"}
+- {id: miller-29, kind: psychology, p: 63, note: "People like to belong to something bigger than themselves.", q: "People want to be involved in a story that is larger than themselves"}
+- {id: miller-30, kind: design, p: 66, note: "Choose one problem story; do not stack many.", q: "stories are best when they are simple and clear"}
+- {id: miller-31, kind: design, p: 72, note: "A trusted guide shows both understanding and competence.", q: "The guide must have this precise one-two punch of empathy and authority"}
+- {id: miller-32, kind: psychology, p: 73, note: "People trust those who understand them.", q: "People trust those who understand them, and they trust brands that understand them too"}
+- {id: miller-33, kind: design, p: 74, note: "Use a few short testimonials rather than a wall of praise.", q: "Avoid stacking ten to twenty testimonials"}
+- {id: miller-34, kind: design, p: 75, note: "Show competence through evidence, not boasting.", q: "Testimonials, logos, awards, and statistics will allow customers to check the “trust” box"}
+- {id: miller-35, kind: psychology, p: 76, note: "People ask first whether they can trust you, then whether they can respect you (Miller reporting Cuddy).", q: "Can I trust this person?"}
+- {id: miller-36, kind: psychology, p: 78, note: "Buying feels risky because the customer can lose something.", q: "Commitments are risky for our customers because as soon as they make a commitment, they can lose something"}
+- {id: miller-37, kind: design, p: 79, note: "A plan should make the steps clear or lower the risk.", q: "they either clarify how somebody can do business with us, or they remove the sense of risk"}
+- {id: miller-38, kind: design, p: 82, note: "Show three to six steps; group longer processes into phases.", q: "we recommend at least three and no more than six"}
+- {id: miller-39, kind: design, p: 83, note: "List what customers worry about and answer each worry with a promise.", q: "counter that list with agreements that will alleviate their fears"}
+- {id: miller-40, kind: design, p: 87, note: "Keep the main button clear of competing buttons.", q: "it shouldn’t be cluttered with a bunch of other buttons"}
+- {id: miller-41, kind: design, p: 91, note: "One button should stand out on each page and be repeated as people scroll.", q: "there should be one obvious button to press on your website"}
+- {id: miller-42, kind: design, p: 89, note: "Offer a low-risk next step to people who are not ready to buy.", q: "Transitional calls to action, however, contain less risk"}
+- {id: miller-43, kind: design, p: 93, note: "Let people try before they commit.", q: "Offering a limited-time free trial works as a risk-removal policy"}
+- {id: miller-44, kind: psychology, p: 99, note: "Losses weigh more than equal gains (Miller citing Kahneman).", q: "people are more likely to be dissatisfied with a loss than they are satisfied with a gain"}
+- {id: miller-45, kind: psychology, p: 100, note: "Very strong and very weak fear messages both change little (Miller citing Infante and others).", q: "When receivers are either very fearful or very unafraid, little attitude or behavior change results"}
+- {id: miller-46, kind: design, p: 100, note: "When you raise a risk, give a specific way to avoid it.", q: "let them know about a specific call to action that protects them from the risk"}
+- {id: miller-47, kind: design, p: 105, note: "Describe the outcome in specific terms.", q: "Nobody gets excited about a muddled vision"}
+- {id: miller-48, kind: design, p: 106, note: "Show people using the product, not only the product.", q: "show us people happily engaging with the product"}
+- {id: miller-49, kind: psychology, p: 115, note: "People buy partly to become who they want to be.", q: "What is their aspirational identity?"}
+- {id: miller-50, kind: design, p: 117, note: "Find the identity by asking how customers want friends to describe them.", q: "consider how they want their friends to talk about them"}
+- {id: miller-51, kind: design, p: 127, note: "Above the fold, say exactly what you do.", q: "The easiest thing we can do on our website is state exactly what we do"}
+- {id: miller-52, kind: design, p: 129, note: "Make every copy of the main button look the same, in a colour nothing else uses.", q: "both buttons should look exactly the same"}
+- {id: miller-53, kind: design, p: 131, note: "A varied business needs one umbrella message, then separate pages per offer.", q: "find an overall umbrella message that unifies your various streams"}
+- {id: miller-54, kind: design, p: 132, note: "Cut words; put detail behind a read-more link.", q: "the fewer words you use, the more likely it is that people will read them"}
+- {id: miller-55, kind: design, p: 132, note: "Every word and image on the site should come from the agreed message.", q: "There shouldn’t be a single word, image, or idea shared on your website that doesn’t come from"}
+- {id: miller-56, kind: design, p: 141, note: "Weave the mission into daily work; a statement alone is not enough.", q: "A true mission isn’t a statement; it’s a way of living and being"}
+- {id: miller-57, kind: design, p: 149, note: "The one-liner covers customer, problem, plan and success.", q: "What is your plan to help them, and what will their life look like after you do?"}
+- {id: miller-58, kind: design, p: 152, note: "Test the one-liner on real people and keep editing.", q: "Consider your first one-liner a rough draft"}
+- {id: miller-59, kind: design, p: 155, note: "Ask for an email address only in return for something useful.", q: "We offer them something valuable in return"}
+- {id: miller-60, kind: design, p: 161, note: "Let uninterested people leave; do not pester.", q: "The last thing you want to do in your marketing is bother someone"}
+- {id: miller-61, kind: design, p: 162, note: "Most emails should help; only some should sell.", q: "offer something of great value and then occasionally ask for an order"}
+- {id: miller-62, kind: design, p: 167, note: "Ask customers specific questions so testimonials show real results.", q: "you have to ask the right questions"}
+- {id: miller-63, kind: design, p: 170, note: "Give customers something worth passing on rather than asking for their friends' addresses.", q: "I’d much more quickly pass along a video than I would hand over my friends’ e-mail addresses"}
+- {id: miller-64, kind: psychology, p: 129, note: "People scan websites rather than read them.", q: "people don’t read websites, they scan them"}

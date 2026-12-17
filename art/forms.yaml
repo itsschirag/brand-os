@@ -1,0 +1,239 @@
+# Art forms a brand can use.
+#
+# Basis: general art and design knowledge, NOT the curated books. The books only say a brand must choose
+# its kinds of visuals deliberately (dbi-118, dbi-119, dbi-120); the rules that govern choosing and making
+# art are in rules/art.yaml and cite the books where they can.
+# The tags below are our judgment, used only to rank suggestions in the art dialogue (art/dialogue.yaml).
+#
+# mediums: what the art is made with.   styles: the look, usually an art movement or tradition.
+# A suggestion pairs a medium with a style, e.g. flat illustration in an Art Deco style.
+#
+# Tag vocabulary:
+#   feel:   premium playful warm serious technical bold calm heritage futuristic rebellious natural minimal expressive human
+#   jobs:   explain show_product show_people mood recognise data
+#   places: screen print small motion large packaging social
+#   cost:   low | medium | high        (typical cost of making a steady supply)
+#   scales: low | medium | high        (how easily many makers keep it consistent)
+#   flags:  people (recognizable people)  cultural (a living tradition)  ai  motion  fine_detail (can fill in or blur when small or printed)
+
+vocabulary:
+  feel: [premium, playful, warm, serious, technical, bold, calm, heritage, futuristic, rebellious, natural, minimal, expressive, human]
+  jobs: [explain, show_product, show_people, mood, recognise, data]
+  places: [screen, print, small, motion, large, packaging, social]
+  flags: [people, cultural, ai, motion, fine_detail]
+  # Regions are countries, communities or named traditions, never whole continents (dbi p89: assume cultural complexity).
+  regions: [india, pakistan, japan, china, mexico, ghana, african-diaspora, islamic-art, nordic, russia, poland, usa, aboriginal-australia]
+
+mediums:
+  # 1. Photography
+  - {id: product-photo, name: "Product and still-life photography", group: photography, traits: "The product alone, lit to show form, material and detail.", feel: [premium, serious, minimal], jobs: [show_product], places: [screen, print, packaging, social], cost: medium, scales: high}
+  - {id: lifestyle-photo, name: "Lifestyle photography", group: photography, traits: "People using the product in everyday settings.", feel: [warm, human, natural], jobs: [show_people, show_product, mood], places: [screen, print, social, large], cost: high, scales: medium, flags: [people]}
+  - {id: portrait-photo, name: "Portrait photography", group: photography, traits: "Faces and people as the subject: staff, customers, founders.", feel: [human, warm, serious], jobs: [show_people], places: [screen, print, social, large], cost: medium, scales: medium, flags: [people]}
+  - {id: documentary-photo, name: "Documentary and reportage photography", group: photography, traits: "Unstaged moments that read as true.", feel: [human, serious, natural], jobs: [show_people, mood], places: [screen, print, social], cost: medium, scales: medium, flags: [people]}
+  - {id: editorial-photo, name: "Editorial and fashion photography", group: photography, traits: "Styled, directed images with a strong point of view.", feel: [premium, bold, expressive], jobs: [mood, show_product, show_people], places: [print, screen, large, social], cost: high, scales: low, flags: [people]}
+  - {id: food-photo, name: "Food photography", group: photography, traits: "Food styled and lit to look appetising.", feel: [warm, natural, premium], jobs: [show_product, mood], places: [screen, print, packaging, social], cost: medium, scales: high}
+  - {id: architecture-photo, name: "Architecture and interiors photography", group: photography, traits: "Spaces, buildings and rooms, often with straight lines and wide views.", feel: [calm, premium, minimal], jobs: [show_product, mood], places: [screen, print, large], cost: medium, scales: high}
+  - {id: macro-photo, name: "Macro and detail photography", group: photography, traits: "Extreme close-ups of texture and material.", feel: [premium, technical, natural], jobs: [show_product, mood], places: [screen, print, packaging], cost: medium, scales: high}
+  - {id: aerial-photo, name: "Aerial and drone photography", group: photography, traits: "Views from above: land, cities, scale.", feel: [calm, bold, natural], jobs: [mood], places: [screen, print, large], cost: medium, scales: medium}
+  - {id: flat-lay-photo, name: "Flat lay photography", group: photography, traits: "Objects arranged and shot from directly above.", feel: [playful, minimal, warm], jobs: [show_product], places: [screen, social, print], cost: low, scales: high}
+  - {id: bw-photo, name: "Black-and-white photography", group: photography, traits: "No color; relies on light, contrast and form.", feel: [serious, premium, heritage, calm], jobs: [mood, show_people], places: [print, screen, large], cost: medium, scales: high, flags: [people]}
+  - {id: treated-photo, name: "Duotone and color-treated photography", group: photography, traits: "Photos recolored into brand colors, a strong way to make stock or mixed photos match.", feel: [bold, expressive, playful], jobs: [mood, recognise], places: [screen, print, social, large], cost: low, scales: high}
+  - {id: customer-photo, name: "Customer-made photography (user-generated)", group: photography, traits: "Real customers' own pictures, shared with permission.", feel: [human, warm, natural], jobs: [show_people, show_product], places: [screen, social], cost: low, scales: low, flags: [people]}
+  - {id: stock-photo, name: "Stock photography", group: photography, traits: "Licensed existing photos; fast and cheap, but rivals may use the same images.", feel: [serious, human], jobs: [mood, show_people], places: [screen, print, social], cost: low, scales: medium, flags: [people]}
+  - {id: night-photo, name: "Low-light and night photography", group: photography, traits: "Moody images lit by lamps, neon or the moon.", feel: [calm, expressive, premium], jobs: [mood], places: [screen, print, large], cost: medium, scales: medium}
+
+  # 2. Illustration
+  - {id: flat-illustration, name: "Flat vector illustration", group: illustration, traits: "Simple shapes and solid colors, no depth or texture.", feel: [playful, minimal, warm], jobs: [explain, mood, recognise], places: [screen, print, small, social, motion], cost: low, scales: high}
+  - {id: line-art, name: "Line art", group: illustration, traits: "Drawn with lines only, few or no fills.", feel: [minimal, calm, technical], jobs: [explain, recognise], places: [screen, print, small, packaging], cost: low, scales: high, flags: [fine_detail]}
+  - {id: editorial-illustration, name: "Editorial and conceptual illustration", group: illustration, traits: "One image that captures an idea or metaphor, as in magazines.", feel: [expressive, serious, bold], jobs: [explain, mood], places: [screen, print, social], cost: medium, scales: low}
+  - {id: character-illustration, name: "Character and mascot illustration", group: illustration, traits: "A recurring character who stands for the brand.", feel: [playful, warm, human], jobs: [recognise, explain], places: [screen, print, packaging, social, motion, large], cost: medium, scales: medium}
+  - {id: isometric-illustration, name: "Isometric illustration", group: illustration, traits: "Objects drawn at a fixed angle with no vanishing point; looks like a tidy model.", feel: [technical, playful, minimal], jobs: [explain, show_product], places: [screen, print], cost: medium, scales: high}
+  - {id: sketch-illustration, name: "Hand-drawn sketch and doodle", group: illustration, traits: "Loose, visible pencil or pen marks.", feel: [warm, human, playful], jobs: [explain, mood], places: [screen, print, social, packaging], cost: low, scales: medium}
+  - {id: watercolor-illustration, name: "Watercolor and gouache", group: illustration, traits: "Soft painted washes and blended edges.", feel: [warm, natural, calm], jobs: [mood], places: [print, packaging, screen], cost: medium, scales: low}
+  - {id: ink-brush-illustration, name: "Ink and brush illustration", group: illustration, traits: "Expressive black strokes with varying width.", feel: [expressive, heritage, bold], jobs: [mood, recognise], places: [print, packaging, screen, large], cost: medium, scales: low}
+  - {id: riso-illustration, name: "Risograph and print-texture illustration", group: illustration, traits: "Grainy, slightly misregistered layers of bright ink.", feel: [playful, rebellious, warm], jobs: [mood], places: [print, screen, social], cost: medium, scales: medium, flags: [fine_detail]}
+  - {id: retro-illustration, name: "Retro and vintage illustration", group: illustration, traits: "Drawn to look like a past decade's advertising.", feel: [heritage, warm, playful], jobs: [mood, recognise], places: [print, packaging, screen], cost: medium, scales: medium}
+  - {id: technical-illustration, name: "Technical and cutaway illustration", group: illustration, traits: "Accurate drawings that show how something is built or works.", feel: [technical, serious], jobs: [explain, show_product], places: [print, screen, packaging], cost: medium, scales: high, flags: [fine_detail]}
+  - {id: botanical-illustration, name: "Botanical and scientific illustration", group: illustration, traits: "Precise studies of plants, animals and specimens.", feel: [natural, heritage, calm], jobs: [explain, mood], places: [print, packaging, screen], cost: high, scales: medium, flags: [fine_detail]}
+  - {id: picture-book-illustration, name: "Children's picture-book style", group: illustration, traits: "Rounded, friendly, story-telling scenes.", feel: [playful, warm], jobs: [explain, mood], places: [print, screen, packaging], cost: medium, scales: medium}
+  - {id: pixel-art, name: "Pixel art", group: illustration, traits: "Images built from visible square pixels, recalling early video games.", feel: [playful, rebellious, heritage], jobs: [recognise, mood], places: [screen, small, social, motion], cost: low, scales: high}
+  - {id: spot-illustration, name: "Spot illustrations", group: illustration, traits: "Small standalone drawings placed beside text.", feel: [playful, warm, minimal], jobs: [explain], places: [screen, print, small], cost: low, scales: high}
+  - {id: fashion-illustration, name: "Fashion illustration", group: illustration, traits: "Elongated figures and loose strokes focused on clothing.", feel: [premium, expressive], jobs: [show_product, mood], places: [print, screen, social], cost: medium, scales: low}
+  - {id: comic-illustration, name: "Comic and graphic-novel style", group: illustration, traits: "Panels, inked outlines and speech bubbles.", feel: [playful, bold, expressive], jobs: [explain, mood], places: [screen, print, social], cost: medium, scales: medium}
+  - {id: map-illustration, name: "Illustrated maps", group: illustration, traits: "Places drawn as a picture rather than a survey.", feel: [warm, playful, heritage], jobs: [explain], places: [print, screen, large], cost: medium, scales: low}
+
+  # 3. Graphic and abstract
+  - {id: geometric-graphics, name: "Geometric shapes", group: graphic, traits: "Circles, squares and triangles arranged into compositions.", feel: [minimal, bold, technical], jobs: [recognise, mood], places: [screen, print, small, large, packaging, motion], cost: low, scales: high}
+  - {id: pattern, name: "Patterns and repeats", group: graphic, traits: "A tile that repeats across surfaces.", feel: [heritage, playful, calm], jobs: [recognise, mood], places: [packaging, print, screen, large], cost: low, scales: high}
+  - {id: gradient, name: "Gradients and color fields", group: graphic, traits: "Smooth blends between colors.", feel: [futuristic, calm, minimal], jobs: [mood, recognise], places: [screen, motion, large], cost: low, scales: high}
+  - {id: generative-art, name: "Generative (code-made) art", group: graphic, traits: "Images produced by rules in software, each one different.", feel: [futuristic, technical, expressive], jobs: [recognise, mood, data], places: [screen, motion, large, print], cost: medium, scales: high}
+  - {id: texture-graphics, name: "Textures and grain", group: graphic, traits: "Paper, noise, fabric or stone surfaces used as backgrounds.", feel: [natural, warm, heritage], jobs: [mood], places: [print, packaging, screen], cost: low, scales: high}
+  - {id: shape-crop, name: "Brand shape as frame", group: graphic, traits: "A shape from the logo used to crop photos and hold content.", feel: [bold, minimal], jobs: [recognise], places: [screen, print, large, social, packaging], cost: low, scales: high}
+
+  # 4. Type as art
+  - {id: lettering, name: "Custom lettering", group: type, traits: "Letters drawn for one use rather than typed from a font.", feel: [expressive, warm, heritage], jobs: [recognise, mood], places: [packaging, print, large, social], cost: medium, scales: low}
+  - {id: calligraphy, name: "Calligraphy", group: type, traits: "Letters written by hand with a broad pen or brush, in deliberate strokes.", feel: [heritage, premium, expressive], jobs: [recognise, mood], places: [print, packaging, large], cost: medium, scales: low, flags: [fine_detail]}
+  - {id: expressive-type, name: "Expressive typography", group: type, traits: "Type set huge, stretched, layered or broken so the words become the picture.", feel: [bold, rebellious, expressive], jobs: [recognise, mood], places: [screen, print, large, social, motion], cost: low, scales: medium}
+  - {id: monogram, name: "Monograms and letter marks", group: type, traits: "Initials combined into a single emblem.", feel: [premium, heritage], jobs: [recognise], places: [small, packaging, print, screen], cost: low, scales: high}
+
+  # 5. Icons and symbols
+  - {id: line-icons, name: "Line icons", group: icons, traits: "Outlined pictograms with one stroke weight.", feel: [minimal, technical, calm], jobs: [explain], places: [screen, small], cost: low, scales: high, flags: [fine_detail]}
+  - {id: filled-icons, name: "Filled icons", group: icons, traits: "Solid pictograms that stay legible when tiny.", feel: [bold, minimal], jobs: [explain], places: [screen, small, print], cost: low, scales: high}
+  - {id: duotone-icons, name: "Duotone and illustrated icons", group: icons, traits: "Icons in two tones or small illustrations.", feel: [playful, warm], jobs: [explain, recognise], places: [screen, print], cost: low, scales: high}
+  - {id: pictograms, name: "Pictograms and wayfinding symbols", group: icons, traits: "Standardised symbols for places and instructions.", feel: [technical, serious, minimal], jobs: [explain], places: [large, print, screen, small], cost: low, scales: high}
+  - {id: stickers, name: "Emoji and stickers", group: icons, traits: "Expressive small images for chat and social media.", feel: [playful, expressive, human], jobs: [recognise, mood], places: [social, screen, small], cost: low, scales: medium}
+  - {id: badges, name: "Badges, seals and emblems", group: icons, traits: "Round or shield shapes with text and symbol, like a stamp.", feel: [heritage, premium, serious], jobs: [recognise], places: [packaging, print, small], cost: low, scales: high, flags: [fine_detail]}
+
+  # 6. Traditional fine art
+  - {id: oil-painting, name: "Oil and acrylic painting", group: fine_art, traits: "Rich painted surfaces with visible brushwork.", feel: [premium, heritage, expressive], jobs: [mood], places: [print, packaging, large], cost: high, scales: low}
+  - {id: drawing, name: "Pencil and charcoal drawing", group: fine_art, traits: "Tonal drawing with smudges and hatching.", feel: [human, heritage, calm], jobs: [mood, show_people], places: [print, packaging, screen], cost: medium, scales: low}
+  - {id: woodcut, name: "Woodcut and linocut", group: fine_art, traits: "Carved block prints with bold, rough-edged lines.", feel: [heritage, natural, bold], jobs: [recognise, mood], places: [print, packaging, screen, large], cost: medium, scales: medium}
+  - {id: screenprint, name: "Screenprint", group: fine_art, traits: "Flat layers of opaque ink, often bright and slightly offset.", feel: [bold, rebellious, playful], jobs: [mood, recognise], places: [print, packaging, social], cost: medium, scales: medium}
+  - {id: etching, name: "Etching and engraving", group: fine_art, traits: "Fine lines bitten into metal with acid (etching) or cut with a tool (engraving), as on banknotes and old book plates.", feel: [heritage, premium, serious], jobs: [recognise, mood], places: [print, packaging], cost: high, scales: low, flags: [fine_detail]}
+  - {id: collage, name: "Collage", group: fine_art, traits: "Cut paper, photos and found material combined.", feel: [expressive, rebellious, playful], jobs: [mood], places: [print, screen, social], cost: medium, scales: low}
+  - {id: textile-art, name: "Textile and embroidery", group: fine_art, traits: "Stitched, woven or printed fabric photographed or scanned.", feel: [warm, heritage, natural, human], jobs: [mood, recognise], places: [packaging, print, screen], cost: high, scales: low, flags: [cultural]}
+  - {id: ceramics-sculpture, name: "Ceramics and sculpture", group: fine_art, traits: "Three-dimensional handmade objects, photographed.", feel: [natural, premium, human], jobs: [mood], places: [print, screen, large], cost: high, scales: low}
+
+  # 7. Craft and physical
+  - {id: papercraft, name: "Paper cut and papercraft", group: craft, traits: "Layered paper scenes, photographed with real shadows.", feel: [playful, warm, natural], jobs: [mood, explain], places: [screen, print, social, motion], cost: high, scales: low}
+  - {id: clay, name: "Clay and plasticine", group: craft, traits: "Soft modelled figures with fingerprints left in.", feel: [playful, warm, human], jobs: [mood, explain], places: [screen, social, motion], cost: high, scales: low}
+  - {id: neon-signage, name: "Neon and signage", group: craft, traits: "Glowing tubes and painted signs as brand marks.", feel: [bold, heritage, expressive], jobs: [recognise, mood], places: [large, screen, social], cost: high, scales: low}
+  - {id: mural, name: "Murals and street art", group: craft, traits: "Large painted walls in public or brand spaces.", feel: [rebellious, bold, human], jobs: [recognise, mood], places: [large, social], cost: high, scales: low}
+  - {id: sign-painting, name: "Hand-painted signs", group: craft, traits: "Brush-painted lettering on boards, windows and vehicles.", feel: [heritage, warm, human], jobs: [recognise], places: [large, packaging, social], cost: medium, scales: low, flags: [cultural]}
+  - {id: packaging-structure, name: "Packaging structure", group: craft, traits: "The shape, fold and material of the pack itself as a brand asset.", feel: [premium, natural, playful], jobs: [recognise, show_product], places: [packaging], cost: high, scales: high}
+
+  # 8. 3D
+  - {id: product-render, name: "Realistic product renders", group: 3d, traits: "Computer models that look like photos; easy to show every color and angle.", feel: [premium, technical, minimal], jobs: [show_product], places: [screen, print, packaging, motion], cost: medium, scales: high}
+  - {id: soft-3d, name: "Stylised soft 3D (claymorphism)", group: 3d, traits: "Rounded, glossy or matte toy-like objects.", feel: [playful, futuristic, warm], jobs: [explain, mood], places: [screen, social, motion], cost: medium, scales: medium}
+  - {id: low-poly, name: "Low-poly 3D", group: 3d, traits: "Models built from few visible flat faces.", feel: [technical, playful, futuristic], jobs: [mood, explain], places: [screen, motion], cost: medium, scales: high}
+  - {id: isometric-3d, name: "Isometric 3D scenes", group: 3d, traits: "Miniature worlds rendered at a fixed angle.", feel: [technical, playful], jobs: [explain], places: [screen, print], cost: medium, scales: medium}
+  - {id: ar-vr, name: "AR and VR assets", group: 3d, traits: "Objects and spaces people place or walk through with a device.", feel: [futuristic, playful], jobs: [show_product, explain], places: [screen], cost: high, scales: low}
+
+  # 9. Motion
+  - {id: animation-2d, name: "2D animation", group: motion, traits: "Drawn characters and scenes that move.", feel: [playful, warm, expressive], jobs: [explain, mood], places: [screen, social, motion], cost: high, scales: medium, flags: [motion]}
+  - {id: motion-graphics, name: "Motion graphics", group: motion, traits: "Moving shapes, type and icons, often explaining a product.", feel: [technical, bold, minimal], jobs: [explain, data], places: [screen, social, motion], cost: medium, scales: high, flags: [motion]}
+  - {id: kinetic-type, name: "Kinetic typography", group: motion, traits: "Words that move in time with speech or music.", feel: [bold, expressive], jobs: [recognise, explain], places: [screen, social, motion], cost: medium, scales: high, flags: [motion]}
+  - {id: animation-3d, name: "3D animation", group: motion, traits: "Moving rendered objects and scenes.", feel: [futuristic, premium, playful], jobs: [show_product, explain, mood], places: [screen, social, motion, large], cost: high, scales: medium, flags: [motion]}
+  - {id: stop-motion, name: "Stop motion", group: motion, traits: "Real objects moved frame by frame.", feel: [playful, warm, human], jobs: [mood, show_product], places: [screen, social, motion], cost: high, scales: low, flags: [motion]}
+  - {id: live-video, name: "Live-action video", group: motion, traits: "Filmed people, places and products.", feel: [human, warm, serious], jobs: [show_people, show_product, mood], places: [screen, social, motion, large], cost: high, scales: medium, flags: [motion, people]}
+  - {id: cinemagraph, name: "Cinemagraphs", group: motion, traits: "Still photos with one small looping movement.", feel: [calm, premium], jobs: [mood], places: [screen, social], cost: medium, scales: medium, flags: [motion]}
+  - {id: ui-motion, name: "Interface micro-animations", group: motion, traits: "Small movements that show a tap, a change or progress.", feel: [minimal, playful, technical], jobs: [explain], places: [screen, small], cost: low, scales: high, flags: [motion]}
+
+  # 10. Mixed media
+  - {id: photo-illustration, name: "Photo combined with illustration", group: mixed, traits: "Real photos with drawn lines, shapes or characters on top.", feel: [playful, expressive, human], jobs: [mood, explain, show_product], places: [screen, social, print], cost: medium, scales: medium, flags: [people]}
+  - {id: cutout-collage, name: "Cut-out and digital collage", group: mixed, traits: "Subjects cut from photos and layered with graphics.", feel: [bold, rebellious, playful], jobs: [mood, show_product], places: [screen, social, print, large], cost: medium, scales: medium}
+
+  # 11. Information art
+  - {id: infographic, name: "Infographics", group: information, traits: "Facts explained with pictures, icons and numbers together.", feel: [technical, serious, playful], jobs: [explain, data], places: [screen, print, social], cost: medium, scales: medium}
+  - {id: charts, name: "Charts and data visualisation", group: information, traits: "Numbers drawn accurately as bars, lines and maps.", feel: [technical, serious, minimal], jobs: [data], places: [screen, print], cost: low, scales: high}
+  - {id: diagram, name: "Diagrams and explainers", group: information, traits: "Boxes, arrows and steps that show a process.", feel: [technical, minimal, calm], jobs: [explain], places: [screen, print], cost: low, scales: high}
+  - {id: data-map, name: "Data maps", group: information, traits: "Facts shown by place.", feel: [technical, serious], jobs: [data, explain], places: [screen, print, large], cost: medium, scales: medium}
+
+  # 12. AI-generated imagery
+  - {id: ai-image, name: "AI-generated imagery", group: ai, traits: "Images made by generative tools from prompts; fast, but rights, accuracy and consistency need checking.", feel: [futuristic, expressive], jobs: [mood, explain], places: [screen, social, print], cost: low, scales: medium, flags: [ai]}
+
+  # 13. Sound (rule sound-fits-brand applies)
+  - {id: sonic-logo, name: "Sonic logo and brand sound", group: sound, traits: "A short sound or melody that signals the brand.", feel: [bold, playful, premium], jobs: [recognise], places: [screen, motion, social], cost: medium, scales: high}
+
+styles:
+  # Before 1900
+  - {id: classical, name: "Classical (Greek and Roman)", era: "c. 500 BC to AD 400", traits: "Columns, marble, balanced proportions, idealised figures.", feel: [heritage, premium, serious, calm]}
+  - {id: byzantine, name: "Byzantine and icon painting", era: "c. 500 to 1450", traits: "Gold grounds, flat frontal figures, religious imagery.", feel: [heritage, premium], flags: [cultural]}
+  - {id: gothic-illuminated, name: "Gothic and illuminated manuscripts", era: "c. 1150 to 1500", traits: "Decorated initials, borders and gold leaf, blackletter type.", feel: [heritage, premium, expressive]}
+  - {id: renaissance, name: "Renaissance", era: "c. 1400 to 1600", traits: "Realistic perspective, anatomy and classical subjects.", feel: [heritage, premium, serious]}
+  - {id: baroque, name: "Baroque", era: "c. 1600 to 1750", traits: "Drama, strong light and shadow, rich ornament.", feel: [premium, expressive, bold, heritage]}
+  - {id: rococo, name: "Rococo", era: "c. 1730 to 1770", traits: "Pastel colors, curling ornament, playful elegance.", feel: [premium, playful, heritage]}
+  - {id: neoclassical, name: "Neoclassical", era: "c. 1760 to 1850", traits: "Clean classical forms revived; restraint and order.", feel: [serious, premium, heritage, calm]}
+  - {id: romanticism, name: "Romanticism", era: "c. 1800 to 1850", traits: "Emotional landscapes, nature's power, the sublime.", feel: [expressive, natural, heritage]}
+  - {id: realism, name: "Realism", era: "c. 1840 to 1880", traits: "Ordinary people and work shown truthfully.", feel: [human, serious, heritage]}
+  - {id: pre-raphaelite, name: "Pre-Raphaelite", era: "1848 to c. 1900", traits: "Detailed, jewel-colored medieval and literary scenes.", feel: [heritage, expressive, natural]}
+  - {id: victorian, name: "Victorian ornament", era: "c. 1837 to 1901", traits: "Ornate frames, mixed decorative type, engraved detail.", feel: [heritage, premium, playful], flags: [fine_detail]}
+  - {id: ukiyo-e, name: "Ukiyo-e (Japanese woodblock prints)", era: "c. 1600 to 1900", traits: "Flat color areas, strong outlines, waves, actors and landscapes.", feel: [heritage, calm, expressive], region: japan, flags: [cultural]}
+  - {id: mughal-rajput, name: "Mughal and Rajput miniatures", era: "c. 1550 to 1850", traits: "Small, detailed court and nature scenes, rich borders.", feel: [heritage, premium], region: india, flags: [cultural, fine_detail]}
+
+  # 1870 to 1920
+  - {id: impressionism, name: "Impressionism", era: "c. 1870 to 1890", traits: "Loose brushwork capturing light and passing moments.", feel: [calm, natural, warm]}
+  - {id: post-impressionism, name: "Post-Impressionism", era: "c. 1886 to 1905", traits: "Bold color and visible structure (Van Gogh, Cézanne).", feel: [expressive, warm, bold]}
+  - {id: pointillism, name: "Pointillism", era: "c. 1886 to 1900", traits: "Images built from small dots of pure color.", feel: [calm, playful, technical]}
+  - {id: arts-and-crafts, name: "Arts and Crafts", era: "c. 1880 to 1920", traits: "Handmade quality, honest materials, nature-based patterns.", feel: [heritage, natural, warm, human]}
+  - {id: art-nouveau, name: "Art Nouveau", era: "c. 1890 to 1910", traits: "Flowing organic curves, plants, women's hair, decorative frames.", feel: [premium, natural, expressive, heritage]}
+  - {id: vienna-secession, name: "Vienna Secession", era: "1897 to c. 1915", traits: "Geometric ornament, gold, square grids (Klimt, Hoffmann).", feel: [premium, heritage, expressive]}
+  - {id: symbolism, name: "Symbolism", era: "c. 1880 to 1910", traits: "Dreamlike, mysterious imagery about ideas and feelings.", feel: [expressive, calm]}
+  - {id: fauvism, name: "Fauvism", era: "c. 1904 to 1908", traits: "Wild, unnatural color used for feeling.", feel: [bold, expressive, playful]}
+  - {id: expressionism, name: "Expressionism", era: "c. 1905 to 1925", traits: "Distorted forms and harsh color to show emotion.", feel: [expressive, rebellious, bold]}
+  - {id: cubism, name: "Cubism", era: "c. 1907 to 1920", traits: "Objects broken into facets seen from several angles.", feel: [expressive, technical, bold]}
+  - {id: futurism, name: "Futurism", era: "c. 1909 to 1916", traits: "Speed, machines and motion lines.", feel: [futuristic, bold, rebellious]}
+  - {id: vorticism, name: "Vorticism", era: "c. 1914 to 1918", traits: "Hard angular abstraction, machine energy.", feel: [bold, technical, rebellious]}
+
+  # 1910 to 1940
+  - {id: art-deco, name: "Art Deco", era: "c. 1920 to 1940", traits: "Geometric glamour: sunbursts, stepped forms, symmetry, gold and black, tall thin type.", feel: [premium, bold, heritage]}
+  - {id: streamline-moderne, name: "Streamline Moderne", era: "c. 1930 to 1945", traits: "Curved, aerodynamic forms and horizontal speed lines.", feel: [futuristic, heritage, calm]}
+  - {id: bauhaus, name: "Bauhaus", era: "1919 to 1933", traits: "Form follows function: primary colors, circles, squares, sans-serif type.", feel: [minimal, technical, bold]}
+  - {id: de-stijl, name: "De Stijl", era: "1917 to 1931", traits: "Black grids with blocks of red, yellow and blue (Mondrian).", feel: [minimal, bold, technical]}
+  - {id: constructivism, name: "Constructivism", era: "c. 1915 to 1935", traits: "Diagonals, red and black, photomontage, bold type; tied to Soviet politics.", feel: [bold, rebellious, serious], region: russia}
+  - {id: suprematism, name: "Suprematism", era: "c. 1915 to 1925", traits: "Pure floating geometric shapes on white.", feel: [minimal, bold, expressive], region: russia}
+  - {id: dada, name: "Dada", era: "c. 1916 to 1924", traits: "Anti-art collage, random type and absurd humour.", feel: [rebellious, playful, expressive]}
+  - {id: surrealism, name: "Surrealism", era: "c. 1924 to 1950", traits: "Dream images, impossible scenes, unexpected combinations.", feel: [expressive, playful, rebellious]}
+  - {id: precisionism, name: "Precisionism", era: "c. 1920 to 1940", traits: "Clean, sharp images of factories and machines.", feel: [technical, calm, minimal], region: usa}
+  - {id: wpa-poster, name: "WPA and public-works posters", era: "c. 1935 to 1943", traits: "Flat screenprinted color, simple shapes, parks and public messages.", feel: [heritage, warm, bold], region: usa}
+  - {id: propaganda-poster, name: "Wartime propaganda posters", era: "c. 1914 to 1945", traits: "Heroic figures, pointing hands, urgent slogans; carries political baggage.", feel: [bold, serious, heritage]}
+
+  # 1940 to 1970
+  - {id: abstract-expressionism, name: "Abstract Expressionism", era: "c. 1943 to 1965", traits: "Large gestural or color-field paintings (Pollock, Rothko).", feel: [expressive, bold, calm]}
+  - {id: mid-century-modern, name: "Mid-century modern", era: "c. 1945 to 1969", traits: "Organic shapes, muted warm colors, simple friendly illustration.", feel: [warm, heritage, playful, minimal]}
+  - {id: atomic-googie, name: "Atomic age and Googie", era: "c. 1945 to 1965", traits: "Starbursts, boomerangs, space-age optimism.", feel: [playful, futuristic, heritage]}
+  - {id: swiss-style, name: "Swiss International Style", era: "c. 1950 to 1975", traits: "Strict grids, sans-serif type, objective photography, lots of white space.", feel: [minimal, serious, technical, calm]}
+  - {id: op-art, name: "Op Art", era: "c. 1960 to 1970", traits: "Optical illusions from lines and patterns.", feel: [bold, playful, technical]}
+  - {id: pop-art, name: "Pop Art", era: "c. 1955 to 1970", traits: "Comic dots, bright flat color, everyday products as art.", feel: [playful, bold, expressive]}
+  - {id: psychedelic, name: "Psychedelic", era: "c. 1965 to 1975", traits: "Swirling type, clashing vivid colors, melting forms.", feel: [expressive, rebellious, playful]}
+  - {id: kinetic-art, name: "Kinetic art", era: "c. 1950 to 1970", traits: "Art that moves or seems to move.", feel: [playful, technical, futuristic]}
+  - {id: minimalism, name: "Minimalism", era: "c. 1960 to 1975", traits: "Few elements, plain geometry, nothing extra.", feel: [minimal, calm, premium]}
+  - {id: polish-poster, name: "Polish poster school", era: "c. 1950 to 1980", traits: "Painterly, witty, metaphor-led posters with hand lettering.", feel: [expressive, playful, heritage], region: poland}
+  - {id: japanese-modern, name: "Japanese modern graphics", era: "c. 1950 to 1980", traits: "Bold flat color, strong geometry, traditional motifs made modern.", feel: [minimal, bold, heritage], region: japan}
+
+  # 1970 to 2000
+  - {id: punk-zine, name: "Punk and DIY zine", era: "c. 1975 to 1985", traits: "Photocopied, ransom-note type, torn edges.", feel: [rebellious, expressive, human]}
+  - {id: postmodern, name: "Postmodernism", era: "c. 1975 to 1995", traits: "Mixed historical references, layering, rule-breaking type.", feel: [playful, expressive, rebellious]}
+  - {id: memphis, name: "Memphis Group", era: "c. 1981 to 1988", traits: "Squiggles, terrazzo, clashing pastel and primary colors.", feel: [playful, bold, rebellious]}
+  - {id: new-wave, name: "New Wave typography", era: "c. 1970 to 1990", traits: "Swiss grids broken apart, layered and tilted type.", feel: [expressive, rebellious, technical]}
+  - {id: grunge, name: "Grunge", era: "c. 1990 to 2000", traits: "Distressed textures, messy and illegible type.", feel: [rebellious, expressive]}
+  - {id: street-art, name: "Street art and graffiti", era: "c. 1970 to now", traits: "Spray paint, tags, stencils, bold outlines.", feel: [rebellious, bold, human]}
+  - {id: neo-expressionism, name: "Neo-Expressionism", era: "c. 1978 to 1990", traits: "Raw figurative painting, crude marks (Basquiat).", feel: [expressive, rebellious, bold]}
+  - {id: early-digital, name: "Early digital and desktop-publishing style", era: "c. 1985 to 2000", traits: "Bitmap fonts, early 3D, bevels and web-safe colors.", feel: [playful, heritage, futuristic]}
+
+  # 2000 to now
+  - {id: flat-design, name: "Flat design", era: "c. 2010 to now", traits: "No shadows or textures; solid colors and simple shapes for screens.", feel: [minimal, playful, technical]}
+  - {id: skeuomorphism, name: "Skeuomorphism", era: "c. 2000 to 2013", traits: "Screens that imitate real materials: leather, paper, metal.", feel: [warm, heritage, playful]}
+  - {id: material-design, name: "Material design", era: "2014 to now", traits: "Flat layers with soft shadows and meaningful motion.", feel: [technical, minimal, calm]}
+  - {id: neo-brutalism, name: "Neo-brutalism", era: "c. 2018 to now", traits: "Thick black outlines, hard shadows, raw bright blocks.", feel: [bold, rebellious, playful]}
+  - {id: y2k, name: "Y2K and cyber", era: "c. 1997 to 2004, revived c. 2019", traits: "Chrome, bubbles, iridescence and techno optimism.", feel: [futuristic, playful, bold]}
+  - {id: vaporwave, name: "Vaporwave", era: "c. 2010 to now", traits: "Pastel pink and teal, classical busts, old computer graphics, irony.", feel: [playful, rebellious, futuristic]}
+  - {id: synthwave, name: "Synthwave and retrowave", era: "c. 2010 to now", traits: "1980s neon grids, sunsets and chrome.", feel: [futuristic, bold, heritage]}
+  - {id: glassmorphism, name: "Glassmorphism", era: "c. 2020 to now", traits: "Frosted-glass panels with blur and soft light over color. (Claymorphism is listed as the soft-3d medium.)", feel: [futuristic, calm, playful]}
+  - {id: neo-memphis, name: "Neo-Memphis", era: "c. 2015 to now", traits: "Memphis shapes and colors updated for digital brands.", feel: [playful, bold]}
+  - {id: corporate-flat-figures, name: 'Corporate flat figures ("Alegria" style)', era: "c. 2017 to now", traits: "Flat people with tiny heads and long limbs; now very common among tech brands.", feel: [playful, warm, human]}
+  - {id: anti-design, name: "Lo-fi and anti-design", era: "c. 2015 to now", traits: "Deliberately crude layouts, default fonts, clashing elements.", feel: [rebellious, expressive]}
+  - {id: solarpunk, name: "Solarpunk", era: "c. 2010 to now", traits: "Hopeful green futures: plants, solar panels, Art Nouveau curves.", feel: [natural, futuristic, warm]}
+  - {id: cottagecore, name: "Cottagecore", era: "c. 2018 to now", traits: "Rural romance: florals, baking, soft natural colors.", feel: [warm, natural, heritage, calm]}
+  - {id: dark-academia, name: "Dark academia", era: "c. 2015 to now", traits: "Old libraries, tweed, candlelight, serif type, muted browns.", feel: [heritage, serious, premium]}
+  - {id: afrofuturism, name: "Afrofuturism", era: "roots from the 1950s; named in 1993", traits: "Mainly African-diaspora culture combined with science fiction and technology.", feel: [futuristic, bold, expressive], region: african-diaspora, flags: [cultural]}
+  - {id: indo-futurism, name: "Indo-futurism", era: "c. 2018 to now", traits: "Indian visual traditions combined with science fiction.", feel: [futuristic, bold, heritage], region: india, flags: [cultural]}
+
+  # Regional and design traditions
+  - {id: scandinavian, name: "Scandinavian minimal", era: "c. 1930 to now", traits: "Light wood, soft neutrals, simple useful forms.", feel: [minimal, calm, natural, warm], region: nordic}
+  - {id: wabi-sabi, name: "Japanese wabi-sabi", era: "traditional", traits: "Beauty in imperfection, rough natural materials, quiet space.", feel: [calm, natural, minimal, heritage], region: japan, flags: [cultural]}
+  - {id: mexican-muralism, name: "Mexican muralism", era: "c. 1920 to 1970", traits: "Large public murals of history and working people (Rivera, Orozco).", feel: [bold, human, heritage], region: mexico, flags: [cultural]}
+  - {id: khokhloma, name: "Russian folk (Khokhloma)", era: "traditional", traits: "Red, gold and black painted berries and leaves on wood.", feel: [heritage, warm, playful], region: russia, flags: [cultural]}
+  - {id: islamic-geometric, name: "Islamic geometric patterns", era: "traditional", traits: "Interlocking stars and tessellations built from circles.", feel: [heritage, premium, calm, technical], region: islamic-art, flags: [cultural]}
+  - {id: chinese-ink, name: "Chinese ink painting", era: "traditional", traits: "Brush and ink landscapes, bamboo and empty space.", feel: [calm, heritage, natural], region: china, flags: [cultural]}
+  - {id: madhubani, name: "Madhubani (Mithila)", era: "traditional", traits: "Dense line-filled figures and nature, bright colors, double borders.", feel: [heritage, expressive, warm], region: india, flags: [cultural, fine_detail]}
+  - {id: warli, name: "Warli", era: "traditional", traits: "White stick figures of circles and triangles on earthy red-brown.", feel: [heritage, natural, minimal, human], region: india, flags: [cultural]}
+  - {id: kalamkari, name: "Kalamkari", era: "traditional", traits: "Hand-drawn or block-printed textile with earthy dyes and story scenes.", feel: [heritage, natural, warm], region: india, flags: [cultural]}
+  - {id: pattachitra, name: "Pattachitra", era: "traditional", traits: "Cloth scroll paintings of myths, fine borders, bold outlines.", feel: [heritage, expressive, premium], region: india, flags: [cultural, fine_detail]}
+  - {id: gond, name: "Gond", era: "traditional", traits: "Animals and trees filled with dots and dashes.", feel: [heritage, natural, playful], region: india, flags: [cultural]}
+  - {id: kerala-mural, name: "Kerala mural", era: "traditional", traits: "Temple wall paintings in ochre, red and green, rounded figures.", feel: [heritage, expressive], region: india, flags: [cultural]}
+  - {id: tanjore, name: "Tanjore painting", era: "traditional", traits: "Gold-foil relief, rich color, mostly devotional subjects.", feel: [heritage, premium], region: india, flags: [cultural]}
+  - {id: truck-art, name: "South Asian truck art", era: "c. 1950 to now", traits: "Bright painted lettering, borders and slogans on trucks; strongest in Pakistan and also in India.", feel: [playful, bold, heritage, human], region: [pakistan, india], flags: [cultural]}
+  - {id: bollywood-poster, name: "Bollywood hand-painted posters", era: "c. 1950 to 1990", traits: "Painted film stars, dramatic faces, saturated color.", feel: [bold, expressive, heritage], region: india, flags: [cultural]}
+  - {id: kente-adinkra, name: "Kente and Adinkra", era: "traditional", traits: "Ghanaian woven strips and stamped symbols with set meanings.", feel: [heritage, bold], region: ghana, flags: [cultural]}
+  - {id: aboriginal-dot, name: "Aboriginal dot painting", era: "traditional, modern form from 1971", traits: "Dots and symbols mapping country and stories; many designs belong to specific communities, and use by non-Indigenous brands is widely seen as appropriation unless led by the artists.", feel: [heritage, natural], region: aboriginal-australia, flags: [cultural]}

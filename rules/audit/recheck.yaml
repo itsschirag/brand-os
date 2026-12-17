@@ -1,0 +1,176 @@
+- id: extension-fits-focus
+  type: rule
+  verdict: FAIL
+  reason: 'The why''s ''most common reason a brand loses focus'' is on gap p52, which no note cites; gap-06 is p54, which only covers short-term profit against long-term value. My original fix reworded the why but missed the source. Fix: add a gap note for p52 (q: ''The most common reason for loss of focus is ILL-CONSIDERED BRAND EXTENSIONS'') and cite it.'
+- id: name-easy-to-use
+  type: rule
+  verdict: FAIL
+  reason: '''In places you do not control'' is not on dbi p62, which says spoken, written and shared countless times across myriad digital and physical touchpoints, in perpetuity. The phrase came from my own fix text. Fix: why: A name is spoken, written and shared countless times, across many digital and physical touchpoints, for as long as it exists.'
+- id: not-color-alone
+  type: rule
+  verdict: FAIL
+  reason: 'The new check matches wein p36 and WCAG 1.4.1, but the rule is still judge: code, and brandos/checks.py can only warn on color distance under simulated color blindness. It cannot tell whether a second cue exists, so the main part of the check cannot be judged by code. Fix: set judge to human (keep the code warning as an aid), or split off a code-judged warning rule.'
+- id: define-problem-first
+  type: rule
+  verdict: PASS
+  reason: norman-96 (p237) now carries the 'wrong problem' why.
+- id: name-final-approver
+  type: rule
+  verdict: PASS
+  reason: dbi-115 p135 lists new decision makers joining midway under challenging scenarios; airey p14 covers knowing the approver before presenting.
+- id: name-safe-meaning
+  type: rule
+  verdict: PASS
+  reason: dbi-37 p89 says include trusted native experts and test to avoid negative associations.
+- id: name-room-to-grow
+  type: rule
+  verdict: PASS
+  reason: dbi p120 says names tied to a place, technology or trend can restrict growth, and trendy names wear quickly.
+- id: protect-logo-space
+  type: rule
+  verdict: PASS
+  reason: bcit-22 p54 says a focal point loses power in busy surroundings; dbi p168 gives isolation zones.
+- id: type-readable
+  type: rule
+  verdict: PASS
+  reason: wein-92 p53 says type must be read without strain and young people complain too.
+- id: clear-differences
+  type: rule
+  verdict: PASS
+  reason: Matches bcit p67 (subtle differences have little impact; smaller differences suit institutional work) and scott p50 (the near-square).
+- id: one-icon-family
+  type: rule
+  verdict: PASS
+  reason: 'dbi p177: consistent line weight and style, cohesive look, trust and familiarity, no icons without purpose.'
+- id: sparing-capitals
+  type: rule
+  verdict: PASS
+  reason: wein p45 (shouting, unused to reading them) and wein-18 p43 (the word-shape myth).
+- id: respect-sacred-symbols
+  type: rule
+  verdict: PASS
+  reason: 'airey p28 supports asking permission, trust and acceptance. Minor: ''often used without respect'' generalizes from the one Zia case on the page.'
+- id: picture-explains
+  type: rule
+  verdict: PASS
+  reason: scott-36 p161 says display and pictures that only attract divert attention from the thing advertised.
+- id: test-small-and-often
+  type: rule
+  verdict: PASS
+  reason: norman p248 supports iterated rounds of five; the outside-knowledge remark is labeled.
+- id: content-before-screens
+  type: rule
+  verdict: PASS
+  reason: dbi p191 and bcit p171 (room for the largest and smallest record) support the reworded why.
+- id: short-scannable-text
+  type: rule
+  verdict: PASS
+  reason: 'miller-64 p129: people don''t read websites, they scan them; wein p148 covers good enough.'
+- id: ads-show-brand
+  type: rule
+  verdict: PASS
+  reason: 'The research label is right: sharp p14 reports the 143-ad study (about 16 percent noticed and correctly branded).'
+- id: steady-advertising
+  type: rule
+  verdict: PASS
+  reason: sharp-06 p6 says advertising works by refreshing memory structures; sharp p19 and scott p151 cover the rest.
+- id: one-master-record
+  type: rule
+  verdict: PASS
+  reason: The why now states the print-order context and marks the extension as ours.
+- id: true-press-material
+  type: rule
+  verdict: PASS
+  reason: bernays p605 says truthful, accurate, and suited to each outlet and editor.
+- id: one-person-plus-data
+  type: rule
+  verdict: PASS
+  reason: kahneman p171 and wein p181 support it; contested evidence is flagged as outside the books.
+- id: admit-limits
+  type: rule
+  verdict: PASS
+  reason: cialdini p184 describes the tactic; the why now says so.
+- id: protect-trust
+  type: rule
+  verdict: PASS
+  reason: dbi-116 p109 says be quick, forthright and transparent in a crisis; kahneman p293 carries the why.
+- id: match-their-picture
+  type: rule
+  verdict: PASS
+  reason: expert_opinion matches wein p88 and norman p47.
+- id: people-blame-themselves
+  type: rule
+  verdict: PASS
+  reason: norman-132 p84 says people feel guilty and hide errors or blame themselves; p82-83 cover the rest.
+- id: clear-numbers
+  type: rule
+  verdict: PASS
+  reason: Rule, check and why match kahneman p160, p322 and p351.
+- id: no-fear-without-help
+  type: rule
+  verdict: PASS
+  reason: Matches miller p100; the contradicting meta-analysis is named; expert_opinion is right.
+- id: polite-product
+  type: rule
+  verdict: PASS
+  reason: expert_opinion matches wein p165-166.
+- id: ask-one-clear-action
+  type: rule
+  verdict: PASS
+  reason: The why now states the emergency context in cialdini p114 and p116; miller p37 supports clear calls to action.
+- id: open-color-space
+  type: rule
+  verdict: PASS
+  reason: sharp-04 p6 ('look like them and only them') now backs the Sharp attribution; dbi p36 and p151 support the rule.
+- id: dbi-115
+  type: new-note
+  verdict: PASS
+  reason: p135 contains the quote under challenging scenarios.
+- id: dbi-116
+  type: new-note
+  verdict: PASS
+  reason: p109 contains 'Be quick'; the note's 'be transparent' is also on the page.
+- id: miller-64
+  type: new-note
+  verdict: PASS
+  reason: p129 contains the quote verbatim.
+- id: norman-132
+  type: new-note
+  verdict: PASS
+  reason: p84 contains the quote; the note matches.
+- id: wein-92
+  type: new-note
+  verdict: PASS
+  reason: p53 contains the quote and the remark about young people.
+- id: kahneman-15
+  type: bad-note
+  verdict: PASS
+  reason: Matches p64.
+- id: wein-53
+  type: bad-note
+  verdict: PASS
+  reason: Matches p148.
+- id: bernays-28
+  type: bad-note
+  verdict: PASS
+  reason: p503 is Lippmann quoted by Bernays; the note says so and matches.
+- id: kahneman-108
+  type: bad-note
+  verdict: PASS
+  reason: Matches p395, including the exceptions for pain, noise and depression.
+- id: bcit-04
+  type: bad-note
+  verdict: PASS
+  reason: p26 says chaos must be balanced with ease of access and that visual difficulty is less welcome; the note is fair.
+- id: cialdini-15
+  type: bad-note
+  verdict: PASS
+  reason: Matches p49.
+- id: bcit-02
+  type: bad-note
+  verdict: PASS
+  reason: Matches p15 as a historical observation.
+- id: visible-next-step
+  type: deletion
+  verdict: PASS
+  reason: No file outside rules/audit refers to it. Discoverability is covered by visible-controls, feedback by instant-feedback, the conceptual model by match-their-picture, and 'watch a new user' by test-small-and-often. Its notes norman-01 (p22) and norman-21 (p59) are now cited by no rule; they could be added to visible-controls and instant-feedback.

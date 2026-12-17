@@ -1,0 +1,142 @@
+# Art rules: choosing and making the brand's art. Book-based rules cite notes in evidence/.
+# Rules marked house_rule or standard go beyond the books (rights, AI, consent, accessibility); they say so.
+# The art catalog and the dialogue that uses these rules are in art/.
+- id: art-chosen-from-brief
+  kind: design
+  level: scored
+  judge: human
+  stages: [define, express]
+  engines: [brand, ui, advertising, product]
+  rule: "Choose the brand's kinds of art, its medium and style, from the brief and strategy, not from taste, and record the choice."
+  check: "The brand core's art section names the medium and style, with a reason tied to the brief's job, audience and places."
+  why: "Wheeler and Meyerson say to decide which kinds of visuals will tell the brand's stories, and that every part of the visual language should serve the strategy."
+  evidence: expert_opinion
+  informed_by: "Wheeler and Meyerson, Graphic Design and Print Production Fundamentals, Airey"
+  sources: [dbi-118, dbi-119, bcit-07, dbi-56, airey-12]
+- id: art-brief-written
+  kind: design
+  level: scored
+  judge: human
+  stages: [express, launch]
+  engines: [brand, ui, advertising]
+  rule: "Before commissioning art, write a one-page art brief: its job, audience, medium, style, palette, sizes, places, deliverables, rights and deadline."
+  check: "The art brief fits one page and is approved before work starts."
+  why: "Makers can only match a system they can read. The one-page limit follows Wheeler and Meyerson's advice on briefs; the list of contents is ours."
+  evidence: house_rule
+  informed_by: "Brand OS; one-page brief from Wheeler and Meyerson"
+  sources: [dbi-69]
+- id: one-art-system
+  kind: design
+  level: scored
+  judge: human
+  stages: [express, launch, grow]
+  engines: [brand, ui, advertising, product]
+  rule: "Write down one art system: medium, style, color use, line weight, texture, framing and subjects, with examples to follow and to avoid."
+  check: "Two makers given only the art system produce pieces that look like the same brand; icons follow one-icon-family."
+  why: "For imagery, style, focus and color all need deciding, and the parts of a visual language must work together as one whole."
+  evidence: expert_opinion
+  informed_by: "Wheeler and Meyerson, Kandinsky (1911)"
+  sources: [dbi-120, dbi-119, dbi-82, kandinsky-17]
+- id: sketch-before-commission
+  kind: design
+  level: scored
+  judge: human
+  stages: [express]
+  engines: [brand, ui, advertising, product]
+  rule: "Try at least three art directions as quick sketches in real layouts before paying for finished art."
+  check: "Sketches of each direction were shown in the hardest real uses and judged against the brief."
+  why: "Rough sketches let you compare directions before paying for finished work: BCIT describes exploring a concept in three to five roughs, and hand-drawn comps for photos not yet taken. Real applications reveal problems before standards are set."
+  evidence: expert_opinion
+  informed_by: "Graphic Design and Print Production Fundamentals, Wheeler and Meyerson"
+  sources: [bcit-82, bcit-81, dbi-89, dbi-86]
+- id: art-production-ready
+  kind: design
+  level: scored
+  judge: human
+  stages: [express, launch]
+  engines: [brand, ui, advertising, product]
+  rule: "Prepare art for every place it will appear: keep full-size source files, give print images enough resolution, and avoid fine detail that fills in."
+  check: "Print images are at least twice the line screen at final size, and small and one-color versions were tested."
+  why: "Screen-first tools do not prepare art for print, print images need resolution at their final size, and fine white detail on black can fill in."
+  evidence: expert_opinion
+  informed_by: "Graphic Design and Print Production Fundamentals"
+  sources: [bcit-01, bcit-53, bcit-54, bcit-62]
+- id: work-with-tradition-makers
+  kind: design
+  level: must_pass
+  judge: human
+  stages: [express, launch]
+  engines: [brand, ui, advertising, product]
+  rule: "When the art draws on a living cultural or folk tradition, involve artists or experts from that tradition, pay them and credit them."
+  check: "The art record names the artists or experts involved, what they were paid and how they are credited."
+  why: "In Airey's case, asking a community before using its sacred symbol earned respect, and Wheeler and Meyerson advise using trusted native experts. Paying and crediting are our addition."
+  applies_when: "Folk, indigenous and regional traditions that living communities still practise. Sacred symbols also need permission: see respect-sacred-symbols."
+  evidence: house_rule
+  informed_by: "Airey, Wheeler and Meyerson; payment and credit are Brand OS policy"
+  sources: [airey-10, dbi-37]
+- id: art-rights-clear
+  kind: design
+  level: must_pass
+  judge: human
+  stages: [express, launch, grow, mature]
+  engines: [brand, ui, advertising, product]
+  rule: "Use only art whose rights cover every planned use, and keep the record."
+  check: "Each asset records its maker, licence or transfer of ownership, allowed uses and places, territory and end date."
+  why: "As with fonts, art used outside its licence can be withdrawn or cost money later. The books do not cover art licensing."
+  evidence: house_rule
+  informed_by: "Brand OS, extending licensed-fonts-only"
+- id: ai-art-recorded
+  kind: design
+  level: must_pass
+  judge: human
+  stages: [express, launch, grow]
+  engines: [brand, ui, advertising, product]
+  rule: "Use AI images only when the tool's terms allow commercial use; never prompt for a living artist's style or a real person's likeness; record how each image was made."
+  check: "Each AI asset records the tool, date, prompt and terms; a person checked it for errors in hands, text, logos and facts; it is labeled where law or the platform requires."
+  why: "The books predate these tools. This is our rule for rights, accuracy and honesty."
+  applies_when: "Any image, video or sound made or changed with a generative tool."
+  evidence: house_rule
+  informed_by: "Brand OS"
+- id: people-in-art-consent
+  kind: design
+  level: must_pass
+  judge: human
+  stages: [express, launch, grow]
+  engines: [brand, ui, advertising]
+  rule: "Get written permission from every recognizable person in photos or video, and from owners of private places shown."
+  check: "A signed release exists for each recognizable person, and stock images come with model releases."
+  why: "Many countries give people rights over commercial use of their image, and releases avoid disputes; property releases for private places are good practice. The books do not cover releases."
+  evidence: house_rule
+  informed_by: "Brand OS; common legal practice"
+- id: true-product-images
+  kind: design
+  level: must_pass
+  judge: human
+  stages: [launch, grow, mature]
+  engines: [advertising, ui, product]
+  rule: "Show the product as it really is: retouching may clean up an image but must not change what the buyer gets."
+  check: "Size, color, contents and results in images match the real product, and illustrations are not mistaken for photos of it."
+  why: "An image is a promise. This applies keep-the-promise to pictures."
+  evidence: house_rule
+  informed_by: "Brand OS, extending keep-the-promise"
+- id: art-text-alternatives
+  kind: design
+  level: must_pass
+  judge: human
+  stages: [launch, grow]
+  engines: [ui, advertising, product]
+  rule: "Give every image that carries information a text alternative, and do not put needed words only inside images."
+  check: "Informative images have alt text, decorative ones are marked decorative, and words in images (except logos) also exist as real text."
+  evidence: standard
+  informed_by: "WCAG 2.2 (1.1.1 and 1.4.5)"
+- id: motion-can-be-stopped
+  kind: design
+  level: must_pass
+  judge: human
+  stages: [launch, grow]
+  engines: [ui, advertising, product]
+  rule: "Moving art that starts by itself and lasts more than five seconds can be paused, never flashes more than three times a second, and respects the reduced-motion setting."
+  check: "Autoplaying motion has a pause control, nothing flashes more than three times a second, and with reduced motion switched on, decorative animation stops."
+  applies_when: "Animation, video, cinemagraphs and moving backgrounds on screens."
+  evidence: standard
+  informed_by: "WCAG 2.2: 2.2.2 Pause, Stop, Hide (A) and 2.3.1 Three Flashes (A); honoring reduced motion follows 2.3.3 (AAA), adopted as Brand OS policy"
