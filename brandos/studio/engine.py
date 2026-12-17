@@ -222,6 +222,10 @@ class Studio:
             if changed:
                 self._save_task(run, t)
                 self._log(run, "engine", "task", task=t.id, status=t.status)
+        if r.status == "running" and tasks and all(t.status in ("done", "failed") for t in tasks):
+            r.status = "finished"
+            _write(self._dir(run) / "run.yaml", r.model_dump(exclude_none=True))
+            self._log(run, "engine", "finished", failed=sum(t.status == "failed" for t in tasks))
         return tasks
 
     def next(self, run: str, agent: str) -> list[dict]:
@@ -290,6 +294,12 @@ class Studio:
         elif t.kind == "review":
             target = next(d for d in self.deliverables(run) if d.id == t.target)
             out["deliverable"] = target.model_dump()
+            out["valid_targets"] = [*target.content.sections, *(c.id for c in target.content.claims)]
+            if agent in latest:  # your own latest work: your expertise, not a peer's conclusions
+                out["your_deliverable"] = latest[agent].model_dump()
+            if spec.phase == "audit":  # checking consistency needs the rest of the brand
+                out["brand_so_far"] = [d.model_dump() for a, d in latest.items() if a not in (agent, target.agent)]
+            out["rubric_dimensions"] = [d.id for d in self.rubric().dimensions]
             if t.round > 1:
                 out["your_earlier_reviews"] = [rv.model_dump() for rv in self.reviews(run)
                                                if rv.reviewer == agent and _owner(rv.deliverable) == target.agent]
@@ -433,7 +443,10 @@ class Studio:
             dims = {d.id for d in self.rubric().dimensions}
             if bad := [s.dimension for s in sub.scores if s.dimension not in dims]:
                 raise StudioError(f"unknown rubric dimensions: {', '.join(bad)}")
-            sub.criticisms = [Criticism(**{**c.model_dump(), "id": f"c{i}"}) for i, c in enumerate(sub.criticisms, 1)]
+            given = [c.id for c in sub.criticisms]
+            if not all(i and re.fullmatch(r"c[1-9][0-9]*", i) for i in given) or len(set(given)) != len(given):
+                # renumber only when the reviewer's own ids are missing, malformed or repeated
+                sub.criticisms = [Criticism(**{**c.model_dump(), "id": f"c{i}"}) for i, c in enumerate(sub.criticisms, 1)]
             flags = []
             issues = [c for c in sub.criticisms if c.category != "correct"]
             if not issues and (not sub.criticisms or not any(c.evidence for c in sub.criticisms)) \
@@ -467,7 +480,8 @@ class Studio:
             current = next(d for d in self.deliverables(run) if d.id == t.target)
             reviews = [rv for rv in self.reviews(run) if rv.deliverable == current.id and rv.round == t.round]
             criticisms = {f"{rv.id}:{c.id}": (rv, c) for rv in reviews for c in rv.content.criticisms if c.category != "correct"}
-            replies = {rp.criticism: rp for rp in sub.replies}
+            agreed = {f"{rv.id}:{c.id}" for rv in reviews for c in rv.content.criticisms if c.category == "correct"}
+            replies = {rp.criticism: rp for rp in sub.replies if rp.criticism not in agreed}  # replies to agreement are harmless
             if missing := sorted(set(criticisms) - replies.keys()):
                 raise StudioError(f"reply to every criticism; missing: {', '.join(missing)}")
             if extra := sorted(replies.keys() - set(criticisms)):
@@ -508,6 +522,7 @@ class Studio:
                     self._disagree(run, "process", "unresolved_after_rounds",
                                    f"{agent}'s deliverable still has open points from {', '.join(sorted(open_points))} "
                                    f"after {t.round} round(s)", [agent, *sorted(open_points)], refs=[current.id])
+            self._escalations(run, agent, resp)
             if revised:
                 self._detect(r, revised)
             self._log(run, agent, "respond", task=t.id, revised_to=resp.revised_to, **sub.usage.model_dump())
@@ -524,6 +539,12 @@ class Studio:
                          parties=list(dict.fromkeys(parties)), positions=positions or [], evidence=evidence or [], refs=refs or [])
         _write(self._dir(run) / "disagreements.yaml", [x.model_dump(exclude_none=True) for x in [*items, d]])
         self._log(run, "engine", "disagreement", id=d.id, trigger=trigger)
+
+    def _escalations(self, run: str, agent: str, resp: Response) -> None:
+        """Questions an author says are outside its authority become tracked items for research or a person."""
+        for item in resp.content.unresolved:
+            self._disagree(run, "strategic", "escalated", f"{agent} escalated: {item}", [agent],
+                           refs=[resp.id, item[:120]])
 
     def _detect(self, r: Run, d: Deliverable) -> None:
         """Flag contradictions, unsupported claims, locked-value clashes, accessibility and cultural risks."""

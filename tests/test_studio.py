@@ -172,6 +172,7 @@ def test_reviewers_do_not_see_each_other(studio):
     second = "review-market-research-by-commercial-strategy-r1"
     ctx = do(studio, run, second, lambda a, tok: studio.context(run, second, a, tok))
     assert "reviews" not in ctx and ctx["deliverable"]["id"] == "market-research-v1"
+    assert "your_deliverable" not in ctx  # this reviewer has not written anything yet
     assert "untrusted" in ctx["notice"] and ctx["answer_with"] == "studio_review" and "properties" in ctx["schema"]
 
 
@@ -259,8 +260,37 @@ def test_reviews_must_target_real_parts(studio):
     run = studio.start(BRIEF, "tgt", agents=["market-research", "brand-strategist"]).id
     do(studio, run, "create-market-research", lambda a, tok: studio.submit(run, "create-market-research", a, tok, deliverable(studio, a)))
     task = "review-market-research-by-brand-strategist-r1"
+    token = studio.claim(run, task, "brand-strategist")["token"]
+    ctx = studio.context(run, task, "brand-strategist", token)
+    assert "market" in ctx["valid_targets"] and "strategy" in ctx["rubric_dimensions"]
     with pytest.raises(StudioError, match="unknown: nonsense"):
-        do(studio, run, task, lambda a, tok: studio.review(run, task, a, tok, review_content("nonsense")))
+        studio.review(run, task, "brand-strategist", token, review_content("nonsense"))
+
+
+def test_run_finishes_when_every_task_is_done(studio):
+    run = studio.start(BRIEF, "fin", agents=["brand-strategist"]).id
+    assert studio.run(run).status == "running"
+    drive(studio, run)
+    assert studio.run(run).status == "finished"
+
+
+def test_auditor_reviews_with_the_rest_of_the_brand(studio):
+    run = studio.start(BRIEF, "aud", agents=["brand-strategist", "visual-identity", "consistency-auditor"]).id
+    for a in ("brand-strategist", "visual-identity"):
+        do(studio, run, f"create-{a}", lambda ag, tok, a=a: studio.submit(run, f"create-{a}", ag, tok, deliverable(studio, ag)))
+    task = "review-visual-identity-by-consistency-auditor-r1"
+    ctx = do(studio, run, task, lambda a, tok: studio.context(run, task, a, tok))
+    assert [d["id"] for d in ctx["brand_so_far"]] == ["brand-strategist-v1"]  # the rest of the brand, not the target
+
+
+def test_reviewers_see_their_own_work(studio):
+    run = studio.start(BRIEF, "own", agents=["brand-strategist", "commercial-strategy"]).id
+    for a in ("commercial-strategy", "brand-strategist"):
+        do(studio, run, f"create-{a}", lambda ag, tok, a=a: studio.submit(run, f"create-{a}", ag, tok, deliverable(studio, ag)))
+    task = "review-brand-strategist-by-commercial-strategy-r1"
+    ctx = do(studio, run, task, lambda a, tok: studio.context(run, task, a, tok))
+    assert ctx["your_deliverable"]["id"] == "commercial-strategy-v1"
+    assert ctx["deliverable"]["id"] == "brand-strategist-v1"
 
 
 # --- criticism, revision and disagreements -----------------------------------------------------------
@@ -309,6 +339,16 @@ def test_repeated_revision_without_resolution_escalates(studio):
     rounds = {t.round for t in studio.tasks(run) if t.kind == "respond"}
     assert rounds == {1, 2}  # bounded: one extra round, not endless
     assert any(d.trigger == "unresolved_after_rounds" for d in studio.disagreements(run))
+
+
+def test_unresolved_items_are_escalated(studio):
+    run = studio.start(BRIEF, "esc", agents=["market-research", "brand-strategist"]).id
+
+    def escalate(s, t, reviews):
+        return {**default_response(s, t, reviews), "unresolved": ["Legal: can the maker's name appear near schools?"]}
+
+    drive(studio, run, responder=escalate)
+    assert any(d.trigger == "escalated" and "Legal" in d.summary for d in studio.disagreements(run))
 
 
 def test_contradictions_between_agents_are_flagged(studio):

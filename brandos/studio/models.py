@@ -204,7 +204,7 @@ class Disagreement(Strict):
     kind: IssueKind | Literal["process"]
     trigger: Literal["score_gap", "rejected_criticism", "contradiction", "unsupported_claim", "locked_value",
                      "accessibility", "cultural", "unresolved_after_rounds", "unjustified_agreement", "task_failed",
-                     "scoring_inconsistency"]
+                     "scoring_inconsistency", "escalated"]
     summary: Text
     parties: list[AgentId] = []
     positions: list[Text] = []

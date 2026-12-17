@@ -37,6 +37,8 @@ def main(argv: list[str] | None = None) -> int:
         args = json.loads(raw or "{}")
         if not isinstance(args, dict):
             raise ValueError("arguments must be a JSON object")
+        if "task" in args and argv[0] != "start":  # same argument name as the MCP tools
+            args["task_id"] = args.pop("task")
         result = OPERATIONS[argv[0]](Studio(Store()), args)
         print(json.dumps({"ok": True, "result": result}, ensure_ascii=False, default=str))
         return 0

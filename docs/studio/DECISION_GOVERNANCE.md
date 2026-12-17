@@ -2,7 +2,7 @@
 
 ## Disagreements
 
-The engine opens a disagreement automatically when it sees:
+The engine opens a tracked item automatically when it sees:
 
 | Trigger | When |
 |---|---|
@@ -17,6 +17,7 @@ The engine opens a disagreement automatically when it sees:
 | `unjustified_agreement` | high scores with no evidenced findings |
 | `task_failed` | a task ran out of attempts |
 | `scoring_inconsistency` | the evaluator differs from the reviewers' mean by more than 3 |
+| `escalated` | an author lists a question outside its authority in `unresolved` |
 
 Each records its kind (factual, strategic, creative, subjective or process), the parties, their positions,
 evidence and references.
