@@ -13,7 +13,20 @@ Run from this folder:
     .venv/bin/brandos reject sample p0001
     .venv/bin/python -m pytest                 # tests
 
-## Connect an agent
+## Install as a Claude Code plugin
+
+    /plugin marketplace add itsschirag/brand-os
+    /plugin install brand-os@brand-os
+
+You need [uv](https://docs.astral.sh/uv/), or Python 3.11+ with `venv` (on Debian/Ubuntu: `sudo apt install python3-venv`).
+The first start builds a private Python environment, which takes a minute.
+
+- Brands are stored in your project, in `.brand-os/brands/<id>/`. Commit that folder with your project if you want to keep its history.
+- Start a brand from your project folder with `~/.claude/plugins/data/<brand-os folder>/brandos new <id> "<Name>"`, then replace every value in its `core.yaml`.
+- The same `brandos` command approves changes. Claude shows its full path whenever it proposes a change.
+- The plugin works in Claude Code and in Cowork in the desktop app. claude.ai needs a hosted connector, which this repo doesn't include yet.
+
+## Connect an agent (from a clone of this repo)
 
 - **Claude Code:** copy `.mcp.example.json` to `.mcp.json`, replace `/path/to/brand-os` with this folder's full path, then start Claude Code here and accept the `brand-os` server.
 - **Codex:** `codex mcp add brand-os -- /path/to/brand-os/.venv/bin/brandos-mcp`

@@ -62,7 +62,22 @@ def main(argv: list[str] | None = None) -> int:
         if name in ("approve", "reject"):
             p.add_argument("proposal")
     sub.add_parser("art", help="answer the art questions and see suggested art forms")
+    p = sub.add_parser("new", help="start a new brand in ./.brand-os/brands (or BRANDOS_BRANDS)")
+    p.add_argument("brand")
+    p.add_argument("name")
     args = parser.parse_args(argv)
+    if args.command == "new":
+        import os
+        from .store import LOCAL
+        store = Store(brands=None if os.environ.get("BRANDOS_BRANDS") else LOCAL.resolve())
+        try:
+            path = store.new(args.brand, args.name)
+        except ValueError as e:
+            print(f"Error: {e}", file=sys.stderr)
+            return 1
+        print(f"Created {path}\nIt holds the sample's invented values. Replace every value and reason, "
+              f"then run: brandos validate {args.brand}")
+        return 0
     store = Store()
     if args.command == "art":
         return _art(store)

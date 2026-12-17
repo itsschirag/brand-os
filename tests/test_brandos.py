@@ -224,3 +224,26 @@ def test_art_choice_goes_through_approval(store):
     core = store.approve("sample", p.id, "tester")
     assert core.art["medium"].value == "technical-illustration"
     assert core.art["medium"].reason == "Shows how parts are replaced"
+
+
+def test_project_brands_live_outside_the_program(home, tmp_path, monkeypatch):
+    project = tmp_path / "project"
+    project.mkdir()
+    monkeypatch.chdir(project)
+    monkeypatch.delenv("BRANDOS_BRANDS", raising=False)
+    assert Store(home).brands() == ["sample"]          # no project folder yet: bundled sample
+    from brandos.cli import main
+    assert main(["new", "acme", "Acme Lamps"]) == 0
+    made = project / ".brand-os/brands/acme/core.yaml"
+    assert made.is_file()
+    store = Store(home)
+    assert store.brands() == ["acme"] and store.brands_dir == made.parent.parent
+    core = store.core("acme")
+    assert (core.id, core.name, core.version) == ("acme", "Acme Lamps", "0.1")
+    assert main(["new", "acme", "Again"]) == 1          # never overwrites
+    assert len(store.rules()) > 100                      # rules still come from the program
+
+
+def test_brands_folder_can_be_set(home, tmp_path, monkeypatch):
+    monkeypatch.setenv("BRANDOS_BRANDS", str(tmp_path / "elsewhere"))
+    assert Store(home).brands() == []

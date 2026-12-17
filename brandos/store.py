@@ -12,6 +12,14 @@ from .color import normalize
 from .models import Core, Decision, Finding, Proposal, Rule
 
 ROOT = Path(os.environ.get("BRANDOS_HOME") or Path(__file__).resolve().parent.parent)
+LOCAL = Path(".brand-os") / "brands"  # a project's own brands, used when the folder exists
+
+
+def brands_dir(root: Path = ROOT) -> Path:
+    """Where brands live: BRANDOS_BRANDS, else ./.brand-os/brands if it exists, else the bundled brands/."""
+    if env := os.environ.get("BRANDOS_BRANDS"):
+        return Path(env)
+    return LOCAL.resolve() if LOCAL.is_dir() else Path(root) / "brands"
 SECTIONS = ("strategy", "voice", "colors", "type", "art")
 ART_KEYS = ("medium", "style", "system")  # art entries a proposal may add
 NONE = "(none)"
@@ -43,19 +51,37 @@ def _write(path: Path, data) -> None:
 
 
 class Store:
-    def __init__(self, root: Path = ROOT):
+    def __init__(self, root: Path = ROOT, brands: Path | None = None):
         self.root = Path(root)
+        self.brands_dir = Path(brands) if brands else brands_dir(self.root)
 
     def _dir(self, brand: str) -> Path:
         if not re.fullmatch(r"[a-z][a-z0-9_-]*", brand):
             raise BrandError(f"'{brand}' is not a valid brand id")
-        path = self.root / "brands" / brand
+        path = self.brands_dir / brand
         if not (path / "core.yaml").is_file():
             raise BrandError(f"no brand '{brand}'; available: {', '.join(self.brands()) or 'none'}")
         return path
 
     def brands(self) -> list[str]:
-        return sorted(p.parent.name for p in (self.root / "brands").glob("*/core.yaml"))
+        return sorted(p.parent.name for p in self.brands_dir.glob("*/core.yaml"))
+
+    def new(self, brand: str, name: str) -> Path:
+        """Start a brand from the sample's shape. A person must then replace every value."""
+        if not re.fullmatch(r"[a-z][a-z0-9_-]*", brand):
+            raise BrandError(f"'{brand}' is not a valid brand id")
+        path = self.brands_dir / brand / "core.yaml"
+        if path.exists():
+            raise BrandError(f"brand '{brand}' already exists at {path}")
+        text = (self.root / "brands" / "sample" / "core.yaml").read_text(encoding="utf-8")
+        text = text.replace("# Invented brand and competitors, for testing only.",
+                            "# Starting values copied from the invented sample. Replace every value and reason.")
+        text = re.sub(r"(?m)^id: sample$", f"id: {brand}", text)
+        text = re.sub(r"(?m)^name: .*$", "name: " + yaml.safe_dump(name, default_style='"').strip(), text)
+        text = re.sub(r'(?m)^version: .*$', 'version: "0.1"', text)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+        return path
 
     def core(self, brand: str) -> Core:
         core = Core.model_validate(_read(self._dir(brand) / "core.yaml"))

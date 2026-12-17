@@ -1,4 +1,5 @@
 """MCP server. Agents can read, check and propose; none of these tools can approve."""
+import os
 from typing import Any, Literal
 
 from mcp.server import MCPServer
@@ -126,7 +127,8 @@ def suggest_art(jobs: list[str] = [], feel: list[str] = [], places: list[str] = 
 def propose_change(brand: str, path: str, new_value: str, reason: str, proposed_by: str, evidence: list[str] = []) -> dict[str, Any]:
     """Suggest a change such as path 'colors.lead' or 'art.medium'. Locked items need evidence. The brand does not change until a person approves."""
     p = store.propose(brand, path, new_value, reason, evidence, proposed_by)
-    return {**p.model_dump(), "next_step": f"Ask the user to review it by running: brandos approve {brand} {p.id}"}
+    cli = os.environ.get("BRANDOS_CLI", "brandos")
+    return {**p.model_dump(), "next_step": f"Ask the user to review it by running, from the project folder: {cli} approve {brand} {p.id}"}
 
 
 @tool

@@ -1,0 +1,14 @@
+{
+  "name": "brand-os",
+  "owner": {
+    "name": "itsschirag"
+  },
+  "description": "Brand OS for Claude Code: brand decisions, book-backed design and psychology rules, and art direction",
+  "plugins": [
+    {
+      "name": "brand-os",
+      "source": "./",
+      "description": "Brand OS: brand decisions, book-backed rules and art direction as MCP tools"
+    }
+  ]
+}

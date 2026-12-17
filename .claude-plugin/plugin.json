@@ -1,0 +1,25 @@
+{
+  "name": "brand-os",
+  "version": "0.1.0",
+  "description": "A brand's approved decisions, 168 book-backed design and psychology rules, and an art-direction dialogue, served to Claude as MCP tools",
+  "author": {
+    "name": "itsschirag"
+  },
+  "repository": "https://github.com/itsschirag/brand-os",
+  "keywords": [
+    "brand",
+    "design",
+    "rules",
+    "figma",
+    "mcp"
+  ],
+  "mcpServers": {
+    "brand-os": {
+      "command": "${CLAUDE_PLUGIN_ROOT}/scripts/brandos-mcp",
+      "args": [],
+      "env": {
+        "BRANDOS_BRANDS": "${CLAUDE_PROJECT_DIR}/.brand-os/brands"
+      }
+    }
+  }
+}
