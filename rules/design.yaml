@@ -628,7 +628,7 @@
   engines: [ui]
   rule: "Never lose people's work, let them undo actions, and ask for confirmation only where undo is impossible."
   check: "Closing, crashing or timing out keeps the work or offers to save it; destructive actions can be undone, and any confirmation names what will be lost."
-  applies_when: "Any destructive action: prefer undo; confirm only where undo is impossible."
+  applies_when: "Anywhere people's work could be lost: closing, crashes, timeouts and destructive actions. For destructive actions, prefer undo; confirm only where undo is impossible."
   why: "People will make mistakes, so mistakes should be cheap. Undo beats confirmation, because people are sure right after they ask for something."
   evidence: expert_opinion
   informed_by: "Norman, Weinschenk, Wheeler and Meyerson"
@@ -1171,7 +1171,7 @@
   stages: [launch, grow, mature]
   engines: [ui, advertising]
   rule: "Finished work uses current brand colors and fonts."
-  check: "check_design fails on retired colors and on colors or fonts that are not in the brand, naming the nearest approved value."
+  check: "check_design fails on colors and fonts that are not in the brand: a retired color names its current replacement, another off-brand color names the nearest approved color, and an off-brand font lists the approved fonts. It checks only the colors, pairs and fonts passed in."
   evidence: house_rule
   informed_by: "Brand OS"
 - id: not-color-alone

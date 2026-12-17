@@ -1,0 +1,42 @@
+# Final recheck, 2026-12-17: rules that last failed, and rules changed after the audit.
+- id: extension-fits-focus
+  verdict: PASS
+  reason: 'Fix landed: gap-17 now cites p52 (''The most common reason for loss of focus is ILL-CONSIDERED BRAND EXTENSIONS''), and gap-06 p54 supports both the check (good extensions reinforce focus) and ''trading long-term value for short-term profit'' (bad extensions chase short-term profits at the expense of long-term brand value).'
+- id: name-easy-to-use
+  verdict: PASS
+  reason: 'Fix landed: the why now matches dbi p62 (spoken, written and shared countless times across myriad digital and physical touchpoints, in perpetuity). Rule matches dbi p62 (easy to say and spell, memorable) and gap p92 (easy spelling and pronunciation); the check''s context part matches dbi p165 (always examine a name in context, say names out loud).'
+- id: new-look-known-use
+  verdict: PASS
+  reason: 'Fix landed: evidence is now expert_opinion, which fits Bernays p404 (opinion), bcit p15 (design-history observation), Norman p168 and p178 (observation) and Weinschenk p185 (takeaways). The why and check match the pages: new things in accustomed ways, too much change alienates, novelty captures attention while consistency helps task completion.'
+- id: not-color-alone
+  verdict: PASS
+  reason: 'Fix landed: judge is now human. The check matches wein p36 (a redundant coding scheme wherever color gives meaning) and WCAG 2.2 1.4.1 Use of Color, and its description of the tools is accurate: check_core (check_palette, brandos validate) warns on simulated color-blind distance between non-neutral palette colors, and check_design reports color-blind confusion under not_checked. The distance threshold is honestly called a house heuristic.'
+- id: sketch-before-commission
+  verdict: PASS
+  reason: 'Fix landed: the rule now says at least three directions (consistent with try-many-ideas), the why describes bcit p44 accurately (three to five roughs; hand-drawn comps are often more cost-effective, for example for photos not yet taken), and note bcit-81 was corrected to match p44. dbi p183 (most challenging applications, real scenarios) and p187 (produce real applications before finalizing standards) support the real-layout part. Minor: BCIT''s three to five roughs explore one concept rather than separate directions, but the why does not claim otherwise.'
+- id: people-in-art-consent
+  verdict: PASS
+  reason: 'Fix landed verbatim: the why no longer says people own their likeness, describes property releases as good practice, and says the books do not cover releases. Honestly labelled house_rule; requiring property releases at must_pass is a stricter house choice, which is allowed.'
+- id: motion-can-be-stopped
+  verdict: PASS
+  reason: 'Fix landed: informed_by gives 2.2.2 Pause, Stop, Hide (A) and 2.3.1 Three Flashes (A) correctly, and labels honoring reduced motion as Brand OS policy following 2.3.3 (AAA). The flash limit is in the rule and check. The rule is stricter than WCAG where it differs (pause control for any autoplay over five seconds; no flash over three a second with no threshold exception), which is fine for a must_pass house standard.'
+- id: recognizable-without-name
+  verdict: FAIL
+  reason: 'The expert_opinion label and the new why are supported: gap p127 (if you cannot tell who is talking with the trademark covered, the voice is not distinctive), dbi p167 (Bierut: cover the logo and still identify the company) and sharp p6 (research what the distinctive assets are). But informed_by says "Sharp, Romaniuk": the two sources that carry the rule, Neumeier and Wheeler and Meyerson quoting Bierut, are not named, and no cited page attributes this idea to Romaniuk (she appears in the Sharp extract only as a contributor and study lead on p3 and p14).'
+  fix: 'informed_by: "Neumeier, Wheeler and Meyerson (quoting Bierut), Sharp"'
+- id: use-approved-values
+  verdict: FAIL
+  reason: 'Honest house_rule, and check_design (brandos/checks.py) does fail with errors on retired colors and on colors and fonts outside the brand. But "naming the nearest approved value" is true only for colors that are not in the brand: a retired color names its current replacement, and an off-brand font lists all approved fonts, not the nearest one. Also check_design checks only the values passed in (its not_checked says so), which the check should state for a must_pass code rule.'
+  fix: 'check: "check_design fails on colors and fonts that are not in the brand: a retired color names its current replacement, another off-brand color names the nearest approved color, and an off-brand font lists the approved fonts. It checks only the colors, pairs and fonts passed in."'
+- id: one-lead-message
+  verdict: PASS
+  reason: 'applies_when matches the conflicts.yaml fits and resolution (lead promise in media, varied wording; signals inside a product handled by few-true-alerts). The rule, check and why match miller p23 (repeat simple, relevant messages), miller p48 (one simple desire; too many conflicting story gaps), and dbi p38 (coherent message; reinforce messaging without simply repeating it). expert_opinion is the right label.'
+- id: honest-comparisons
+  verdict: PASS
+  reason: 'applies_when matches conflicts.yaml (any price or product comparison, rivals included, compared fairly), and the resolution allowing fair comparison rests on kahneman p352 (comparative judgment is more stable unless someone who controls what you see rigs it). research is supported by the anchoring experiments on kahneman p118 and the contrast studies on cialdini p19; cialdini p18 (inflated "Reduced from" price) and p21 (setup houses not meant to be sold) support the check.'
+- id: undo-and-keep-work
+  verdict: FAIL
+  reason: 'The rule, check and why are supported (norman p218 reverse actions or make the irreversible harder; p222 undo is the strongest tool and confirmations are ill-timed; p162 lock-ins prevent exiting without saving; wein p113; dbi p96). But the new applies_when, "Any destructive action", is narrower than the rule and check: keeping work on closing, crashing or timing out is not a destructive action by the person, so the scope that README and AGENTS.md say tells where the rule fits leaves out half the rule. conflicts.yaml''s "fits" covers only the confirmation-versus-undo trade-off, so it should not be copied as the whole scope. (Crash and timeout recovery are not on the cited pages, which only cover exiting; that is acceptable as an extension but should not be read as book support.)'
+  fix: 'applies_when: "Anywhere people''s work could be lost: closing, crashes, timeouts and destructive actions. For destructive actions, prefer undo; confirm only where undo is impossible."'
+# Follow-up, 2026-12-17: the three FAIL fixes above were applied exactly as written
+# (recognizable-without-name informed_by, use-approved-values check, undo-and-keep-work applies_when).
