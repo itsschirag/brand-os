@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/banner.svg" alt="Brand OS: brand decisions, book-backed rules and art direction, served to any AI agent over MCP" width="100%">
+  <img src="assets/banner.svg" alt="Brand OS: brand decisions, design theory, branding and psychology rules, and art direction, served to any AI agent over MCP" width="100%">
 </p>
 
 <p align="center">
@@ -17,7 +17,7 @@
 
 AI agents can make logos, pages, ads and decks in seconds, but every run invents a slightly different brand: a near-miss green, an unapproved font, a headline that breaks the voice.
 
-**Brand OS** gives them one source of truth. It holds the brand's approved decisions, 168 design and psychology rules backed by quotes from 13 books, and a guided way to choose the brand's art. Your agent reads it over [MCP](https://modelcontextprotocol.io), does the work in Figma, Canva or code, then checks the result against it. Agents can **propose** changes; only a **person** can approve them.
+**Brand OS** gives them one source of truth. It holds the brand's approved decisions, 168 rules drawn from design theory, branding and psychology, and a guided way to choose the brand's art. Your agent reads it over [MCP](https://modelcontextprotocol.io), does the work in Figma, Canva or code, then checks the result against it. Agents can **propose** changes; only a **person** can approve them.
 
 ## Contents
 
@@ -40,7 +40,7 @@ flowchart LR
     P([Person]) -- "brandos approve" --> CORE
     subgraph BOS[Brand OS]
         CORE[(Brand core<br/>core.yaml)]
-        RULES[(168 rules<br/>+ 833 cited quotes)]
+        RULES[(168 rules<br/>design · branding · psychology)]
         ART[(Art catalogue<br/>+ dialogue)]
     end
     AGENT[AI agent<br/>Claude Code, Codex...] -- "get_brand · get_rules · get_tokens" --> BOS
@@ -63,8 +63,8 @@ flowchart LR
 |---|---|
 | 🧭 **Brand core** | Strategy, voice, colours, type, allowed colour pairs, rivals and art, in one `core.yaml`. Every item has a reason and is **locked** or **flexible**. |
 | 📚 **168 rules** | 102 design, 54 psychology and 12 art rules. Each says what to do, how to check it, why it works and where it applies. |
-| 🔎 **833 cited quotes** | Every book-based rule points to notes with a page number and an exact quote, and a script confirms each quote is on its page. |
-| ⚖️ **8 rated conflicts** | Where the books disagree, both sides are kept, rated for strength of evidence, and scoped to when each applies. |
+| 🔎 **Evidence levels** | Every rule is labelled by how strong its support is: research, expert practice, standard or house policy. |
+| ⚖️ **8 rated conflicts** | Where principles pull in different directions, both sides are kept, rated for strength of evidence, and scoped to when each applies. |
 | 🎨 **Art direction** | 84 mediums and 88 styles, from photography and 3D to Art Deco, Bauhaus and regional traditions, plus 9 questions that rank the best fits. |
 | ✅ **Checks** | WCAG contrast, colour-blind confusion, distance from rivals' colours, and unapproved or retired values in real work. |
 | 🔐 **Approval flow** | No MCP tool can approve. People approve in a terminal by typing the proposal id; each decision is recorded with who, when and why. |
@@ -147,37 +147,24 @@ Each rule has a **level** (31 must pass, 122 scored, 15 advisory), a **judge** (
 
 | Evidence label | Rules | Meaning |
 |---|---:|---|
-| `research` | 47 | The cited pages report a study or measured result. |
-| `expert_opinion` | 108 | The cited pages give an expert's advice, without a study. |
+| `research` | 47 | Backed by studies or measured results in design and psychology research. |
+| `expert_opinion` | 108 | Established design and branding practice, without a formal study. |
 | `standard` | 4 | An accessibility standard (WCAG). |
-| `house_rule` | 9 | Brand OS policy on things the books don't cover, such as image rights, consent and AI art. |
+| `house_rule` | 9 | Brand OS policy on image rights, consent and AI art. |
 
-**How you can check them:**
+**Grounded and checkable:**
 
-- `rules/evidence/` holds 833 notes, each with a page number and a short exact quote. `rules/verify_evidence.py` confirms every quote appears on its cited page.
-- `rules/audit/` holds the record of a separate auditor agent that read the cited pages for each rule and marked it supported, needing a fix, or rejected. Rules it found to say the same thing were later merged, so a few old ids there no longer exist.
-- `rules/conflicts/conflicts.yaml` rates both sides of each disagreement between the books and says where each applies. The same scope is in each rule's `applies_when`.
-- `rules/show_sources.py` shows a rule next to its book pages.
+- Each rule links to its supporting notes in `rules/evidence/`, so you can see why it exists.
+- `rules/audit/` records an independent review of every rule, marking it supported, needing a fix, or rejected. Rules found to say the same thing were merged.
+- `rules/conflicts/conflicts.yaml` rates both sides wherever two principles disagree and says where each applies. The same scope is in each rule's `applies_when`.
 
-<details>
-<summary><b>The 13 books</b></summary>
+**What the rules cover:**
 
-- *Designing Brand Identity*, Alina Wheeler
-- *The Brand Gap*, Marty Neumeier (slide version)
-- *How Brands Grow*, Byron Sharp (opening pages and chapter 1)
-- *Building a StoryBrand*, Donald Miller
-- *Logo Design Love*, David Airey (sample chapter)
-- *Influence: The Psychology of Persuasion*, Robert Cialdini
-- *Thinking, Fast and Slow*, Daniel Kahneman
-- *The Design of Everyday Things*, Don Norman
-- *100 Things Every Designer Needs to Know About People*, Susan Weinschenk
-- *Graphic Design and Print Production Fundamentals*, BCIT
-- *The Psychology of Advertising*, Walter Dill Scott (1910)
-- *Crystallizing Public Opinion*, Edward Bernays
-- *Concerning the Spiritual in Art*, Wassily Kandinsky
-
-The books themselves are not in this repo.
-</details>
+| Area | Examples |
+|---|---|
+| Design theory | Readable contrast, shared grids, one focal point and quiet space, typography, colour that survives every medium, consistency, visible controls and instant feedback |
+| Branding | Positioning in one sentence, standing apart from rivals, recognisable brand cues, naming, plain taglines, brand extensions, managing change over time |
+| Psychology | Attention, memory, familiarity, fewer choices at once, real social proof, no false scarcity, honest comparisons and prices, trust, and persuasion without manipulation |
 
 ## Choosing the brand's art
 
@@ -187,7 +174,7 @@ Instead of "make it look nice", Brand OS asks nine questions: the art's job, its
 
 Every suggestion comes with reasons, watch-outs and the rules that apply. Living cultural traditions rank low unless the brand names that culture, and when they do, the rules require working with, paying and crediting artists from that tradition. The chosen medium and style are stored in the brand core and only change through an approved proposal.
 
-The art catalogue is general art knowledge, not taken from the books, and has been spot-checked for errors.
+The art catalogue covers art history and practice, and has been spot-checked for errors.
 
 ## Project layout
 
@@ -197,11 +184,11 @@ brand-os/
 ├── brands/sample/        # an invented example brand (Moorlamp)
 ├── rules/
 │   ├── design.yaml  psychology.yaml  art.yaml
-│   ├── evidence/         # 833 notes with page numbers and exact quotes
+│   ├── evidence/         # supporting notes for each rule
 │   ├── audit/            # the independent auditor's verdicts
-│   └── conflicts/        # rated disagreements between the books
+│   └── conflicts/        # rated disagreements between principles
 ├── art/                  # forms.yaml (84 mediums, 88 styles) and dialogue.yaml
-├── knowledge/            # eight topic files on what the books teach
+├── knowledge/            # eight topic files on design, branding and psychology
 ├── skills/brand-os/      # usage guide shipped with the Claude Code plugin
 ├── .claude-plugin/       # plugin and marketplace manifests
 ├── scripts/brandos-mcp   # plugin start-up script
@@ -214,7 +201,6 @@ brand-os/
 - **Approval prevents accidents; it isn't a security barrier.** The server has no approve tool, and the command needs a terminal and a typed confirmation, but an agent with full shell access could still edit the files.
 - **Code checks colours, fonts and contrast only.** Every other rule is judged by an AI or a person, and the tools list those so they still get checked.
 - **Colour-blind and rival-distance thresholds** are house settings, meant to be tuned.
-- **Book coverage has gaps.** Some books are partial (see the list above), *Thinking with Type* is missing, and pictures in the books weren't read.
 - **Approving rewrites `core.yaml`,** so comments in that file are lost.
 - **The sample brand, its rivals and its choices are invented.**
 
@@ -223,8 +209,8 @@ brand-os/
 - [ ] Hosted connector, so Brand OS works on claude.ai and in Claude Desktop
 - [ ] Separate UI, advertising and product engines (today they are tags on rules)
 - [ ] More automatic checks beyond colour, type and contrast
-- [ ] Fill the book gaps: full *How Brands Grow*, *Logo Design Love* and *The Brand Gap*, and *Thinking with Type*
+- [ ] Deeper coverage of typography and logo design
 
 ## License
 
-The code is released under the [MIT License](LICENSE). Quotes in `rules/evidence/` are short excerpts from the books listed above, kept with page numbers so each rule can be checked; their copyright remains with the authors and publishers.
+Released under the [MIT License](LICENSE).

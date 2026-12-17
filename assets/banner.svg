@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="420" viewBox="0 0 1280 420" role="img" aria-labelledby="t d">
   <title id="t">Brand OS</title>
-  <desc id="d">Brand OS: brand decisions, book-backed rules and art direction, served to any AI agent. 168 rules, 833 cited quotes, 13 books, 11 MCP tools.</desc>
+  <desc id="d">Brand OS: brand decisions, design theory, branding and psychology rules, and art direction, served to any AI agent. 168 rules, 102 design, 54 psychology, 11 MCP tools.</desc>
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#10201B"/>
@@ -23,7 +23,7 @@
   <g font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
     <text x="72" y="96" fill="#E8A33D" font-size="15" font-weight="700" letter-spacing="4">BRAND OPERATING SYSTEM</text>
     <text x="68" y="186" fill="#FAF6EE" font-family="Georgia, 'Times New Roman', serif" font-size="96" font-weight="700" letter-spacing="-2">Brand OS</text>
-    <text x="72" y="236" fill="#D8D2C4" font-size="24">Brand decisions, book-backed rules and art direction,</text>
+    <text x="72" y="236" fill="#D8D2C4" font-size="24">Design theory, branding and psychology rules,</text>
     <text x="72" y="268" fill="#D8D2C4" font-size="24">served to any AI agent over MCP.</text>
 
     <g font-size="15" fill="#FAF6EE">
@@ -34,13 +34,13 @@
       </g>
       <g transform="translate(216 318)">
         <rect width="132" height="58" rx="12" fill="#FAF6EE" fill-opacity="0.07" stroke="#FAF6EE" stroke-opacity="0.14"/>
-        <text x="16" y="27" font-size="22" font-weight="700" fill="#FAF6EE">833</text>
-        <text x="16" y="46" font-size="13" fill="#B9B2A3">cited quotes</text>
+        <text x="16" y="27" font-size="22" font-weight="700" fill="#FAF6EE">102</text>
+        <text x="16" y="46" font-size="13" fill="#B9B2A3">design rules</text>
       </g>
       <g transform="translate(360 318)">
         <rect width="132" height="58" rx="12" fill="#FAF6EE" fill-opacity="0.07" stroke="#FAF6EE" stroke-opacity="0.14"/>
-        <text x="16" y="27" font-size="22" font-weight="700" fill="#FAF6EE">13</text>
-        <text x="16" y="46" font-size="13" fill="#B9B2A3">books</text>
+        <text x="16" y="27" font-size="22" font-weight="700" fill="#FAF6EE">54</text>
+        <text x="16" y="46" font-size="13" fill="#B9B2A3">psychology rules</text>
       </g>
       <g transform="translate(504 318)">
         <rect width="132" height="58" rx="12" fill="#FAF6EE" fill-opacity="0.07" stroke="#FAF6EE" stroke-opacity="0.14"/>
