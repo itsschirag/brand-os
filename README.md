@@ -1,65 +1,230 @@
-# Brand OS
+<p align="center">
+  <img src="assets/banner.svg" alt="Brand OS: brand decisions, book-backed rules and art direction, served to any AI agent over MCP" width="100%">
+</p>
 
-One versioned record of a brand, served over MCP to any agent. Brand OS stores decisions, rules and approved values.
-Your agent (Claude Code, Codex or another) connects it to Figma, Canva and other tools.
+<p align="center">
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-1F5C4A"></a>
+  <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-1F5C4A">
+  <img alt="MCP server" src="https://img.shields.io/badge/MCP-11%20tools-E8A33D">
+  <img alt="Claude Code plugin" src="https://img.shields.io/badge/Claude%20Code-plugin-E8A33D">
+</p>
 
-## Commands
+<p align="center">
+  <b>One versioned record of a brand, and the rulebook your AI agents follow when they design for it.</b>
+</p>
 
-Run from this folder:
+---
 
-    .venv/bin/brandos validate sample          # check files and palette
-    .venv/bin/brandos proposals sample         # changes waiting for you
-    .venv/bin/brandos approve sample p0001     # review and approve one
-    .venv/bin/brandos reject sample p0001
-    .venv/bin/python -m pytest                 # tests
+AI agents can make logos, pages, ads and decks in seconds, but every run invents a slightly different brand: a near-miss green, an unapproved font, a headline that breaks the voice.
 
-## Install as a Claude Code plugin
+**Brand OS** gives them one source of truth. It holds the brand's approved decisions, 168 design and psychology rules backed by quotes from 13 books, and a guided way to choose the brand's art. Your agent reads it over [MCP](https://modelcontextprotocol.io), does the work in Figma, Canva or code, then checks the result against it. Agents can **propose** changes; only a **person** can approve them.
 
-    /plugin marketplace add itsschirag/brand-os
-    /plugin install brand-os@brand-os
+## Contents
 
-You need [uv](https://docs.astral.sh/uv/), or Python 3.11+ with `venv` (on Debian/Ubuntu: `sudo apt install python3-venv`).
-The first start builds a private Python environment, which takes a minute.
+- [How it works](#how-it-works)
+- [What's inside](#whats-inside)
+- [Quick start](#quick-start)
+- [MCP tools](#mcp-tools)
+- [Commands](#commands)
+- [The rules, and how they're backed](#the-rules-and-how-theyre-backed)
+- [Choosing the brand's art](#choosing-the-brands-art)
+- [Project layout](#project-layout)
+- [Limits](#limits)
+- [Roadmap](#roadmap)
+- [License](#license)
 
-- Brands are stored in your project, in `.brand-os/brands/<id>/`. Commit that folder with your project if you want to keep its history.
+## How it works
+
+```mermaid
+flowchart LR
+    P([Person]) -- "brandos approve" --> CORE
+    subgraph BOS[Brand OS]
+        CORE[(Brand core<br/>core.yaml)]
+        RULES[(168 rules<br/>+ 833 cited quotes)]
+        ART[(Art catalogue<br/>+ dialogue)]
+    end
+    AGENT[AI agent<br/>Claude Code, Codex...] -- "get_brand · get_rules · get_tokens" --> BOS
+    AGENT -- "design with exact values" --> TOOLS[Figma · Canva · code]
+    TOOLS -- "values read back" --> AGENT
+    AGENT -- "check_design" --> BOS
+    AGENT -- "propose_change" --> PROP[/Proposal/]
+    PROP --> P
+```
+
+1. **Read.** The agent fetches the brand, the rules that apply to the job, and exact design tokens.
+2. **Make.** It works in whatever tool it's connected to, using only approved values.
+3. **Check.** It reads the real colours, pairs and fonts back out of that tool and runs `check_design`.
+4. **Propose.** If the brand should change, it files a proposal with a reason, and evidence for locked items.
+5. **Approve.** A person reviews it in a terminal. The version goes up and the old one is kept in `history/`.
+
+## What's inside
+
+| | |
+|---|---|
+| 🧭 **Brand core** | Strategy, voice, colours, type, allowed colour pairs, rivals and art, in one `core.yaml`. Every item has a reason and is **locked** or **flexible**. |
+| 📚 **168 rules** | 102 design, 54 psychology and 12 art rules. Each says what to do, how to check it, why it works and where it applies. |
+| 🔎 **833 cited quotes** | Every book-based rule points to notes with a page number and an exact quote, and a script confirms each quote is on its page. |
+| ⚖️ **8 rated conflicts** | Where the books disagree, both sides are kept, rated for strength of evidence, and scoped to when each applies. |
+| 🎨 **Art direction** | 84 mediums and 88 styles, from photography and 3D to Art Deco, Bauhaus and regional traditions, plus 9 questions that rank the best fits. |
+| ✅ **Checks** | WCAG contrast, colour-blind confusion, distance from rivals' colours, and unapproved or retired values in real work. |
+| 🔐 **Approval flow** | No MCP tool can approve. People approve in a terminal by typing the proposal id; each decision is recorded with who, when and why. |
+| 🧠 **Knowledge** | Eight topic files that explain the reasoning behind the rules, from brand strategy to production. |
+
+## Quick start
+
+### Option 1: Claude Code plugin
+
+```text
+/plugin marketplace add itsschirag/brand-os
+/plugin install brand-os@brand-os
+```
+
+You need [uv](https://docs.astral.sh/uv/), or Python 3.11+ with `venv` (on Debian/Ubuntu: `sudo apt install python3-venv`). The first start builds a private Python environment, which takes about a minute.
+
+- Brands are stored in your project, in `.brand-os/brands/<id>/`. Commit that folder if you want to keep its history.
 - Start a brand from your project folder with `~/.claude/plugins/data/<brand-os folder>/brandos new <id> "<Name>"`, then replace every value in its `core.yaml`.
-- The same `brandos` command approves changes. Claude shows its full path whenever it proposes a change.
-- The plugin works in Claude Code and in Cowork in the desktop app. claude.ai needs a hosted connector, which this repo doesn't include yet.
+- The same `brandos` command approves changes. Claude shows its full path whenever it proposes one.
+- The plugin works in Claude Code and in Cowork in the desktop app. claude.ai needs a hosted connector, which isn't built yet.
 
-## Connect an agent (from a clone of this repo)
+### Option 2: from source, with any MCP client
 
-- **Claude Code:** copy `.mcp.example.json` to `.mcp.json`, replace `/path/to/brand-os` with this folder's full path, then start Claude Code here and accept the `brand-os` server.
+```bash
+git clone https://github.com/itsschirag/brand-os.git
+cd brand-os
+python3 -m venv .venv && .venv/bin/pip install -e ".[dev]"
+# or, with uv:  uv venv && uv pip install -e ".[dev]"
+
+.venv/bin/brandos validate sample      # check the invented sample brand
+.venv/bin/python -m pytest             # run the tests
+```
+
+Then connect your agent:
+
+- **Claude Code:** copy `.mcp.example.json` to `.mcp.json`, replace `/path/to/brand-os` with this folder's full path, start Claude Code here and accept the `brand-os` server.
 - **Codex:** `codex mcp add brand-os -- /path/to/brand-os/.venv/bin/brandos-mcp`
-- **Other MCP clients:** add a stdio server that runs `/path/to/brand-os/.venv/bin/brandos-mcp`.
+- **Any other MCP client:** add a stdio server that runs `/path/to/brand-os/.venv/bin/brandos-mcp`.
 
 Agents that don't read `AGENTS.md` still get a short version of it from the server.
 
-## Add a brand
+## MCP tools
 
-Copy `brands/sample/core.yaml` to `brands/<id>/core.yaml`, set `id` to the folder name, edit it, then run `validate`.
+| Tool | What it does |
+|---|---|
+| `list_brands` | Lists the available brand ids. |
+| `get_brand` | Returns the approved brand, or one section: strategy, voice, colours, type, pairs, competitors, art or decisions. |
+| `get_rules` | Returns rules, optionally filtered by stage (discover → mature) and engine (brand, ui, advertising, product). |
+| `get_tokens` | Returns approved colours and fonts as design tokens, ready for Figma or code. |
+| `check_palette` | Checks the brand's own palette for contrast, colour-blind confusion and closeness to rivals. |
+| `check_design` | Compares the colours, pairs and fonts found in real work with the approved brand. |
+| `propose_change` | Suggests a change with a reason. Locked items need evidence. Nothing changes until a person approves. |
+| `list_proposals` | Lists changes waiting for a decision. |
+| `get_art_dialogue` | Returns the 9 questions to ask before choosing art. |
+| `get_art_catalog` | Returns the art mediums or styles, optionally by group. |
+| `suggest_art` | Ranks medium and style pairings from the answers, with reasons, watch-outs and the rules that apply. |
 
-## Knowledge
+## Commands
 
-`knowledge/` sorts what the curated books teach into eight boxes. Start with `knowledge/README.md`.
+For people, in a terminal. Approving and rejecting only happen here.
 
-## Rules
+| Command | What it does |
+|---|---|
+| `brandos new <id> "<Name>"` | Starts a brand in `./.brand-os/brands/` from the sample's layout. Replace every value. |
+| `brandos validate <id>` | Checks the brand's files and palette. |
+| `brandos proposals <id>` | Lists open proposals. |
+| `brandos approve <id> <proposal>` | Shows the change and its checks, then asks you to type the id to approve. |
+| `brandos reject <id> <proposal>` | Rejects a proposal. |
+| `brandos art` | Asks the art questions and prints ranked suggestions. |
 
-- `rules/design.yaml` and `rules/psychology.yaml`: all rules (book-based rules cite notes; a few house rules and WCAG checks do not).
-- Each rule from a book lists its `sources`: notes in `rules/evidence/` with a page number and a short exact quote.
-- `rules/audit/` holds the independent auditor's verdict on each rule. Rules it found to say the same thing were later merged, so a few old ids there no longer exist.
-- `rules/conflicts/conflicts.yaml` lists rules that pull in different directions, rates the evidence for each side and says where each applies. The same scope is in each rule's `applies_when`.
+## The rules, and how they're backed
 
-## Art
+| File | Rules | Covers |
+|---|---:|---|
+| `rules/design.yaml` | 102 | Logos, colour, type, layout, UI/UX, naming, packaging, production |
+| `rules/psychology.yaml` | 54 | Persuasion, memory, attention, decisions, trust, honest marketing |
+| `rules/art.yaml` | 12 | Choosing and making art, rights, AI images, consent, accessibility |
 
-- `art/forms.yaml`: 84 art mediums (photography, illustration, 3D, motion and more) and 88 styles (art movements from Classical to Art Deco and Bauhaus, and regional traditions). This catalog is general art knowledge, not the books.
-- `art/dialogue.yaml`: the questions to ask before choosing. `suggest_art` (MCP) and `brandos art` (terminal) rank options from the answers.
-- `rules/art.yaml`: rules for choosing and making art. Book-based ones cite notes; rights, consent, AI and accessibility rules are labeled house rules or standards.
-- The chosen medium and style live in the brand core under `art`, changed only through an approved proposal.
+Each rule has a **level** (31 must pass, 122 scored, 15 advisory), a **judge** (code, AI or a person), the **stages** and **engines** it applies to, and an honest **evidence label**:
+
+| Evidence label | Rules | Meaning |
+|---|---:|---|
+| `research` | 47 | The cited pages report a study or measured result. |
+| `expert_opinion` | 108 | The cited pages give an expert's advice, without a study. |
+| `standard` | 4 | An accessibility standard (WCAG). |
+| `house_rule` | 9 | Brand OS policy on things the books don't cover, such as image rights, consent and AI art. |
+
+**How you can check them:**
+
+- `rules/evidence/` holds 833 notes, each with a page number and a short exact quote. `rules/verify_evidence.py` confirms every quote appears on its cited page.
+- `rules/audit/` holds the record of a separate auditor agent that read the cited pages for each rule and marked it supported, needing a fix, or rejected. Rules it found to say the same thing were later merged, so a few old ids there no longer exist.
+- `rules/conflicts/conflicts.yaml` rates both sides of each disagreement between the books and says where each applies. The same scope is in each rule's `applies_when`.
+- `rules/show_sources.py` shows a rule next to its book pages.
+
+<details>
+<summary><b>The 13 books</b></summary>
+
+- *Designing Brand Identity*, Alina Wheeler
+- *The Brand Gap*, Marty Neumeier (slide version)
+- *How Brands Grow*, Byron Sharp (opening pages and chapter 1)
+- *Building a StoryBrand*, Donald Miller
+- *Logo Design Love*, David Airey (sample chapter)
+- *Influence: The Psychology of Persuasion*, Robert Cialdini
+- *Thinking, Fast and Slow*, Daniel Kahneman
+- *The Design of Everyday Things*, Don Norman
+- *100 Things Every Designer Needs to Know About People*, Susan Weinschenk
+- *Graphic Design and Print Production Fundamentals*, BCIT
+- *The Psychology of Advertising*, Walter Dill Scott (1910)
+- *Crystallizing Public Opinion*, Edward Bernays
+- *Concerning the Spiritual in Art*, Wassily Kandinsky
+
+The books themselves are not in this repo.
+</details>
+
+## Choosing the brand's art
+
+Instead of "make it look nice", Brand OS asks nine questions: the art's job, its feel, where it will appear, how much is needed, budget, who makes it, the cultures involved, what rivals use, and what to avoid. It then ranks pairings of a **medium** (what the art is made with) and a **style** (the movement or period the look comes from).
+
+> **Example:** for the sample lamp brand, answering *explain* and *show the product*, a *technical, warm, heritage* feel, and *print* and *packaging* ranks **technical and cutaway illustration** first, with **Arts and Crafts** tied for the top style.
+
+Every suggestion comes with reasons, watch-outs and the rules that apply. Living cultural traditions rank low unless the brand names that culture, and when they do, the rules require working with, paying and crediting artists from that tradition. The chosen medium and style are stored in the brand core and only change through an approved proposal.
+
+The art catalogue is general art knowledge, not taken from the books, and has been spot-checked for errors.
+
+## Project layout
+
+```text
+brand-os/
+├── brandos/              # the program: models, store, checks, colour maths, art, MCP server, CLI
+├── brands/sample/        # an invented example brand (Moorlamp)
+├── rules/
+│   ├── design.yaml  psychology.yaml  art.yaml
+│   ├── evidence/         # 833 notes with page numbers and exact quotes
+│   ├── audit/            # the independent auditor's verdicts
+│   └── conflicts/        # rated disagreements between the books
+├── art/                  # forms.yaml (84 mediums, 88 styles) and dialogue.yaml
+├── knowledge/            # eight topic files on what the books teach
+├── skills/brand-os/      # usage guide shipped with the Claude Code plugin
+├── .claude-plugin/       # plugin and marketplace manifests
+├── scripts/brandos-mcp   # plugin start-up script
+├── tests/
+└── AGENTS.md             # how agents should work with Brand OS
+```
 
 ## Limits
 
-- The server has no approve tool, and the command needs a terminal and a typed confirmation. This prevents accidents;
-  it is not a security barrier. An agent with full shell access could still edit the files.
-- Color-blindness and competitor thresholds are house heuristics to tune.
-- `brands/sample`, its competitors and its choices are invented.
-- Approving a change rewrites `core.yaml`, so comments in that file are lost.
+- **Approval prevents accidents; it isn't a security barrier.** The server has no approve tool, and the command needs a terminal and a typed confirmation, but an agent with full shell access could still edit the files.
+- **Code checks colours, fonts and contrast only.** Every other rule is judged by an AI or a person, and the tools list those so they still get checked.
+- **Colour-blind and rival-distance thresholds** are house settings, meant to be tuned.
+- **Book coverage has gaps.** Some books are partial (see the list above), *Thinking with Type* is missing, and pictures in the books weren't read.
+- **Approving rewrites `core.yaml`,** so comments in that file are lost.
+- **The sample brand, its rivals and its choices are invented.**
+
+## Roadmap
+
+- [ ] Hosted connector, so Brand OS works on claude.ai and in Claude Desktop
+- [ ] Separate UI, advertising and product engines (today they are tags on rules)
+- [ ] More automatic checks beyond colour, type and contrast
+- [ ] Fill the book gaps: full *How Brands Grow*, *Logo Design Love* and *The Brand Gap*, and *Thinking with Type*
+
+## License
+
+The code is released under the [MIT License](LICENSE). Quotes in `rules/evidence/` are short excerpts from the books listed above, kept with page numbers so each rule can be checked; their copyright remains with the authors and publishers.

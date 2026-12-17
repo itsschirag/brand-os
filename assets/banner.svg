@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="420" viewBox="0 0 1280 420" role="img" aria-labelledby="t d">
+  <title id="t">Brand OS</title>
+  <desc id="d">Brand OS: brand decisions, book-backed rules and art direction, served to any AI agent. 168 rules, 833 cited quotes, 13 books, 11 MCP tools.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#10201B"/>
+      <stop offset="1" stop-color="#16110C"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.82" cy="0.42" r="0.5">
+      <stop offset="0" stop-color="#E8A33D" stop-opacity="0.30"/>
+      <stop offset="1" stop-color="#E8A33D" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M32 0H0V32" fill="none" stroke="#FAF6EE" stroke-opacity="0.045" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <rect width="1280" height="420" rx="24" fill="url(#bg)"/>
+  <rect width="1280" height="420" rx="24" fill="url(#grid)"/>
+  <rect width="1280" height="420" rx="24" fill="url(#glow)"/>
+
+  <!-- Left: wordmark and message -->
+  <g font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+    <text x="72" y="96" fill="#E8A33D" font-size="15" font-weight="700" letter-spacing="4">BRAND OPERATING SYSTEM</text>
+    <text x="68" y="186" fill="#FAF6EE" font-family="Georgia, 'Times New Roman', serif" font-size="96" font-weight="700" letter-spacing="-2">Brand OS</text>
+    <text x="72" y="236" fill="#D8D2C4" font-size="24">Brand decisions, book-backed rules and art direction,</text>
+    <text x="72" y="268" fill="#D8D2C4" font-size="24">served to any AI agent over MCP.</text>
+
+    <g font-size="15" fill="#FAF6EE">
+      <g transform="translate(72 318)">
+        <rect width="132" height="58" rx="12" fill="#FAF6EE" fill-opacity="0.07" stroke="#FAF6EE" stroke-opacity="0.14"/>
+        <text x="16" y="27" font-size="22" font-weight="700" fill="#FAF6EE">168</text>
+        <text x="16" y="46" font-size="13" fill="#B9B2A3">rules</text>
+      </g>
+      <g transform="translate(216 318)">
+        <rect width="132" height="58" rx="12" fill="#FAF6EE" fill-opacity="0.07" stroke="#FAF6EE" stroke-opacity="0.14"/>
+        <text x="16" y="27" font-size="22" font-weight="700" fill="#FAF6EE">833</text>
+        <text x="16" y="46" font-size="13" fill="#B9B2A3">cited quotes</text>
+      </g>
+      <g transform="translate(360 318)">
+        <rect width="132" height="58" rx="12" fill="#FAF6EE" fill-opacity="0.07" stroke="#FAF6EE" stroke-opacity="0.14"/>
+        <text x="16" y="27" font-size="22" font-weight="700" fill="#FAF6EE">13</text>
+        <text x="16" y="46" font-size="13" fill="#B9B2A3">books</text>
+      </g>
+      <g transform="translate(504 318)">
+        <rect width="132" height="58" rx="12" fill="#FAF6EE" fill-opacity="0.07" stroke="#FAF6EE" stroke-opacity="0.14"/>
+        <text x="16" y="27" font-size="22" font-weight="700" fill="#FAF6EE">11</text>
+        <text x="16" y="46" font-size="13" fill="#B9B2A3">MCP tools</text>
+      </g>
+    </g>
+  </g>
+
+  <!-- Right: a brand core card with swatches, a rule and an approval -->
+  <g transform="translate(792 64)" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+    <rect x="22" y="22" width="400" height="292" rx="20" fill="#000" fill-opacity="0.35"/>
+    <rect width="400" height="292" rx="20" fill="#FAF6EE"/>
+    <text x="28" y="44" font-size="13" font-weight="700" fill="#1F5C4A" letter-spacing="2">CORE.YAML · v1.0</text>
+    <text x="372" y="44" font-size="13" fill="#6B665C" text-anchor="end">sample brand</text>
+
+    <g transform="translate(28 64)">
+      <rect width="62" height="62" rx="12" fill="#1F5C4A"/>
+      <rect x="72" width="62" height="62" rx="12" fill="#E8A33D"/>
+      <rect x="144" width="62" height="62" rx="12" fill="#1C1B19"/>
+      <rect x="216" width="62" height="62" rx="12" fill="#FAF6EE" stroke="#1C1B19" stroke-opacity="0.18"/>
+      <rect x="288" width="56" height="62" rx="12" fill="#B3261E"/>
+      <g font-size="11" fill="#6B665C" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace">
+        <text y="80">#1F5C4A</text><text x="72" y="80">#E8A33D</text><text x="144" y="80">#1C1B19</text><text x="216" y="80">#FAF6EE</text>
+      </g>
+    </g>
+
+    <g transform="translate(28 168)">
+      <rect width="344" height="44" rx="10" fill="#1F5C4A" fill-opacity="0.08"/>
+      <circle cx="22" cy="22" r="9" fill="#1F5C4A"/>
+      <path d="M17.5 22.2l3 3 6-6.4" fill="none" stroke="#FAF6EE" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="42" y="19" font-size="13" font-weight="700" fill="#1C1B19">readable-contrast · 16.0 : 1</text>
+      <text x="42" y="35" font-size="12" fill="#6B665C">ink on paper passes WCAG AA</text>
+    </g>
+
+    <g transform="translate(28 222)">
+      <rect width="344" height="44" rx="10" fill="#E8A33D" fill-opacity="0.16"/>
+      <circle cx="22" cy="22" r="9" fill="#E8A33D"/>
+      <text x="22" y="26.5" font-size="13" font-weight="700" fill="#1C1B19" text-anchor="middle">!</text>
+      <text x="42" y="19" font-size="13" font-weight="700" fill="#1C1B19">propose_change · colors.glow</text>
+      <text x="42" y="35" font-size="12" fill="#6B665C">waiting for a person to approve</text>
+    </g>
+  </g>
+</svg>
