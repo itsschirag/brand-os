@@ -11,7 +11,7 @@ import base64
 import html
 import re
 
-from ..checks import MIN_COMPETITOR_DISTANCE, MIN_CONTRAST, font_family
+from ..checks import MIN_COMPETITOR_DISTANCE, MIN_CONTRAST, font_family  # WCAG AA defaults: no Config here
 from ..color import contrast, distance
 from ..models import AnyProposal, BrandRef, ChangeSet, Color, Core, Item, Logo, Pattern, Patterns, Rule
 from .contracts import VOICE_KEYS, VOICE_SEPARATOR
@@ -132,10 +132,11 @@ def _colors(core: Core) -> str:
                      f'<span class="pair-big">Aa</span><span>Text set in {_e(p.foreground)} on {_e(p.background)}</span>'
                      f'</div><div class="pair-meta"><strong>{_e(p.foreground)} on {_e(p.background)}</strong>'
                      f'<span>{_e(p.use.replace("_", " "))}</span><span class="ratio">{_ratio(fg, bg)}</span>'
-                     f'<span class="{"pass" if ok else "fail"}">{"meets" if ok else "below"} {need}:1</span></div></div>')
+                     f'<span class="{"pass" if ok else "fail"}">{"meets" if ok else "below"} WCAG AA minimum {need}:1</span></div></div>')
     body = (f'<div class="swatches">{swatches}</div><h3>Approved pairs</h3>'
-            '<p class="intro">Set text only in these pairs. The number is the WCAG contrast ratio, '
-            'measured from the approved values; the floor is WCAG 2.2 AA for that use.</p>'
+            '<p class="intro">Set text only in these pairs. The number is the WCAG contrast ratio, measured from the '
+            'approved values, shown against the WCAG 2.2 AA minimum for that use. The company&#x27;s own settings '
+            '(brandos.toml) may be stricter; <code>brandos validate</code> checks the pairs against those.</p>'
             f'<div class="pairs">{"".join(pairs)}</div>')
     if core.competitors:
         lead = next(c.value for c in core.colors.values() if c.role == "lead")

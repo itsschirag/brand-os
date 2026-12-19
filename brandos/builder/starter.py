@@ -17,7 +17,16 @@ def _text_pairs(core: Core) -> list[Pair]:
     return sorted(pairs, key=lambda p: -contrast(core.colors[p.foreground].value, core.colors[p.background].value))
 
 
-def _named(pairs: list[Pair], most: int = 8) -> str:
+MOST_PAIRS = 8  # pairs named in one must line
+
+
+def _with(palette: list[str], pairs: list[Pair]) -> list[str]:
+    """The palette plus every colour the pairs name, in order, once: a pattern names only colours it lists."""
+    keys = [*palette, *(k for p in pairs for k in (p.foreground, p.background))]
+    return list(dict.fromkeys(keys))
+
+
+def _named(pairs: list[Pair], most: int = MOST_PAIRS) -> str:
     """'ink on paper, paper on lead', cut after `most` pairs so a must line stays short."""
     named = ", ".join(f"{p.foreground} on {p.background}" for p in pairs[:most])
     return named + (f" and {len(pairs) - most} more in core.yaml" if len(pairs) > most else "")
@@ -37,23 +46,26 @@ def starter_patterns(core: Core) -> Patterns:
     """Draft patterns for a social post, a website hero and a business card, built from the approved core's colour
     and type keys (FR-BB-08). Valid against the core, so Store.start_patterns accepts it unchanged.
 
-    Only keys the core holds are named, so the draft fits any palette. Functional colours stay out: they are kept
-    for errors and states. Every rule id named is a rule in rules/ (tests/test_builder_book.py checks them)."""
+    Only keys the core holds are named, so the draft fits any palette. Functional colours stay out unless a must
+    line has to name one (the brand's only text pair uses it): every colour a line names is in the pattern's
+    colours. Every rule id named is a rule in rules/ (tests/test_builder_book.py checks them)."""
     lead = _keys(core, "lead")[0]
     supports, neutrals = _keys(core, "support"), _keys(core, "neutral")
     palette = [lead, *supports, *neutrals]
     fonts, display, body = _fonts(core)
-    text = _text_pairs(core)
+    every = _text_pairs(core)
+    text = [p for p in every if p.foreground in palette and p.background in palette] or every  # brand pairs first
     readable = (f"Text uses approved pairs only: {_named(text)}" if text
                 else "The brand has no approved text pair yet; add one before setting any text")
-    on_lead = [p for p in text if p.background == lead]
+    named = text[:MOST_PAIRS]
+    on_lead = [p for p in every if p.background == lead][:1]
     accent = f"{supports[0]} as one small highlight, never as the main background" if supports else \
         f"{lead} as the one accent colour"
 
     social = Pattern(
         id="social-post", name="Social post", engine="advertising", tasks=["announcement", "how-to"],
         channels=["instagram", "linkedin"], sizes=["1080x1080", "1080x1350"], status="experimental",
-        reason=STARTER_REASON, colors=palette, fonts=fonts,
+        reason=STARTER_REASON, colors=_with(palette, named), fonts=fonts,
         must=[f"One message per post, with the headline set in {display} type",
               "The wordmark sits in the same corner on every post",
               readable],
@@ -68,7 +80,8 @@ def starter_patterns(core: Core) -> Patterns:
               else f"One main button, in {lead}; approve a text pair on {lead} for its label first")
     hero = Pattern(
         id="website-hero", name="Website hero", engine="ui", tasks=["home-page", "landing-page"], channels=["web"],
-        sizes=["1440x800", "390x700"], status="experimental", reason=STARTER_REASON, colors=palette, fonts=fonts,
+        sizes=["1440x800", "390x700"], status="experimental", reason=STARTER_REASON,
+        colors=_with(palette, named + on_lead), fonts=fonts,
         must=[f"The headline says what the brand offers, in {display} type",
               f"The promise sits under the headline, in {body} type",
               button,
@@ -81,7 +94,7 @@ def starter_patterns(core: Core) -> Patterns:
 
     card = Pattern(
         id="business-card", name="Business card", engine="brand", tasks=["business-card"], channels=["print"],
-        sizes=["1050x600"], status="experimental", reason=STARTER_REASON, colors=palette, fonts=fonts,
+        sizes=["1050x600"], status="experimental", reason=STARTER_REASON, colors=_with(palette, named), fonts=fonts,
         must=["The logo keeps its clear space and is never shown below its minimum size",
               f"Name and contact details in {body} type, large enough to read at arm's length",
               readable],

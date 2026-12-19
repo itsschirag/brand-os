@@ -84,6 +84,20 @@ def test_starter_patterns_follow_a_core_with_other_keys():
     assert set(hero.colors) == {"forest", "snow", "coal"} and set(hero.fonts) == {"headline", "text"}
 
 
+def test_every_colour_a_must_line_names_is_in_the_patterns_colours():
+    """The audit's core: the only text pair uses a functional colour, so the pattern must list it (store.py refuses a
+    pattern naming a colour it does not list only for colors, but a maker reads the must lines)."""
+    data = {**SAMPLE, "colors": {"lead": SAMPLE["colors"]["lead"], "alert": SAMPLE["colors"]["alert"],
+                                 "paper": {**SAMPLE["colors"]["paper"], "role": "functional"}},
+            "pairs": [{"foreground": "paper", "background": "lead", "use": "text"}], "type": {"x": SAMPLE["type"]["display"]}}
+    core = Core.model_validate(data)
+    for p in starter_patterns(core).patterns:
+        named = {k for line in p.must + p.free for k in core.colors if re.search(rf"\b{k}\b", line)}
+        assert named <= set(p.colors), (p.id, named - set(p.colors))
+    sample = starter_patterns(CORE)  # with brand pairs available, functional pairs are not named at all
+    assert all("alert" not in line for p in sample.patterns for line in p.must)
+
+
 def test_starter_patterns_need_type():
     with pytest.raises(BrandError, match="type"):
         starter_patterns(CORE.model_copy(update={"type": {}}))
@@ -99,6 +113,8 @@ def test_the_book_holds_every_approved_colour_and_pair_with_its_contrast_number(
         ratio = int(contrast(CORE.colors[p.foreground].value, CORE.colors[p.background].value) * 100) / 100
         assert f"{p.foreground} on {p.background}</strong>" in colours
         assert f"{ratio:.2f}:1" in colours
+    assert "meets WCAG AA minimum 4.5:1" in colours  # no Config in the signature: the floor is labelled as the default
+    assert "may be stricter" in colours
 
 
 def test_the_book_shows_strategy_voice_type_and_art():
