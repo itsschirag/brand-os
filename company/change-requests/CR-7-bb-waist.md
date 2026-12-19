@@ -62,7 +62,11 @@ sets), FR-BB-11 to FR-BB-13 (Rival, RivalExample), BR-BB-05 (existing records un
    (`propose_changes`, `rivals`, `add_rival`, `add_rival_example`, `logo`, `add_logo_version`, `set_logo_size`,
    `start_patterns`), each raising NotImplementedError until lane A; no existing line changes. New: the
    `brandos/builder/` package (contracts plus stub modules), `builder/README.md`, `builder/fonts.yaml` (no
-   entries), `tests/test_bb_waist.py`, `tests/test_golden_bb.py`, `tests/fixtures/bb/`.
+   entries), `tests/test_bb_waist.py`, `tests/test_golden_bb.py`, `tests/fixtures/bb/`. Outside the brief's
+   owned paths, two edits forced by the existing suite: `pyproject.toml` lists the new `brandos.builder` package
+   (`tests/test_adapters.py::test_every_package_and_script_is_shipped` fails otherwise; packaging the `builder/`
+   data is left to lane E, because the wheel test copies a fixed folder list), and `tests/fixtures/bb/` (evidence
+   for BR-BB-05, written by main's code before models.py changed).
 
 ## Blast radius
 Every Phase 0.5 lane reads models.py and the contracts; none may edit them after merge. Existing proposals,
