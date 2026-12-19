@@ -89,7 +89,8 @@ def palette_changes(core: Core, palette: Palette) -> list[Change]:
     """The change list that makes the brand's colours exactly the palette: set kept keys, add new ones, remove the
     rest, replace pairs (FR-BB-05, FR-BB-09). Every set and add carries the colour's `why` as its reason, so no
     colour keeps a reason written for an old value; a colour whose value and reason already match makes no change,
-    and neither does an unchanged pairs list.
+    and neither does an unchanged pairs list. The one exception is a lead whose value is unchanged (keep_lead, or a
+    drawn lead equal to the current one): the person chose to keep it, so it gets no change and needs no evidence.
 
     Sub-brand mode (core.extends set, the resolved view): only set and add. The pinned signature gives no way to see
     which keys the child's own record holds, and a child cannot remove a key only its parent holds (OQ-P0-08), so no
@@ -106,6 +107,8 @@ def palette_changes(core: Core, palette: Palette) -> list[Change]:
                                    item=Color(value=c.value, role=c.role, status="flexible", reason=c.why)))
         elif old.role != c.role:  # a set keeps the item's role, so it cannot turn one role into another
             raise BrandError(f"colors.{c.key} is a {old.role} colour in the brand but {c.role} in the palette")
+        elif c.role == "lead" and old.value == c.value:
+            continue  # a kept lead (keep_lead) stays as the person approved it: value, reason and status
         elif old.value != c.value or old.reason != c.why:  # a kept value still takes the palette's reason (CR-9)
             changes.append(SetValue(op="set", path=f"colors.{c.key}", value=c.value, reason=c.why))
     kept = {c.key for c in palette.colors}

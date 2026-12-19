@@ -269,12 +269,17 @@ def test_palette_changes_adds_keys_a_brand_lacks_and_skips_settled_colours(rival
     changes = palettes.palette_changes(core, p)
     added = [c for c in changes if isinstance(c, AddItem)]
     assert [c.path for c in added] == ["colors.support"] and added[0].item.role == "support"
+    assert "colors.lead" not in {c.path for c in changes}  # a kept lead keeps its value and reason
     by_path = {c.path: c for c in changes}
-    why = next(c.why for c in p.colors if c.role == "lead")
-    # kept lead, same value: only its reason is set (CR-9); with that reason in place too, no change at all
-    assert (by_path["colors.lead"].value, by_path["colors.lead"].reason) == ("#1F5C4A", why)
-    settled = core.model_copy(update={"colors": {**core.colors, "lead": core.colors["lead"].model_copy(update={"reason": why})}})
-    assert "colors.lead" not in {c.path for c in palettes.palette_changes(settled, p)}
+    ink_why = next(c.why for c in p.colors if c.key == "ink")
+    settled = core.model_copy(update={"colors": {**core.colors, "ink": core.colors["ink"].model_copy(
+        update={"value": colours(p)["ink"], "reason": "Old reason"})}})
+    reason_only = {c.path: c for c in palettes.palette_changes(settled, p)}["colors.ink"]
+    assert (reason_only.value, reason_only.reason) == (colours(p)["ink"], ink_why)  # other colours: reason-only set
+    settled = settled.model_copy(update={"colors": {**settled.colors, "ink": settled.colors["ink"].model_copy(
+        update={"reason": ink_why})}})
+    assert "colors.ink" not in {c.path for c in palettes.palette_changes(settled, p)}
+    assert by_path["colors.ink"].reason == ink_why
     assert apply(core, changes).colors["support"].value == colours(p)["support"]
 
 
@@ -422,3 +427,18 @@ def test_no_set_colour_keeps_its_old_reason(kids, brand):
         assert (got.status, got.role) == (before.colors[c.key].status, before.colors[c.key].role)
     if brand == "acme-kids":
         assert store.core("acme").colors["lead"].reason == before.colors["lead"].reason  # the parent is untouched
+
+
+def test_keep_lead_on_a_locked_lead_needs_no_lead_evidence(kids):
+    """The init repo's lead is locked. Keeping it makes no change on colors.lead, so the set is accepted and
+    approved with no evidence on any change; the lead keeps its value, reason and status."""
+    _, store = kids
+    before = store.core("acme")
+    assert before.colors["lead"].status == "locked"
+    p = palettes.suggest_palettes(before, PaletteAnswers(keep_lead=before.colors["lead"].value, seed=1), store.config).palettes[0]
+    changes = palettes.palette_changes(before, p)
+    assert "colors.lead" not in {c.path for c in changes} and changes
+    store.approve("acme", store.propose_changes("acme", changes, "Kept lead, new palette", [], "test-agent").id, "test-person")
+    after = store.core("acme")
+    assert after.colors["lead"] == before.colors["lead"]
+    assert {k: c.value for k, c in after.colors.items()} == colours(p)
