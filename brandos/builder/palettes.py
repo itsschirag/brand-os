@@ -87,16 +87,17 @@ def suggest_palettes(core: Core, answers: PaletteAnswers, config: Config, count:
 
 def palette_changes(core: Core, palette: Palette) -> list[Change]:
     """The change list that makes the brand's colours exactly the palette: set kept keys, add new ones, remove the
-    rest, replace pairs (FR-BB-05, FR-BB-09). An unchanged value or an unchanged pairs list makes no change.
+    rest, replace pairs (FR-BB-05, FR-BB-09). Every set and add carries the colour's `why` as its reason, so no
+    colour keeps a reason written for an old value; a colour whose value and reason already match makes no change,
+    and neither does an unchanged pairs list.
 
     Sub-brand mode (core.extends set, the resolved view): only set and add. The pinned signature gives no way to see
     which keys the child's own record holds, and a child cannot remove a key only its parent holds (OQ-P0-08), so no
     key is removed; colours outside the palette stay, and suggest_palettes checks the palette with them in place.
     Pairs are replaced only when they differ from the resolved pairs (the child's own list, or the parent's).
 
-    Each PaletteColor's `why` is the reason for that colour: an added colour carries it now, and a set will carry it
-    once SetValue has a reason field (CR-9, lane A). A removed key that patterns.yaml names makes the store refuse to
-    approve the set (lane A), so a palette that drops such a key needs the person to edit the pattern first."""
+    A removed key that patterns.yaml names makes the store refuse to approve the set (lane A), so a palette that drops
+    such a key needs the person to edit the pattern first."""
     changes: list[Change] = []
     for c in palette.colors:
         old = core.colors.get(c.key)
@@ -105,8 +106,8 @@ def palette_changes(core: Core, palette: Palette) -> list[Change]:
                                    item=Color(value=c.value, role=c.role, status="flexible", reason=c.why)))
         elif old.role != c.role:  # a set keeps the item's role, so it cannot turn one role into another
             raise BrandError(f"colors.{c.key} is a {old.role} colour in the brand but {c.role} in the palette")
-        elif old.value != c.value:
-            changes.append(SetValue(op="set", path=f"colors.{c.key}", value=c.value))
+        elif old.value != c.value or old.reason != c.why:  # a kept value still takes the palette's reason (CR-9)
+            changes.append(SetValue(op="set", path=f"colors.{c.key}", value=c.value, reason=c.why))
     kept = {c.key for c in palette.colors}
     if core.extends is None:
         changes += [RemoveItem(op="remove", path=f"colors.{key}") for key in core.colors if key not in kept]

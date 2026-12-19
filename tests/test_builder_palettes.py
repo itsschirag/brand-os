@@ -262,14 +262,19 @@ def test_palette_changes_reuses_keys_by_role_and_removes_the_rest(rivals_core):
     assert isinstance(palettes.palette_changes(core, moved)[-1], ReplacePairs)
 
 
-def test_palette_changes_adds_keys_a_brand_lacks_and_skips_unchanged_values(rivals_core):
+def test_palette_changes_adds_keys_a_brand_lacks_and_skips_settled_colours(rivals_core):
     colors = {k: c for k, c in rivals_core.colors.items() if k != "glow"}
     core = rivals_core.model_copy(update={"colors": colors})
     p = palettes.suggest_palettes(core, PaletteAnswers(keep_lead="#1F5C4A", seed=1), Config()).palettes[0]
     changes = palettes.palette_changes(core, p)
     added = [c for c in changes if isinstance(c, AddItem)]
     assert [c.path for c in added] == ["colors.support"] and added[0].item.role == "support"
-    assert "colors.lead" not in {c.path for c in changes}  # kept lead, same value: no change
+    by_path = {c.path: c for c in changes}
+    why = next(c.why for c in p.colors if c.role == "lead")
+    # kept lead, same value: only its reason is set (CR-9); with that reason in place too, no change at all
+    assert (by_path["colors.lead"].value, by_path["colors.lead"].reason) == ("#1F5C4A", why)
+    settled = core.model_copy(update={"colors": {**core.colors, "lead": core.colors["lead"].model_copy(update={"reason": why})}})
+    assert "colors.lead" not in {c.path for c in palettes.palette_changes(settled, p)}
     assert apply(core, changes).colors["support"].value == colours(p)["support"]
 
 
@@ -387,3 +392,33 @@ def test_a_block_caused_by_colour_vision_is_labelled_cvd(kids):
     assert found.palettes == []
     assert "cvd_distance" in found.blocked[0]  # the most common cause comes first
     assert not [line for line in found.blocked if "contrast.text" in line]  # not mislabelled as contrast
+
+
+# --- through the real store (CR-9) -------------------------------------------------------------------------
+
+def _approve(store, brand: str, changes: list) -> None:
+    """Propose as the agent would, citing the person's answers on each change that can carry evidence (the
+    sample's lead is locked, OQ-BB-04), then approve as the person would."""
+    cited = [c.model_copy(update={"evidence": ["The founder's answers in the builder dialogue, 2026-12-19"]})
+             if "evidence" in type(c).model_fields else c for c in changes]
+    store.approve(brand, store.propose_changes(brand, cited, "Palette chosen in the builder", [], "test-agent").id, "test-person")
+
+
+@pytest.mark.parametrize("brand", ["acme", "acme-kids"])
+def test_no_set_colour_keeps_its_old_reason(kids, brand):
+    """Before CR-9 a set changed only the value, so the sample lead kept 'no listed rival leads with green' under a
+    red lead. Now every colour the palette touches carries the palette's why; status and role stay."""
+    _, store = kids
+    before = store.core(brand)
+    p = palettes.suggest_palettes(before, PaletteAnswers(hues=["red"], seed=3), store.config).palettes[0]
+    changes = palettes.palette_changes(before, p)
+    assert {c.path for c in changes if isinstance(c, SetValue)} == {f"colors.{c.key}" for c in p.colors}
+    _approve(store, brand, changes)
+    after = store.core(brand)
+    for c in p.colors:
+        got = after.colors[c.key]
+        assert (got.value, got.reason) == (c.value, c.why), c.key
+        assert got.reason != before.colors[c.key].reason
+        assert (got.status, got.role) == (before.colors[c.key].status, before.colors[c.key].role)
+    if brand == "acme-kids":
+        assert store.core("acme").colors["lead"].reason == before.colors["lead"].reason  # the parent is untouched
