@@ -8,3 +8,10 @@ build/
 .coverage
 .brandos.lock
 studio-runs/
+
+# claude-company runtime state (machine-local)
+.claude/worktrees/
+company/state/gate-output/
+company/state/gates.log
+company/state/gates.status
+__pycache__/

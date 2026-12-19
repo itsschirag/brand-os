@@ -1,0 +1,62 @@
+{
+  "$comment": "Frozen-surface registry. always[] is the unrecoverable baseline (env, evidence record, witnesses) and is hard-BLOCKed by guard_frozen.py. Lockfiles are NOT in always[] - they WARN mid-flight (FR-ASR-08). Project surfaces[] are NOT blocked mid-flight; guard_commit blocks an UNDECLARED change to a matching path at commit (FR-ASR-05). Populate 'surfaces' for YOUR project during /company-init or /onboard. Changes to frozen surfaces go through company/change-requests/.",
+  "version": 1,
+  "surfaces": [
+    {
+      "pattern": "brands/*/core.yaml",
+      "why": "Approved brand record. AGENTS.md policy: only a person changes it, via brandos approve in their own terminal."
+    },
+    {
+      "pattern": "brands/*/decisions.yaml",
+      "why": "Append-only decision log written by store.py under the per-brand lock; human-approval only."
+    },
+    {
+      "pattern": "brands/*/history/**",
+      "why": "Never-overwritten version copies (store.py _history)."
+    },
+    {
+      "pattern": "brands/*/proposals/**",
+      "why": "Proposal records; created by propose_change, resolved only by a person."
+    },
+    {
+      "pattern": "rules/evidence/**",
+      "why": "Verified quotes checked against source page text (verify_evidence.py); the book texts are not in the repo, so edits cannot be re-verified here."
+    },
+    {
+      "pattern": "rules/audit/**",
+      "why": "Record of completed rule audits (RULES-09 final recheck)."
+    },
+    {
+      "pattern": "brandos/server.py",
+      "why": "Public MCP tool surface (24 tools) consumed by agents, the plugin and agents/*.md. Renames or signature changes break clients."
+    },
+    {
+      "pattern": "brandos/models.py",
+      "why": "Pydantic schema for core.yaml, proposals and decisions; existing brand files must keep loading."
+    },
+    {
+      "pattern": "brandos/studio/models.py",
+      "why": "Studio deliverable/review schema; agents' JSON answers are validated against it."
+    },
+    {
+      "pattern": "agents/*.md",
+      "why": "Generated from studio/agents.yaml by scripts/gen_agents.py; edit the registry, never these. Gated by agents-sync."
+    },
+    {
+      "pattern": ".claude-plugin/**",
+      "why": "Published plugin and marketplace manifest."
+    }
+  ],
+  "always": [
+    ".env",
+    ".env.*",
+    "company/witnesses.json",
+    "company/state/gates.status",
+    "company/state/adherence.log",
+    "company/state/provenance-ledger.json",
+    "company/state/install-manifest.json",
+    "company/state/.update-backups/**",
+    "company/state/gates.log",
+    "company/state/gate-output/**"
+  ]
+}
