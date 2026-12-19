@@ -1,0 +1,69 @@
+# The logo step: the answers shape the brief a designer or AI tool works from (get_logo_brief).
+# Brand OS never draws a logo, and only a person adds logo files (`brandos logo add`, `brandos logo size`).
+# Read the name, strategy, colours and art from get_brand first; do not ask again what they answer.
+schema_version: 1
+step: logo
+rules: [simple-mark, show-in-real-use, protect-logo-space, recognizable-without-name, try-many-ideas, art-rights-clear, ai-art-recorded]
+
+questions:
+  - id: kind
+    ask: "What kind of logo do you want?"
+    why: "A wordmark relies on the name; a symbol must be taught but works without it. Each kind suits different uses."
+    kind: one
+    options:
+      wordmark: "The name set in a chosen way"
+      lettermark: "One or a few letters"
+      symbol: "A symbol on its own"
+      combination: "A symbol with the name"
+      emblem: "The name inside a shape, like a badge"
+
+  - id: idea
+    ask: "What one idea should the logo carry? Take it from the strategy."
+    why: "A mark with one idea survives small sizes and a single colour; a mark with three ideas does not."
+    kind: text
+
+  - id: smallest
+    ask: "What is the smallest place the logo must work?"
+    why: "This sets the minimum size and how much detail the mark can hold."
+    kind: one
+    options:
+      favicon: "A browser tab icon"
+      app_icon: "An app icon"
+      social: "A social media profile picture"
+      print: "A small print item, like a label"
+      sign: "Nothing small: signs and big formats only"
+
+  - id: places
+    ask: "Where else will the logo appear? Pick all that apply."
+    why: "Judge a mark in real uses, never alone on a blank page."
+    kind: many
+    multi: 7
+    options:
+      screen: "Websites and apps"
+      print: "Print: stationery, brochures"
+      packaging: "Packaging"
+      signs: "Signs and stores"
+      merch: "Clothing and merchandise"
+      video: "Video and animation"
+      social: "Social media"
+
+  - id: maker
+    ask: "Who will make the logo?"
+    why: "Each maker brings its own checks: a contract that hands over the rights, or AI terms that allow commercial use."
+    kind: one
+    options:
+      in_house: "Our own designer"
+      freelance: "A freelance designer"
+      agency: "An agency or studio"
+      ai: "An AI tool, finished by a person"
+
+  - id: avoid
+    ask: "Is anything ruled out? Shapes, symbols or styles."
+    why: "Respect limits from the team and the culture, and stay away from marks rivals already use."
+    kind: list
+
+after: >
+  Call get_logo_brief and add these answers to it. Ask for at least three different directions, judged in real
+  uses at the smallest size and in one colour, before any is finished. The person chooses. A person adds the
+  finished files with `brandos logo add` (full colour, one colour and reversed) and sets the minimum size and clear
+  space with `brandos logo size`; never add or edit logo files yourself. Then run check_logo and report what it finds.

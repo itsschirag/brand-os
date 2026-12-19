@@ -1,0 +1,70 @@
+# Naming house rules: the checks check_names runs on draft names (FR-BB-03).
+# These are Brand OS's own checks, not findings from the books, so they cite no sources. Passing them does not
+# make a name safe to use: trademark, domain and language checks always need a person (name-legally-clear,
+# name-safe-meaning, BR-BB-03).
+- id: name-length
+  kind: design
+  level: must_pass
+  judge: code
+  stages: [express]
+  engines: [brand]
+  rule: "A brand name has 2 to 14 letters."
+  check: "check_names counts the letters in each draft name; spaces do not count."
+  why: "A very short name is hard to own, and a long one is hard to say, spell and fit on small things."
+  evidence: house_rule
+  informed_by: "Brand OS"
+- id: name-letters-only
+  kind: design
+  level: must_pass
+  judge: code
+  stages: [express]
+  engines: [brand]
+  rule: "A brand name uses letters only, with one space between words and no digits or symbols."
+  check: "check_names refuses any digit, symbol or punctuation mark, and spaces at the start, at the end or two in a row."
+  why: "People say a name aloud and type it from memory; digits and symbols are said and spelled in more than one way."
+  evidence: house_rule
+  informed_by: "Brand OS"
+- id: name-sayable
+  kind: design
+  level: scored
+  judge: code
+  stages: [express]
+  engines: [brand]
+  rule: "A brand name can be said aloud on first reading."
+  check: "check_names warns when a name in plain Latin letters has no vowel or five consonants in a row. Names in other scripts are left to the person's language check."
+  why: "A name people cannot say is a name they will not repeat."
+  evidence: house_rule
+  informed_by: "Brand OS"
+- id: name-far-from-rivals
+  kind: design
+  level: must_pass
+  judge: code
+  stages: [express]
+  engines: [brand]
+  rule: "A brand name is at least three letter changes away from every rival's name."
+  check: "check_names compares each draft with each name in the brand's competitors, ignoring case, accents and spaces, and refuses an edit distance of 2 or less."
+  why: "A name close to a rival's is easy to mix up and invites a dispute."
+  evidence: house_rule
+  informed_by: "Brand OS"
+- id: name-no-rival-stem
+  kind: design
+  level: must_pass
+  judge: code
+  stages: [express]
+  engines: [brand]
+  rule: "No word in a brand name starts with the same four letters as a word in a rival's name."
+  check: "check_names compares the first four letters of each word of four letters or more, ignoring case and accents."
+  why: "Names that start the same are heard and remembered as the same."
+  evidence: house_rule
+  informed_by: "Brand OS"
+- id: name-not-a-brand
+  kind: design
+  level: must_pass
+  judge: code
+  stages: [express]
+  engines: [brand]
+  rule: "A new brand name is not the id of a brand already in the repo."
+  check: "check_names compares each draft with every brand id, ignoring case, spaces and hyphens."
+  why: "Two brands with one name confuse people and the files that hold them."
+  evidence: house_rule
+  informed_by: "Brand OS"

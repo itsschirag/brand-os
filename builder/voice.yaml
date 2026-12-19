@@ -1,0 +1,49 @@
+# The voice step: how the brand sounds, written as a short guide (tone words, words to use and avoid, example lines).
+# Ask in order, in plain words. Read the strategy and any voice items from get_brand first and confirm them.
+schema_version: 1
+step: voice
+rules: [steady-voice, plain-words, concrete-over-abstract, customer-leads-message]
+
+questions:
+  - id: tone
+    ask: "Which few words describe how the brand sounds? Two to four is enough."
+    why: "The voice stays the same everywhere; only the tone shifts with the moment. A few words are easy to keep."
+    kind: list
+    fills: voice.tone
+
+  - id: places
+    ask: "Where will people hear the brand? Pick all that apply."
+    why: "Support, ads and the product must sound like the same speaker, so write examples for the places that matter."
+    kind: many
+    multi: 6
+    options:
+      product: "In the product or app"
+      support: "Help and support"
+      ads: "Ads and social posts"
+      site: "The website"
+      packaging: "Packaging and print"
+      sales: "Sales talk and emails"
+
+  - id: use
+    ask: "Which words should the brand use? Think of the words your customers use."
+    why: "Common words beat insider or grand ones, and the customer's own words land best."
+    kind: list
+    fills: voice.use
+
+  - id: avoid
+    ask: "Which words or kinds of phrase should it never use?"
+    why: "Naming what to avoid stops the voice drifting, and check_voice tests every example against this list."
+    kind: list
+    fills: voice.avoid
+
+  - id: examples
+    ask: "Write three to ten example lines in this voice, each under 25 words, for the places above."
+    why: "Examples teach a voice faster than rules. Concrete lines are remembered; abstract ones are not."
+    kind: list
+    fills: voice.examples
+
+after: >
+  Run check_voice on the tone, use, avoid and examples. Fix every error with the person: an example that uses an
+  avoid word, a line of 25 words or more, a word both to use and to avoid. Show plain-words and steady-voice as left
+  to judge. Offer two or three versions of the example lines if the person is unsure; never pick for them. Record
+  the guide with propose_changes using the voice changes. Stop until a person approves.

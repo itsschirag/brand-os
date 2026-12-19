@@ -1,0 +1,74 @@
+# The colour step: answers go straight to suggest_palettes (MCP) or `brandos builder colors` (terminal).
+# Question ids equal the fields of PaletteAnswers (the seed is not asked; vary it to get other palettes).
+# Read the voice and rivals from get_brand first; the rivals' lead colours are already used by suggest_palettes.
+schema_version: 1
+step: colors
+rules: [open-color-space, readable-contrast, not-color-alone, color-meaning-by-culture, judge-color-in-place, no-color-magic, color-survives-media, fixed-color-recipes]
+
+questions:
+  - id: feel
+    ask: "Which words describe the brand's personality? Pick up to three."
+    why: "Colours are chosen to fit the voice. Check the voice items first and confirm them instead of asking again."
+    kind: many
+    multi: 3
+    options:
+      premium: "Premium, refined"
+      playful: "Playful, light"
+      warm: "Warm, friendly"
+      serious: "Serious, trustworthy"
+      technical: "Technical, precise"
+      bold: "Bold, loud"
+      calm: "Calm, quiet"
+      heritage: "Heritage, traditional"
+      futuristic: "Futuristic, new"
+      rebellious: "Rebellious, unconventional"
+      natural: "Natural, organic"
+      minimal: "Minimal, simple"
+      expressive: "Expressive, artistic"
+      human: "Human, personal"
+
+  - id: hues
+    ask: "Are there colour families you would like to lead with? Pick up to three, or none."
+    why: "A preference narrows the search. No colour causes a fixed mood, so treat this as taste, not science."
+    kind: many
+    multi: 3
+    options:
+      red: Red
+      orange: Orange
+      yellow: Yellow
+      green: Green
+      teal: Teal
+      blue: Blue
+      purple: Purple
+      pink: Pink
+      brown: Brown
+
+  - id: avoid_hues
+    ask: "Are any colour families ruled out? Think of your markets, your rivals and your sector."
+    why: "Colours carry different meanings in different markets, and some are already owned by a rival."
+    kind: many
+    multi: 8
+    options:
+      red: Red
+      orange: Orange
+      yellow: Yellow
+      green: Green
+      teal: Teal
+      blue: Blue
+      purple: Purple
+      pink: Pink
+      brown: Brown
+
+  - id: keep_lead
+    ask: "Is there a lead colour you must keep? Give its hex value, or leave it empty."
+    why: "A colour people already link to you is worth keeping; the palette is then built around it."
+    kind: color
+    fills: colors.lead
+
+after: >
+  Call suggest_palettes with the answers. Every palette it returns has passed contrast, colour-blindness and rival
+  checks; show those numbers. Offer the person two or three palettes, each with why each colour was placed and its
+  watch-outs, never a single answer. If none can be built, show the blocked line and ask which answer to relax.
+  Show each palette next to the rivals' colours and in a real layout before anyone chooses. When the person picks
+  one, record it with propose_changes using the palette changes, with evidence on the locked lead. Stop until a
+  person approves.

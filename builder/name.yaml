@@ -1,0 +1,62 @@
+# The name step: the agent drafts names, check_names checks them, a person chooses.
+# Ask in order, in plain words. Read the strategy and rivals from get_brand first and use them; do not ask again.
+schema_version: 1
+step: name
+rules: [name-easy-to-use, name-room-to-grow, name-safe-meaning, name-legally-clear, name-length, name-letters-only, name-sayable, name-far-from-rivals, name-no-rival-stem, name-not-a-brand]
+
+questions:
+  - id: keep
+    ask: "Do you already have a name you want to keep? If so, which?"
+    why: "A name people already know is worth a lot. Check it like any new one, but do not throw it away lightly."
+    kind: text
+    fills: name
+
+  - id: style
+    ask: "What kind of name do you want? Pick up to two."
+    why: "Each kind trades something: a descriptive name is clear but hard to protect, an invented one is easy to own but must be taught."
+    kind: many
+    multi: 2
+    options:
+      descriptive: "Says what it does"
+      suggestive: "Hints at a benefit or feeling"
+      invented: "A new word"
+      real-word: "A real word used in a new way"
+      compound: "Two words joined"
+      person: "A person's or founder's name"
+
+  - id: feel
+    ask: "How should the name feel? Pick up to three."
+    why: "The name is the first piece of the voice people meet."
+    kind: many
+    multi: 3
+    options:
+      warm: "Warm, friendly"
+      serious: "Serious, trustworthy"
+      playful: "Playful, light"
+      technical: "Technical, precise"
+      calm: "Calm, quiet"
+      bold: "Bold, loud"
+      heritage: "Heritage, traditional"
+      futuristic: "Futuristic, new"
+
+  - id: markets
+    ask: "In which countries and languages will people say the name?"
+    why: "A good name in one language can mean something bad in another. A native speaker in each market must check it."
+    kind: list
+
+  - id: grow
+    ask: "What might the brand sell or do in five years that it does not today?"
+    why: "Names tied to one place, product or trend can box the brand in."
+    kind: text
+
+  - id: avoid
+    ask: "Are any words, sounds or ideas ruled out?"
+    why: "Respect limits from the team, the culture or the market before drafting."
+    kind: list
+
+after: >
+  Draft eight to twelve names that fit the answers and the strategy; do not copy or echo a rival's name. Run
+  check_names on them with the brand's competitors and drop every name that fails. Offer the person three to five
+  that pass, each with its reason and watch-outs, and say plainly that trademark, domain and language checks need a
+  person before anyone commits to a name. Never call a name clear to use. When the person picks one, record it with
+  propose_changes as a set on name. Stop until a person approves.

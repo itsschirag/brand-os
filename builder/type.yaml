@@ -1,0 +1,65 @@
+# The type step: answers go straight to suggest_type (MCP) or `brandos builder type` (terminal).
+# Question ids equal the fields of TypeAnswers. Read the voice from get_brand first and confirm it.
+schema_version: 1
+step: type
+rules: [type-fits-voice, type-readable, clear-differences, licensed-fonts-only]
+
+questions:
+  - id: feel
+    ask: "Which words describe the brand's personality? Pick up to three."
+    why: "Headings carry the personality; body text stays quiet and clear. Use the same words as the colour step."
+    kind: many
+    multi: 3
+    options:
+      premium: "Premium, refined"
+      playful: "Playful, light"
+      warm: "Warm, friendly"
+      serious: "Serious, trustworthy"
+      technical: "Technical, precise"
+      bold: "Bold, loud"
+      calm: "Calm, quiet"
+      heritage: "Heritage, traditional"
+      futuristic: "Futuristic, new"
+      rebellious: "Rebellious, unconventional"
+      natural: "Natural, organic"
+      minimal: "Minimal, simple"
+      expressive: "Expressive, artistic"
+      human: "Human, personal"
+
+  - id: scripts
+    ask: "Which writing systems must the fonts cover? Pick all that apply."
+    why: "A font that lacks a market's script forces a second font there, and the brand looks different."
+    kind: many
+    multi: 10
+    options:
+      latin: "Latin (English, Spanish, French and most European languages)"
+      cyrillic: "Cyrillic (Russian, Ukrainian, Bulgarian and others)"
+      greek: Greek
+      arabic: Arabic
+      hebrew: Hebrew
+      devanagari: "Devanagari (Hindi, Marathi, Nepali and others)"
+      thai: Thai
+      chinese: Chinese
+      japanese: Japanese
+      korean: Korean
+
+  - id: avoid
+    ask: "Are any kinds of font ruled out?"
+    why: "Respect limits from the team or the places the type will appear, such as small screens or signs."
+    kind: many
+    multi: 6
+    options:
+      serif: "Serif"
+      sans: "Sans serif"
+      slab: "Slab serif"
+      mono: "Monospaced"
+      display: "Display, for big headings only"
+      script: "Script"
+      handwriting: "Handwriting"
+
+after: >
+  Call suggest_type with the answers. Offer the person two or three display and body pairs, each with its reasons
+  and its licence note, never a single answer. Say plainly that a person must confirm each font's licence at its
+  source for every planned use before anyone uses it; never call a font clear to use. Show each pair at its smallest
+  real size in a real layout. When the person picks one, record it with propose_changes using the type changes.
+  Stop until a person approves.

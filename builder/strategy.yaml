@@ -1,0 +1,60 @@
+# The strategy step: who the brand is for, what it promises and who it competes with.
+# Ask in order, in plain words, one or two at a time. Where `fills` names a brand value, read it from get_brand first,
+# show it to the person and ask them to confirm or change it, instead of asking from scratch.
+# A new brand from `brandos init` holds the sample's invented values: say so, and never keep them by default.
+schema_version: 1
+step: strategy
+rules: [define-problem-first, you-are-not-the-audience, study-rivals-first, one-sentence-position, stand-apart, keep-the-promise]
+
+questions:
+  - id: audience
+    ask: "Who is the brand for? Describe the people, not a market size."
+    why: "Every later choice, from the name to the colours, is judged by whether it suits these people."
+    kind: text
+    fills: strategy.audience
+
+  - id: problem
+    ask: "What problem do they have that the brand solves?"
+    why: "State the real problem before choosing any design. If it is unclear, the rest will be guesswork."
+    kind: text
+
+  - id: seen
+    ask: "How do you know? Have you watched or talked to these people?"
+    why: "Your own view is not proof of how customers think. Say what the answer rests on."
+    kind: one
+    options:
+      watched: "We watched them do the task where it really happens"
+      asked: "We asked them: interviews or surveys"
+      guess: "It is our own view so far"
+
+  - id: rivals
+    ask: "Who do they choose today instead of you? Name your main rivals."
+    why: "You can only choose to look and sound different once you know what is already out there."
+    kind: list
+    fills: competitors
+
+  - id: positioning
+    ask: "In one sentence: who is the brand for, and why should they pick it over those rivals?"
+    why: "One sentence forces a choice. If a rival could say the same sentence truthfully, it is not a position yet."
+    kind: text
+    fills: strategy.positioning
+
+  - id: promise
+    ask: "What does the brand promise them, every time?"
+    why: "The promise is what people will hold you to. Claim only what you already do or can prove."
+    kind: text
+    fills: strategy.promise
+
+  - id: proof
+    ask: "What shows the promise is kept? Name something a customer could see or check."
+    why: "A promise with no proof cannot be judged, and a broken one costs more trust than it gained."
+    kind: text
+    fills: strategy.proof
+
+after: >
+  Run check_strategy on the audience, positioning, promise and proof. Show the person every finding and the rules
+  left to judge: one-sentence-position for an AI or a person, keep-the-promise for a person only. Offer two or three
+  wordings of the positioning with reasons, never a single answer. When the person picks one, record it with
+  propose_changes using the strategy changes, citing their answers and the date as evidence on each locked item.
+  For rivals, list the names and lead colours for the person: they add rival records with `brandos rival add`;
+  never add them yourself. Stop until a person approves.
