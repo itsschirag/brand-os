@@ -34,7 +34,7 @@ Text = Annotated[str, Field(min_length=1, max_length=4000), AfterValidator(_text
 Line = Annotated[str, Field(min_length=1, max_length=500), AfterValidator(_line)]  # agent-supplied, shown to approvers
 Slug = Annotated[str, Field(pattern=r"^[a-z][a-z0-9_-]*$", max_length=80)]
 Engine = Literal["brand", "ui", "advertising", "product"]
-Size = Annotated[str, Field(pattern=r"^\d+x\d+$", max_length=20)]
+Size = Annotated[str, Field(pattern=r"^[0-9]+x[0-9]+$", max_length=20)]
 
 
 class Strict(BaseModel):

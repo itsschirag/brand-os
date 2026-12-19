@@ -11,7 +11,7 @@ from .models import DesignPair, Pattern
 from .store import BrandError, Store
 
 SLUG = re.compile(r"[a-z][a-z0-9_-]{0,79}")
-SIZE = re.compile(r"\d{1,5}x\d{1,5}")
+SIZE = re.compile(r"[0-9]{1,5}x[0-9]{1,5}")
 REVIEW_STAGES = {"express", "launch"}  # used when no stage is given: work that is being made or shipped
 SEVERITY = {"must_pass": "error", "scored": "warning", "advisory": "note"}
 

@@ -330,10 +330,17 @@ def test_review_gives_findings_rules_and_references_but_no_score(store):
         review(store, "sample", "nope")
 
 
-def test_references_cannot_point_outside_the_brand(store, home):
-    write_patterns(home, lambda d: d["patterns"][0]["approved"].append({"ref": "../../rules/design.yaml", "note": "x"}))
+def test_references_cannot_escape_through_a_symlink_or_absolute_path(store, home):
+    (home / "brands/sample/references/link.svg").symlink_to(home / "rules/design.yaml")
+    write_patterns(home, lambda d: d["patterns"][0]["approved"].extend(
+        [{"ref": "references/link.svg", "note": "x"}, {"ref": str(home / "rules/design.yaml"), "note": "x"}]))
     refs = review(store, "sample", "repair-tip-post")["pattern"]["approved"]
-    assert refs[-1]["found"] is False
+    assert [r["found"] for r in refs[-2:]] == [False, False]
+
+
+def test_size_must_use_ascii_digits(store):
+    with pytest.raises(BrandError):
+        review(store, "sample", "repair-tip-post", size="\u0661\u0660x\u0661\u0660")
 
 
 def test_pattern_check_reads_css_font_stacks(store):
