@@ -3,7 +3,7 @@
 
 These shapes are results and inputs, never files: persisted shapes live in brandos.models (ADR-002).
 """
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import Field, model_validator
 
@@ -81,17 +81,28 @@ class NameReport(Strict):
     names: list[NameCheck]
 
 
+# Bounds that make every valid guide fit the four voice items (a SetValue value is Text, at most 4000 characters).
+VOICE_WORD = Annotated[Line, Field(max_length=60)]       # a tone word, or a word to use or avoid
+VOICE_EXAMPLE = Annotated[Line, Field(max_length=300)]   # one example line
+VOICE_MAX_WORDS = 20                                     # most entries in tone, use and avoid
+VOICE_MAX_TEXT = 4000                                    # most characters in one stored item (models.Text)
+
+
 class VoiceGuide(Strict):
-    """A voice guide (FR-BB-04). No entry may hold '|', so the stored items split back exactly."""
-    tone: list[Line] = Field(min_length=1)
-    use: list[Line] = []
-    avoid: list[Line] = []
-    examples: list[Line] = Field(min_length=3, max_length=10)
+    """A voice guide (FR-BB-04). No entry may hold '|', so the stored items split back exactly; each list, joined
+    with VOICE_SEPARATOR, fits one item (CR-7 Amendment 1)."""
+    tone: list[VOICE_WORD] = Field(min_length=1, max_length=VOICE_MAX_WORDS)
+    use: list[VOICE_WORD] = Field(default=[], max_length=VOICE_MAX_WORDS)
+    avoid: list[VOICE_WORD] = Field(default=[], max_length=VOICE_MAX_WORDS)
+    examples: list[VOICE_EXAMPLE] = Field(min_length=3, max_length=10)
 
     @model_validator(mode="after")
     def _splittable(self):
         if any("|" in entry for key in VOICE_KEYS for entry in getattr(self, key)):
             raise ValueError("voice entries cannot contain '|'")
+        for key in VOICE_KEYS:
+            if len(VOICE_SEPARATOR.join(getattr(self, key))) > VOICE_MAX_TEXT:
+                raise ValueError(f"{key} joined is longer than {VOICE_MAX_TEXT} characters")
         return self
 
 

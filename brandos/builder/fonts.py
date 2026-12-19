@@ -1,13 +1,6 @@
-"""The type step (FR-BB-06). Lane C."""
-from pathlib import Path
-
+"""The type step (FR-BB-06). Lane C. The catalogue is program data read by Store.fonts."""
 from ..models import Change, Core, FontCatalog
 from .contracts import TypeAnswers, TypePair, TypeSuggestions
-
-
-def load_fonts(home: Path) -> FontCatalog:
-    """builder/fonts.yaml under the program home, validated (FR-BB-06, ADR-010)."""
-    raise NotImplementedError("lane C: FR-BB-06")
 
 
 def suggest_type(core: Core, answers: TypeAnswers, catalog: FontCatalog) -> TypeSuggestions:

@@ -458,3 +458,36 @@ def test_studio_art_flags_drop_a_switched_off_tradition_rule(repo):
     assert any("work-with-tradition-makers" in f for f in art_flags(Store()))
     settings(repo, 'schema_version = 1\n[rules]\noff = ["work-with-tradition-makers"]\n')
     assert art_flags(Store()) == []
+
+
+# --- CR-7 Amendment 1: until lane E's screen lands, approve shows every change of a change set ------------
+
+def test_approve_shows_every_change_of_a_change_set_before_the_typed_id(repo, monkeypatch, capsys):
+    """Interim risk (audit item 10): a person must see op, path, old and new of each change before typing the id.
+    The store's change-set branch is lane A's, so preview is replaced here with a fixed set; nothing is approved."""
+    from brandos.models import ChangeSet
+    cs = ChangeSet.model_validate({
+        "kind": "change_set", "id": "p0007", "reason": "New palette", "proposed_by": "agent",
+        "created": "2026-12-19T12:00:00+00:00", "base_version": "1.0", "changes": [
+            {"op": "set", "path": "colors.lead", "value": "#2A6F4E", "old": "#1F5C4A", "evidence": ["Founder's answers"]},
+            {"op": "remove", "path": "colors.glow",
+             "old": {"value": "#E8A33D", "role": "support", "status": "flexible", "reason": "Lamplight"}},
+            {"op": "add", "path": "colors.sky",
+             "item": {"value": "#DCE9F2", "role": "support", "status": "flexible", "reason": "Air"}},
+            {"op": "replace", "path": "pairs", "value": [{"foreground": "ink", "background": "sky", "use": "text"}],
+             "old": [{"foreground": "ink", "background": "glow", "use": "text"}]},
+            {"op": "set", "path": "name", "value": "Lumen", "old": "Acme"}]})
+    store = Store()
+    monkeypatch.setattr(Store, "preview", lambda self, b, pid: (cs, store.core("acme"), "locked", []))
+    monkeypatch.setattr(Store, "approve", lambda *a, **k: pytest.fail("approve must wait for the typed id"))
+    monkeypatch.setattr("sys.stdin.isatty", lambda: True)
+    monkeypatch.setattr("builtins.input", lambda prompt="": "no")
+    assert cli.main(["approve", "acme", "p0007"]) == 1
+    out = capsys.readouterr().out
+    shown = out[: out.index("Nothing changed.")]
+    for text in ("5 changes", "set     colors.lead", '"#1F5C4A"', '"#2A6F4E"', "Founder's answers",
+                 "remove  colors.glow", '"#E8A33D" (support, flexible)', "(removed)",
+                 "add     colors.sky", '"#DCE9F2" (support, flexible)',
+                 "replace pairs", "ink on glow (text)", "ink on sky (text)",
+                 "set     name", '"Acme"', '"Lumen"', "New palette"):
+        assert text in shown, text

@@ -18,7 +18,7 @@ from . import scaffold
 from .art import Answers, suggest
 from .checks import check_core
 from .layout import find_company_root
-from .models import Config, Engine, Rule
+from .models import ChangeSet, Competitor, Config, Engine, Item, Pair, Rule
 from .review import review
 from .service import design_pairs
 from .store import LOCAL, BrandError, Store, errors_text
@@ -57,6 +57,29 @@ def _show(findings) -> None:
         print(f"  {f.severity.upper():7} {f.rule}: {_safe(f.message)}")
     if not findings:
         print("  All code checks passed.")
+
+
+def _shown(value) -> str:
+    """One value of a change, as a person reads it: an item's value and status, a list of pairs or competitors."""
+    if value is None:
+        return "(none)"
+    if isinstance(value, Item):
+        return f"{_q(value.value)} ({', '.join(x for x in (getattr(value, 'role', None), value.status) if x)})"
+    if isinstance(value, list):
+        return "; ".join(f"{_safe(x.foreground)} on {_safe(x.background)} ({x.use})" if isinstance(x, Pair) else
+                         f"{_q(x.name)} {x.lead_color}" if isinstance(x, Competitor) else _q(x) for x in value) or "(empty)"
+    return _q(value)
+
+
+def _show_change_set(p: ChangeSet) -> None:
+    """Every change of a set, before a person types its id: op, path, old and new (ADR-008; interim screen until
+    lane E's, CR-7 Amendment 1)."""
+    print(f"Change set: {len(p.changes)} change{'' if len(p.changes) == 1 else 's'}, approved or rejected together")
+    for c in p.changes:
+        new = "(removed)" if c.op == "remove" else _shown(c.item if c.op == "add" else c.value)
+        print(f"  {c.op:7} {_safe(c.path)}\n    from  {_shown(getattr(c, 'old', None))}\n    to    {new}")
+        if getattr(c, "evidence", None):
+            print(f"    evidence: {'; '.join(_q(e) for e in c.evidence)}")
 
 
 def _who() -> str:
@@ -467,7 +490,10 @@ def main(argv: list[str] | None = None) -> int:
         p, changed, status, findings = store.preview(args.brand, args.proposal)
         if warning := store.edited_by_hand(args.brand):
             print(f"WARNING: {warning}. The edited file will be saved in history as the previous version.")
-        print(f"Change:   {_safe(p.path)} ({status})\n  from    {_q(p.old_value)}\n  to      {_q(p.new_value)}")
+        if isinstance(p, ChangeSet):
+            _show_change_set(p)
+        else:
+            print(f"Change:   {_safe(p.path)} ({status})\n  from    {_q(p.old_value)}\n  to      {_q(p.new_value)}")
         print(f"Reason:   {_q(p.reason)}")
         print(f"Evidence: {'; '.join(_q(e) for e in p.evidence) or 'none'}")
         print(f"From:     {_q(p.proposed_by)} (as the agent stated it)\nVersion:  {changed.version}\nChecks:")

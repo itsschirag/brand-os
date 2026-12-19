@@ -143,6 +143,13 @@ _Architect pass: 2026-12-19, branch `task/bb-waist`. Options memo: `company/spec
   packaged until lane E adds it there and to `pyproject.toml` (`brandos.builder` the package is already listed).
 - The worktree `.venv` is the main checkout's venv with an editable install pointing at the main checkout: scripts
   run from a worktree must set `PYTHONPATH` to the worktree (pytest via `python -m` already does).
+- Upgrade (lane E writes it into the CHANGELOG and the Upgrade page): a repo or plugin pinned to 0.3.0 cannot read
+  a change-set file or a decision with `changes`; it refuses them by key name. Every reader of a company repo
+  (CI's `brandos validate`, each person's CLI, the plugin) must be on 0.4.0 before anyone calls `propose_changes`.
+- Until lane E's approve screen lands, `brandos approve` shows a change set through an interim screen in `cli.py`
+  (every change: op, path, old, new, evidence) before the typed id (CR-7 Amendment 1; lane E replaces it).
+- Mutant M1 of the audit (key order of an added art item in `_with_value`) is equivalent: the dict is validated into
+  `Item` before any dump, so the model's field order wins; with M1 applied the replay writes the same bytes.
 - `brandos/studio/dashboard.py` reads `p.path` and `p.new_value` of every proposal: covered by the properties, and
   lane A adds a test that it renders a change set.
 - Every brand record writer is a `Store` method under the brand lock; rival and logo files come from a person's disk,
@@ -160,8 +167,10 @@ Modules interact through these three surfaces and nothing else.
    `NameReport`, `NameCheck`, `VoiceGuide`, `PaletteAnswers`, `Palette`, `PaletteColor`, `PaletteCheck`,
    `Palettes`, `TypeAnswers`, `TypePair`, `FontNote`, `TypeSuggestions`, and data: `STEP_PATHS`, `VOICE_KEYS`,
    `VOICE_SEPARATOR`, `PERSON_NAME_CHECK`, `PERSON_FONT_CHECK`. Seam signatures pinned by
-   `tests/test_bb_waist.py::test_builder_seam_signatures` (18 builder functions, 8 new Store methods, and the 5
-   unchanged entry points a change set also uses). Plus the connector contract below.
+   `tests/test_bb_waist.py::test_builder_seam_signatures` (16 builder functions, 11 new Store methods, and the 5
+   unchanged entry points a change set also uses). Builder functions touch no file: `Store.builder_dialogue(step)`
+   and `Store.fonts()` (implemented in the waist) read program data, `Store.logo_files(brand)` (lane A) reads logo
+   bytes, and `check_logo` and `book_html` take those bytes (CR-7 Amendment 1). Plus the connector contract below.
 3. **Kernel** - `brandos/store.py` (ADR-006, ADR-008, ADR-009): the only writer of brand files; owner of every
    transition (propose, propose_changes, approve, reject, rollback, resume) and of the person-only writers
    (`add_rival`, `add_rival_example`, `add_logo_version`, `set_logo_size`, `start_patterns`). Extension points, so a
@@ -217,7 +226,7 @@ Seams each lane guarantees upstream (and may assume downstream only from the wai
   with the same `Config` finds no error; same inputs and seed give equal `Palettes`; no palette colour equals a
   rival lead; every type suggestion's families are in the catalogue with their licence notes and
   `PERSON_FONT_CHECK`; every `fonts.yaml` entry's licence was read at its `license_source`.
-- D guarantees: `check_logo` reads and never writes, finds every non-brand fill and stroke colour, and bounds work
+- D guarantees: `check_logo` works on the bytes it is given, finds every non-brand fill and stroke colour, and bounds work
   on hostile SVG (entity expansion, huge files); `starter_patterns` returns `Patterns` valid against the core it was
   given; `book_html` is self-contained (no URL with `://` except the SVG namespace), escapes every brand string and
   lists pending proposals apart from approved values.
@@ -231,22 +240,26 @@ says which lanes each step needs.
 Every criterion is green on `main` (CEO's ladder on integrated main) before the next wave's leads spawn.
 
 **Wave 0 - the waist (architect; this branch).**
-- W0-1 `tests/test_bb_waist.py` green (112 tests): fixture hashes; old proposals, decisions, history and cores load
-  and dump byte-identically; the replay of main's scenario writes the same bytes; `Proposal` fields unchanged and
+- W0-1 `tests/test_bb_waist.py` green (190 tests): fixture hashes; old proposals, decisions, history and cores load
+  and dump byte-identically; the replay of main's scenario (written by main at 4c48ac5 from `tests/fixtures/bb/start`,
+  covering a non-colour item, an added art key, an interrupted approval and its resume, and a key a sub-brand
+  already owns) writes the same bytes and kills the audit's mutants M8 and M9; `Proposal` fields unchanged and
   `Decision` only gains `changes`; change-set, rival, logo, dialogue and font schemas round-trip and refuse (incl.
   `file:///etc/passwd`); seam signatures; every builder module has a lane; negative space: no MCP tool reaches a
   deciding or person-only operation, only `store.py` and `cli.py` name a person-only operation, no builder module
-  writes a file or names a store mutator or a connector, `models.py` does no I/O. Each negative-space test went red
+  writes a file or names a store mutator or a connector, builder modules import only the allow-table, no module
+  outside the store names a private Store method, `models.py` does no I/O. Each negative-space test went red
   on a planted violation (done by the architect; the CEO repeats one before merging).
-- W0-2 the 460 existing tests pass unchanged (573 passed, 19 xfailed on this branch).
-- W0-3 `tests/test_golden_bb.py` collected: 19 tests `@pending`, 1 passing (the fresh-repo fixture);
+- W0-2 the 460 existing tests pass unchanged except the authorised `_approve` guard in `tests/test_waist.py` and one
+  new test in `tests/test_cli.py` (652 passed, 20 xfailed on this branch).
+- W0-3 `tests/test_golden_bb.py` collected: 20 tests `@pending`, 1 passing (the fresh-repo fixture);
   `pytest --runxfail tests/test_golden_bb.py` fails only with `NotImplementedError` from a stub or a missing lane-E
   surface (no fixture or import error).
 - W0-4 gates green on this branch: tests, models, agents-sync, no-mcp, single-writer, seams.
 - W0-5 ADR-007 to ADR-011 accepted by the CEO; CR-7 approved and its registry delta applied.
 - **Wave 0 acceptance (kernel sufficiency):** a throwaway kernel written only against the waist (models plus the
   existing store helpers, `propose_changes` and the change-set branch of `approve` monkeypatched in, not committed)
-  passed the four lane-A golden tests (`unknown_pair`, `sub_brand`, `single_path`, `art_step`) and the spec's
+  passed the five lane-A golden tests (`unknown_pair`, `sub_brand`, `single_path`, `art_step`, `away_and_back`) and the spec's
   palette example (new, removed and kept keys, new pairs, one decision, earlier decision bytes unchanged, rollback
   restoring the old palette). Its first version validated after each change and failed; ADR-008 rule 0 fixes the
   design before lane A starts.
@@ -266,9 +279,9 @@ Every criterion is green on `main` (CEO's ladder on integrated main) before the 
   files above `MAX_ASSET_BYTES`, a folder whose name differs from the record id, and logo colours that are not core
   keys; a sub-brand reads its parent's rivals and logo until it has its own folder; `start_patterns` writes over an
   empty patterns.yaml and refuses one with patterns; `brandos/studio/dashboard.py` and the CLI `proposals` list
-  render a change set. The replay test and every existing test pass unchanged; single-writer gate green; golden
-  tests `unknown_pair`, `sub_brand`, `single_path`, `art_step`, `rivals_are_person_records` pass and lose their
-  markers.
+  render a change set; `logo_files` returns the listed files' bytes and skips none silently. The replay test and
+  every existing test pass unchanged; single-writer gate green; golden tests `unknown_pair`, `sub_brand`,
+  `single_path`, `art_step`, `away_and_back`, `rivals_are_person_records` pass and lose their markers.
 - B exits when: `tests/test_builder_text.py` proves the six dialogue files validate and cite loaded rule ids;
   `check_names` on the acceptance example (Moorlamp passes, Rivala too close to Rival A, X9 fails the letters rule),
   the edit-distance boundary (2 flagged, 3 not), a shared 4-letter stem, 1 and 15 letters refused, an existing brand
@@ -298,7 +311,7 @@ Every criterion is green on `main` (CEO's ladder on integrated main) before the 
   except the SVG namespace, no `<script`, `<link` or `@import`, escaped brand text, logo files inlined, pending
   proposals in their own section; `starter_patterns` returns the three ids and validates against the core. Golden
   `book_escapes`, `validate_warnings` pass; with A merged, `logo_step`, `starter_patterns_then_the_book` pass.
-- Wave 1 integrated: with A to D on main, the 17 golden tests for lanes A to D pass and lose their markers; full
+- Wave 1 integrated: with A to D on main, the 18 golden tests for lanes A to D pass and lose their markers; full
   ladder green; the CEO applies the post-Wave-1 registry delta (`builder/fonts.yaml`, `brandos/store.py`, CR-7).
 
 **Wave 2 - lane E.**

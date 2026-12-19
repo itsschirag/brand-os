@@ -121,7 +121,7 @@ def test_dialogues_load_and_cite_real_rules(repo):
     _, store = repo
     known = {r.id for r in store.rules()}
     for step in DIALOGUE_STEPS:
-        d = steps.load_dialogue(store.root, step)
+        d = store.builder_dialogue(step)
         assert d.step == step and set(d.rules) <= known, step
 
 
@@ -129,8 +129,8 @@ def test_dialogues_load_and_cite_real_rules(repo):
 def test_dialogue_answers_match_contracts(repo):
     """The colours and type questions are the suggesters' inputs, so an agent passes answers straight through."""
     _, store = repo
-    assert {q.id for q in steps.load_dialogue(store.root, "colors").questions} == set(PaletteAnswers.model_fields) - {"seed"}
-    assert {q.id for q in steps.load_dialogue(store.root, "type").questions} == set(TypeAnswers.model_fields)
+    assert {q.id for q in store.builder_dialogue("colors").questions} == set(PaletteAnswers.model_fields) - {"seed"}
+    assert {q.id for q in store.builder_dialogue("type").questions} == set(TypeAnswers.model_fields)
 
 
 @pending("A", "B")
@@ -139,6 +139,9 @@ def test_a_new_brand_starts_at_strategy(repo):
     found = state(store)
     assert [s.step for s in found.steps] == list(STEP_ORDER)
     assert {s.status for s in found.steps} == {"not_started"} and found.next == "strategy"
+    # init named the brand Acme, not the sample's Moorlamp: a differing name is not an approved name step. Only a
+    # decision on `name` approves it (steps.builder_steps, CR-7 Amendment 1).
+    assert store.core("acme").name != Store(brands=st.ROOT / "brands").core("sample").name
 
 
 # --- FR-BB-02, FR-BB-09: strategy as one change set ----------------------------------------------------------
@@ -201,9 +204,12 @@ def test_name_step(repo):
     assert by["Moorlamp"].passed and not by["Rivala"].passed and not by["X9"].passed
     assert all(contracts.PERSON_NAME_CHECK in n.person for n in report.names)
     version = store.core("acme").version
+    assert {s.step: s.status for s in state(store).steps}["name"] == "not_started"
     approved(store, "acme", [{"op": "set", "path": "name", "value": "Moorlamp"}])
     core = store.core("acme")
     assert core.name == "Moorlamp" and core.version == f"{int(version.split('.')[0]) + 1}.0"  # OQ-BB-05
+    # the name now equals the template's, yet the step is approved: by the decision on `name`, not by the value
+    assert {s.step: s.status for s in state(store).steps}["name"] == "approved"
 
 
 # --- FR-BB-04: voice ----------------------------------------------------------------------------------------
@@ -294,6 +300,23 @@ def test_single_path_proposals_still_work_beside_change_sets(repo):
         store.approve("acme", stale.id, "golden-person")
 
 
+@pending("A")
+def test_a_value_changed_away_and_back_still_makes_older_proposals_stale(repo):
+    """ADR-008 rule 8: staleness is judged by later decisions, not by comparing values. glow goes A -> B -> A; a
+    proposal (single path or change set) made while it was A is stale although the value is A again."""
+    _, store = repo
+    a = store.core("acme").colors["glow"].value
+    single = store.propose("acme", "colors.glow", "#E9A43E", "Warmer", [], "golden-agent")
+    as_set = store.propose_changes("acme", [{"op": "set", "path": "colors.glow", "value": "#EBA640"}], "Warmer still",
+                                   [], "golden-agent")
+    approved(store, "acme", [{"op": "set", "path": "colors.glow", "value": "#D9963A"}])   # A -> B
+    approved(store, "acme", [{"op": "set", "path": "colors.glow", "value": a}])           # B -> A
+    assert store.core("acme").colors["glow"].value == a
+    for p in (single, as_set):
+        with pytest.raises(BrandError, match="changed since"):
+            store.approve("acme", p.id, "golden-person")
+
+
 # --- FR-BB-06: type -----------------------------------------------------------------------------------------
 
 # Invented families for the test only: the shipped catalogue holds only families someone verified (ADR-010).
@@ -313,7 +336,7 @@ def test_type_step(repo):
     approved(store, "acme", fonts.type_changes(store.core("acme"), pick))
     core = store.core("acme")
     assert (core.type["display"].value, core.type["body"].value) == (pick.display, pick.body)
-    assert fonts.load_fonts(store.root).schema_version == 1
+    assert store.fonts().schema_version == 1
 
 
 # --- art: the existing dialogue, recorded as a change set ---------------------------------------------------
@@ -324,11 +347,17 @@ def test_art_step(repo):
     catalog, _ = store.art()
     medium, style = catalog.mediums[0].id, catalog.styles[0].id
     item = {"status": "flexible", "reason": "Chosen from suggest_art"}
+    assert store.core("acme").art == {}
+    # art values are catalogue ids, for set and add alike (ADR-008 rule 1, CR-7 Amendment 1); checked while the
+    # brand has no art yet, so the only reason to refuse is the id
+    for bad in ({"op": "set", "path": "art.medium", "value": "not-a-medium"},
+                {"op": "add", "path": "art.medium", "item": {"value": "not-a-medium", **item}},
+                {"op": "add", "path": "art.style", "item": {"value": "not-a-style", **item}}):
+        with pytest.raises(BrandError, match="art"):
+            store.propose_changes("acme", [bad], "x", [], "golden-agent")
     approved(store, "acme", [{"op": "add", "path": "art.medium", "item": {"value": medium, **item}},
                              {"op": "add", "path": "art.style", "item": {"value": style, **item}}])
-    assert store.core("acme").art["medium"].value == medium
-    with pytest.raises(BrandError):  # art values are catalogue ids, as for propose()
-        store.propose_changes("acme", [{"op": "set", "path": "art.medium", "value": "not-a-medium"}], "x", [], "golden-agent")
+    assert (store.core("acme").art["medium"].value, store.core("acme").art["style"].value) == (medium, style)
 
 
 # --- FR-BB-07: logo -----------------------------------------------------------------------------------------
@@ -353,11 +382,12 @@ def test_logo_step(repo, tmp_path):
     store.set_logo_size("acme", 24, 0.25)
     folder, record = store.logo("acme")
     assert folder == root / "brands" / "acme" / "logo" and len(record.versions) == 3
-    assert logo.check_logo(core, record, folder).passed
+    assert set(store.logo_files("acme")) == {f"{kind}.svg" for kind in REQUIRED_LOGO_KINDS}
+    assert logo.check_logo(core, record, store.logo_files("acme")).passed
     (incoming / "stray.svg").write_bytes(_svg("#123456"))
     store.add_logo_version("acme", LogoVersion(id="stray", kind="full-color", file="stray.svg"), incoming / "stray.svg")
     folder, record = store.logo("acme")
-    result = logo.check_logo(core, record, folder)
+    result = logo.check_logo(core, record, store.logo_files("acme"))
     assert not result.passed and any("#123456" in f.message for f in result.findings)
 
 
@@ -376,7 +406,7 @@ def test_starter_patterns_then_the_book(repo):
     pending_set = store.propose_changes("acme", [{"op": "set", "path": "colors.glow", "value": "#E9A43E"}], "Warmer",
                                         [], "golden-agent")
     html = book.book_html(store.core("acme"), store.lineage("acme"), store.proposals("acme"), store.patterns("acme"),
-                          None, None, store.rules())
+                          None, {}, store.rules())
     for c in core.colors.values():
         assert c.value in html
     assert "://" not in html.replace('xmlns="http://www.w3.org/2000/svg"', "")  # no network URL
@@ -388,7 +418,7 @@ def test_the_book_escapes_brand_text(repo):
     _, store = repo
     core = store.core("acme")
     hostile = core.model_copy(update={"name": "<script>alert(1)</script>"})
-    html = book.book_html(hostile, store.lineage("acme"), [], None, None, None, store.rules())
+    html = book.book_html(hostile, store.lineage("acme"), [], None, None, {}, store.rules())
     assert "<script>alert(1)</script>" not in html and "&lt;script&gt;" in html
 
 

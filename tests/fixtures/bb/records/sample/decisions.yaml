@@ -1,0 +1,70 @@
+- proposal: p0001
+  outcome: approved
+  path: colors.glow
+  old_value: '#E8A33D'
+  new_value: '#E9A43E'
+  reason: Warmer lamplight
+  evidence: []
+  proposed_by: fixture-agent
+  decided_by: fixture-person
+  date: '2026-12-19T12:00:01.000000+00:00'
+  version: '1.1'
+  core_sha256: 6d5d72ad50b5c430546709cae5b4ee3bcddb94f1da8b6036429742db99fcd277
+- proposal: p0002
+  outcome: rejected
+  path: colors.ink
+  old_value: '#1C1B19'
+  new_value: '#000000'
+  reason: too harsh
+  evidence: []
+  proposed_by: fixture-agent
+  decided_by: fixture-person
+  date: '2026-12-19T12:00:03.000000+00:00'
+  version: '1.1'
+- proposal: rollback
+  outcome: rolled_back
+  path: '*'
+  old_value: '1.1'
+  new_value: '1.0'
+  reason: back to the first lamp colour
+  evidence: []
+  decided_by: fixture-person
+  date: '2026-12-19T12:00:05.000000+00:00'
+  version: '2.0'
+  core_sha256: a93c5cbc9efc735b4571b935800e8e57d7fe46efbb0efe2b5511a66b8e26b150
+- proposal: p0004
+  outcome: approved
+  path: voice.tone
+  old_value: Plain, warm and practical
+  new_value: Plain and kind
+  reason: Kinder
+  evidence: []
+  proposed_by: fixture-agent
+  decided_by: fixture-person
+  date: '2026-12-19T12:00:07.000000+00:00'
+  version: '2.1'
+  core_sha256: a075b359983f62137af050e3c17bf2e59cf9b85f4052c4812e0ee7aa3c996407
+- proposal: p0005
+  outcome: approved
+  path: art.medium
+  old_value: (none)
+  new_value: product-photo
+  reason: Show the lamp
+  evidence: []
+  proposed_by: fixture-agent
+  decided_by: fixture-person
+  date: '2026-12-19T12:00:09.000000+00:00'
+  version: '2.2'
+  core_sha256: 38bed28ad9f1c21b3a9ef39ce63aa1c4e3144abdf177052a2bfc4df0493ba45a
+- proposal: p0006
+  outcome: approved
+  path: colors.paper
+  old_value: '#FAF6EE'
+  new_value: '#FBF7EF'
+  reason: A touch lighter
+  evidence: []
+  proposed_by: fixture-agent
+  decided_by: fixture-person
+  date: '2026-12-19T12:00:11.000000+00:00'
+  version: '2.3'
+  core_sha256: 2f808709782c7dae76e517bc727419f5625b619a5e055bfb211187c77ccbc7a3

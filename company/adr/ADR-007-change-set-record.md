@@ -28,7 +28,9 @@ as `extends` for sub-brands, ADR-004). `Proposal` is unchanged. A change is one 
 
 A decided change set is one `Decision` with `path: "+"` (`CHANGE_SET_PATH`), `old_value` the brand version it was
 made against, `new_value` the summary from `models.change_summary(changes)`, and a new optional field
-`changes: list[Change] | None = None` holding the changes with their old values. Because decisions are dumped with
+`changes: list[Change] | None = None` holding the changes with their old values; a decision has `path: "+"` if and
+only if `changes` is a non-empty list. A change set's id is `p<n>` (never `rollback`), and a removed item's `old`
+is a Color under `colors` and an Item elsewhere (CR-7 Amendment 1). Because decisions are dumped with
 `exclude_none=True`, a decision without `changes` dumps byte for byte as today. `ChangeSet` exposes read-only
 properties `path`, `old_value` and `new_value` with the same three values, so readers that only know `Proposal`
 show a change set as one line instead of failing.

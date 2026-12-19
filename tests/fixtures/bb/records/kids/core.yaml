@@ -1,0 +1,16 @@
+schema_version: 1
+id: kids
+name: Kids
+version: '0.4'
+extends: sample
+voice:
+  tone:
+    value: Bright, kind and short
+    status: flexible
+    reason: For kids
+colors:
+  glow:
+    value: '#F2C14E'
+    status: flexible
+    reason: Brighter for kids
+    role: support

@@ -1,12 +1,12 @@
-id: p0001
-path: colors.glow
-old_value: '#E8A33D'
-new_value: '#E9A43E'
-reason: Warmer lamplight
+id: p0002
+path: voice.tone
+old_value: Plain and kind
+new_value: Bright and kind
+reason: For kids
 evidence: []
 proposed_by: fixture-agent
-created: '2026-12-19T15:44:19.036503+00:00'
-base_version: '1.0'
+created: '2026-12-19T12:00:14.000000+00:00'
+base_version: '0.2'
 status: approved
 findings:
 - severity: warning

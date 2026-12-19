@@ -15,7 +15,8 @@ exposes a company that trusted the suggestion (BR-BB-03 says Brand OS never says
 
 `builder/` at the repo root holds `<step>.yaml` for each step in `DIALOGUE_STEPS` (strategy, name, voice, colors,
 type, logo) and `fonts.yaml`; it ships in the wheel as `brandos/_data/builder` (lane E adds the packaging) and is
-found through `home.program_home()` like `art/`. Shapes in `brandos/models.py`: `BuilderDialogue` and
+found through `home.program_home()` like `art/`, and read only by `Store.builder_dialogue(step)` and
+`Store.fonts()` (ADR-011). Shapes in `brandos/models.py`: `BuilderDialogue` and
 `BuilderQuestion` (id, ask, why, `kind` one of text, one, many, color, list; `options` exactly when the kind is
 closed; `fills`, the core path an answer fills so the agent can prefill and confirm), `Step`, `STEP_ORDER`,
 `DIALOGUE_STEPS`; `FontCatalog` and `Font` (family, category, voice tags, scripts, `license` an SPDX id from

@@ -1,0 +1,14 @@
+id: p0004
+path: voice.tone
+old_value: Plain, warm and practical
+new_value: Plain and kind
+reason: Kinder
+evidence: []
+proposed_by: fixture-agent
+created: '2026-12-19T12:00:06.000000+00:00'
+base_version: '2.0'
+status: approved
+findings:
+- severity: warning
+  rule: not-color-alone
+  message: lead and alert look alike with protanopia (distance 6.4); add a label, icon or shape

@@ -30,8 +30,10 @@ the changed record is validated as its own type (`Core` or `SubBrand`), resolved
    value and status come from the resolved view; a sub-brand overriding an inherited item gets a copy with the new
    value, the resolved status and the set's reason; a key that does not exist is refused (use `add`), except
    `art.medium`, `art.style` and `art.system`, which `set` adds as `flexible` exactly as `propose()` does. `art.medium`
-   and `art.style` values must be catalogue ids, as in `propose()`. `set` on `name` changes the record's own `name`.
-2. `add` puts a new key in the record's own section; the key must not exist in the resolved view.
+   and `art.style` values must be catalogue ids, as in `propose()`, whether they arrive by `set` or by `add` (rule
+   2). `set` on `name` changes the record's own `name`.
+2. `add` puts a new key in the record's own section; the key must not exist in the resolved view. An added
+   `art.medium` or `art.style` value must be a catalogue id (CR-7 Amendment 1).
 3. `remove` deletes a key from the record's own section; a key that only a parent holds is refused naming
    OQ-P0-08 (a child cannot remove a parent's key). Removing a child's override restores inheritance.
 4. `replace` sets the record's own `pairs` or `competitors` list (on a sub-brand it then replaces the parent's).
@@ -63,7 +65,7 @@ the changed record is validated as its own type (`Core` or `SubBrand`), resolved
   `tests/test_fixes.py` and the fixture round-trips in `tests/test_bb_waist.py`).
 - Lane A's exit criteria name a test per numbered rule, each on a main brand and on a sub-brand.
 - The person still approves at the terminal with the same command (`brandos approve <brand> p0007`); no MCP tool
-  reaches `approve`, `reject` or `rollback` (negative-space tests in `tests/test_waist.py` and
+  reaches `approve`, `_approve`, `reject` or `rollback` (negative-space tests in `tests/test_waist.py` and
   `tests/test_bb_waist.py`).
 - Wave 0 evidence: a throwaway kernel written only against the waist (models plus existing store helpers) passed
   the four lane-A golden tests and the spec's palette-swap example (new, removed and kept keys, new pairs, one

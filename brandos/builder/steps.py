@@ -1,21 +1,16 @@
-"""Builder dialogues and step status (FR-BB-01). Lane B."""
-from pathlib import Path
-
-from ..models import AnyProposal, BuilderDialogue, Core, Decision, Logo, Patterns, Rival, Step
+"""Builder step status (FR-BB-01). Lane B. The dialogues are program data read by Store.builder_dialogue."""
+from ..models import AnyProposal, Core, Decision, Logo, Patterns, Rival
 from .contracts import Steps
-
-
-def load_dialogue(home: Path, step: Step) -> BuilderDialogue:
-    """builder/<step>.yaml under the program home, validated (FR-BB-01, ADR-010). A step in DIALOGUE_STEPS only;
-    the art step uses art/dialogue.yaml. A missing or invalid file is a BrandError naming it."""
-    raise NotImplementedError("lane B: FR-BB-01")
 
 
 def builder_steps(core: Core, template: Core, proposals: list[AnyProposal], decisions: list[Decision],
                   rivals: list[Rival], logo: Logo | None, patterns: Patterns | None) -> Steps:
     """Every step in STEP_ORDER with its status and the next step (FR-BB-01).
 
-    A step whose STEP_PATHS are touched by an approved decision (single path or change set), or whose values differ
-    from the sample `template`, is approved; one with an open proposal on its paths is proposed. rivals also needs a
-    rival record; logo, patterns and book come from the logo record, patterns.yaml and the steps before them."""
+    approved: an approved decision (single path or change set) touches one of the step's STEP_PATHS, or, for every
+    value step except name, its values differ from the sample `template`. The name step is approved ONLY by a
+    decision on `name`: `brandos init` sets the brand's own name, so a name that differs from the template's proves
+    nothing (CR-7 Amendment 1). proposed: an open proposal touches the step's paths. rivals also needs a rival
+    record; logo comes from the logo record (every required kind and both sizes), patterns from patterns.yaml
+    holding patterns, and book from every step before it being approved. Otherwise not_started."""
     raise NotImplementedError("lane B: FR-BB-01")

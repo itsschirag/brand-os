@@ -1,13 +1,13 @@
-id: p0002
-path: colors.ink
-old_value: '#1C1B19'
-new_value: '#000000'
-reason: Pure black
+id: p0001
+path: colors.glow
+old_value: '#E8A33D'
+new_value: '#E9A43E'
+reason: Warmer lamplight
 evidence: []
 proposed_by: fixture-agent
-created: '2026-12-19T15:44:19.044886+00:00'
-base_version: '1.1'
-status: rejected
+created: '2026-12-19T12:00:00.000000+00:00'
+base_version: '1.0'
+status: approved
 findings:
 - severity: warning
   rule: not-color-alone

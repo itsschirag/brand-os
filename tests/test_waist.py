@@ -240,7 +240,8 @@ def test_brand_error_is_shared():
 
 # --- negative space: nothing outside a person's terminal approves (BR-P0-01) ------------------------------
 
-DECIDING = {"approve", "reject", "rollback", "decide"}
+# _approve: the private body of approve, reachable by name (audit HIGH, fixed under CR-7 Amendment 1).
+DECIDING = {"approve", "reject", "rollback", "decide", "_approve"}
 # Where a deciding operation may be named: the store and studio engine define them, the CLI asks a person.
 MAY_CALL_DECIDING = {"brandos/store.py", "brandos/studio/engine.py", "brandos/cli.py"}
 ADAPTERS = ["brandos/server.py", "brandos/service.py", "brandos/adapters/*.py"]

@@ -1,0 +1,14 @@
+id: p0001
+path: colors.glow
+old_value: '#E8A33D'
+new_value: '#F2C14E'
+reason: Brighter for kids
+evidence: []
+proposed_by: fixture-agent
+created: '2026-12-19T12:00:12.000000+00:00'
+base_version: '0.1'
+status: approved
+findings:
+- severity: warning
+  rule: not-color-alone
+  message: lead and alert look alike with protanopia (distance 6.4); add a label, icon or shape

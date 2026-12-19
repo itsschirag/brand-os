@@ -1,0 +1,36 @@
+- proposal: p0001
+  outcome: approved
+  path: colors.glow
+  old_value: '#E8A33D'
+  new_value: '#F2C14E'
+  reason: Brighter for kids
+  evidence: []
+  proposed_by: fixture-agent
+  decided_by: fixture-person
+  date: '2026-12-19T12:00:13.000000+00:00'
+  version: '0.2'
+  core_sha256: 5deb796a98324ffa412d53e5196ad541f8b1122ae342d9765ee38e16743003eb
+- proposal: p0002
+  outcome: approved
+  path: voice.tone
+  old_value: Plain and kind
+  new_value: Bright and kind
+  reason: For kids
+  evidence: []
+  proposed_by: fixture-agent
+  decided_by: fixture-person
+  date: '2026-12-19T12:00:15.000000+00:00'
+  version: '0.3'
+  core_sha256: 7f7f5ea90308ee575fc4faee332ef3227c76b27072982ab1563d630773d549b3
+- proposal: p0003
+  outcome: approved
+  path: voice.tone
+  old_value: Bright and kind
+  new_value: Bright, kind and short
+  reason: Shorter
+  evidence: []
+  proposed_by: fixture-agent
+  decided_by: fixture-person
+  date: '2026-12-19T12:00:17.000000+00:00'
+  version: '0.4'
+  core_sha256: 480fa95a7670160b6b1743790265e26bb9d062fad74f57dfa3d0a7468464ded4

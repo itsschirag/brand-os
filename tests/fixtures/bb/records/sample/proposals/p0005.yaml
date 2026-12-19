@@ -1,12 +1,12 @@
-id: p0001
-path: colors.glow
-old_value: '#E8A33D'
-new_value: '#F2C14E'
-reason: Brighter for kids
+id: p0005
+path: art.medium
+old_value: (none)
+new_value: product-photo
+reason: Show the lamp
 evidence: []
 proposed_by: fixture-agent
-created: '2026-12-19T15:44:19.058209+00:00'
-base_version: '0.1'
+created: '2026-12-19T12:00:08.000000+00:00'
+base_version: '2.1'
 status: approved
 findings:
 - severity: warning

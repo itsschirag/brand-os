@@ -3,7 +3,9 @@ brandos.toml and company.yaml. Unknown or malformed data is rejected.
 
 This module is the one schema (ADR-002). It holds shapes and closed vocabularies only: no file access.
 """
+import ipaddress
 import re
+import unicodedata
 from datetime import date
 from typing import Annotated, Literal, get_args
 from urllib.parse import urlsplit
@@ -211,6 +213,16 @@ class Decision(Strict):
     # A change set's changes with their old values; absent (None, so never dumped) for a single path (ADR-007).
     changes: "list[Change] | None" = None
 
+    @model_validator(mode="after")
+    def _change_set_shape(self):
+        """path "+" exactly when changes is a non-empty list (ADR-007, CR-7 Amendment 1)."""
+        if self.changes is not None and not self.changes:
+            raise ValueError("changes, when present, lists at least one change")
+        if (self.path == CHANGE_SET_PATH) != bool(self.changes):
+            raise ValueError(f"path '{CHANGE_SET_PATH}' goes with a list of changes, and a list of changes with path "
+                             f"'{CHANGE_SET_PATH}'")
+        return self
+
 
 class Reference(Strict):
     """A piece of finished work: a path inside the brand folder, or a link."""
@@ -314,13 +326,35 @@ class Company(Strict):
 
 # --- Phase 0.5: shared field types (ADR-009) --------------------------------------------------------------
 
+_LOOPBACK_NAMES = {"localhost", "localhost.localdomain"}
+
+
 def _http_url(value: str) -> str:
-    """An http or https link with a host. Anything else (file:, javascript:, data:, a bare path) is refused."""
-    if _UNSAFE.search(value) or any(c.isspace() for c in value):
-        raise ValueError("must be a link without spaces or control characters")
+    """An http or https link to a public host. Refused: any other scheme (file:, javascript:, data:), spaces,
+    backslashes, control or invisible formatting characters, a user name or password, a port outside 1-65535, and
+    the local hosts localhost, 127.0.0.0/8, ::1 and 0.0.0.0 (CR-7 Amendment 1)."""
+    if _UNSAFE.search(value) or any(c.isspace() or unicodedata.category(c) in ("Cc", "Cf") for c in value):
+        raise ValueError("must be a link without spaces, control or invisible formatting characters")
+    if "\\" in value:
+        raise ValueError("must not contain a backslash")
     parts = urlsplit(value)
     if parts.scheme not in ("http", "https") or not parts.hostname:
         raise ValueError("must be an http:// or https:// link with a host")
+    if "@" in parts.netloc:
+        raise ValueError("must not carry a user name or password")
+    try:
+        port = parts.port
+    except ValueError:
+        port = -1
+    if port is not None and not 1 <= port <= 65535:
+        raise ValueError("must use a port from 1 to 65535")
+    host = parts.hostname.rstrip(".")
+    try:
+        ip = ipaddress.ip_address(host)
+    except ValueError:
+        ip = None
+    if host in _LOOPBACK_NAMES or (ip is not None and (ip.is_loopback or ip.is_unspecified)):
+        raise ValueError("must not point at this computer (localhost, 127.0.0.0/8, ::1, 0.0.0.0)")
     return value
 
 
@@ -404,6 +438,12 @@ class RemoveItem(Strict):
     old: Color | Item | None = None  # the removed item, filled by the store
     evidence: Evidence = []
 
+    @model_validator(mode="after")
+    def _old_matches_section(self):
+        if self.old is not None and self.path.startswith("colors.") != isinstance(self.old, Color):
+            raise ValueError("the removed item is a color (with a role) under colors, an item without a role elsewhere")
+        return self
+
 
 class ReplacePairs(Strict):
     """Replace the brand's pairs list whole (on a sub-brand: the child's own list, which replaces the parent's)."""
@@ -451,7 +491,7 @@ class ChangeSet(Strict):
     properties path, old_value and new_value let readers that only know Proposal show it as one line.
     """
     kind: Literal["change_set"]
-    id: Slug
+    id: str = Field(pattern=r"^p\d+$", max_length=12)  # p<n>, the proposals' sequence; never "rollback"
     changes: list[Change] = Field(min_length=1, max_length=MAX_CHANGES)
     reason: Line
     evidence: Evidence = []  # context for the person; a locked change needs its own (OQ-BB-04)

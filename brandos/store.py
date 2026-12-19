@@ -25,7 +25,9 @@ from .layout import BRANDS, COMPANY_FILE, PROJECTS, company_root_beside, find_co
 from .models import (
     MAX_EXTENDS_DEPTH,
     SCHEMA_VERSION,
+    DIALOGUE_STEPS,
     BrandRef,
+    BuilderDialogue,
     Change,
     ChangeSet,
     Company,
@@ -33,6 +35,7 @@ from .models import (
     Core,
     Decision,
     Finding,
+    FontCatalog,
     Logo,
     LogoVersion,
     Pattern,
@@ -897,6 +900,18 @@ class Store:
                 _write(folder / "core.yaml", None, text)
                 return target_view
 
+    # --- Phase 0.5 program data (ADR-010): read like art(), so builder modules never touch a file (ADR-011).
+
+    def builder_dialogue(self, step: str) -> BuilderDialogue:
+        """builder/<step>.yaml, validated, for a step in DIALOGUE_STEPS (FR-BB-01). The art step uses art()."""
+        if step not in DIALOGUE_STEPS:
+            raise BrandError(f"step '{step}' has no builder dialogue; dialogues: {', '.join(DIALOGUE_STEPS)}")
+        return _validated(BuilderDialogue, _read(self.root / "builder" / f"{step}.yaml"), f"builder/{step}.yaml")
+
+    def fonts(self) -> FontCatalog:
+        """builder/fonts.yaml, validated (FR-BB-06)."""
+        return _validated(FontCatalog, _read(self.root / "builder" / "fonts.yaml"), "builder/fonts.yaml")
+
     # --- Phase 0.5 seams (ADR-007 to ADR-009). Lane A fills the bodies; signatures are pinned by
     # tests/test_bb_waist.py. The person-only writers below are named only here and in cli.py.
 
@@ -927,6 +942,12 @@ class Store:
     def logo(self, brand: str) -> tuple[Path, Logo] | None:
         """The logo folder and its logo.yaml: the brand's own logo/ when it has one, else the nearest parent's
         (// OQ-BB-08 assumption); None when no brand in the chain has one (FR-BB-07, ADR-009)."""
+        raise NotImplementedError("lane A: FR-BB-07")
+
+    def logo_files(self, brand: str) -> dict[str, bytes]:
+        """Each file the brand's logo.yaml lists that exists in its logo folder, name to bytes, at most
+        MAX_ASSET_BYTES each; empty when there is no logo. Builder functions take these bytes and never read files
+        (FR-BB-07, FR-BB-10, ADR-011)."""
         raise NotImplementedError("lane A: FR-BB-07")
 
     def add_logo_version(self, brand: str, version: LogoVersion, source: Path) -> Logo:

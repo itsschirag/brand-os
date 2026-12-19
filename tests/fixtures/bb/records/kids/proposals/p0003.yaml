@@ -1,0 +1,14 @@
+id: p0003
+path: voice.tone
+old_value: Bright and kind
+new_value: Bright, kind and short
+reason: Shorter
+evidence: []
+proposed_by: fixture-agent
+created: '2026-12-19T12:00:16.000000+00:00'
+base_version: '0.3'
+status: approved
+findings:
+- severity: warning
+  rule: not-color-alone
+  message: lead and alert look alike with protanopia (distance 6.4); add a label, icon or shape
