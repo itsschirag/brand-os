@@ -1,6 +1,6 @@
 # ADR-009: Rivals and logo files are brand records written only by person-only store methods
 
-Status: proposed
+Status: accepted (CEO, 2026-12-19, after audit and CR-7 Amendment 1)
 Date: 2026-12-19
 
 ## Context

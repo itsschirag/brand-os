@@ -1,6 +1,6 @@
 # ADR-011: brandos/builder/ is pure functions over models, one module per lane, with a frozen contracts module
 
-Status: proposed
+Status: accepted (CEO, 2026-12-19, after audit and CR-7 Amendment 1)
 Date: 2026-12-19
 
 ## Context

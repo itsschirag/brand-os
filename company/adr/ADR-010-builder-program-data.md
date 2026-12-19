@@ -1,6 +1,6 @@
 # ADR-010: Builder dialogues and the font catalogue are program data in builder/, with verified licence facts
 
-Status: proposed
+Status: accepted (CEO, 2026-12-19, after audit and CR-7 Amendment 1)
 Date: 2026-12-19
 
 ## Context

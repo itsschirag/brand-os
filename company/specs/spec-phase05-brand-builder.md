@@ -1,6 +1,6 @@
 # SPEC: Phase 0.5 - Brand Builder, and rival reference sets
 _Type: program. Author: CEO, with the owner. Date: 2026-12-19._
-_Status: DRAFT (architect pass done on `task/bb-waist`; SPEC-READY when the CEO accepts ADR-007 to ADR-011 and CR-7)_
+_Status: SPEC-READY (waist merged; lanes A-D next)_
 
 ## Part 1 - Product requirements
 ### Problem

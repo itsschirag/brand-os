@@ -205,3 +205,5 @@ proposed), `company/specs/spec-phase05-brand-builder.md`. Files of this CR not n
 - `tests/fixtures/bb/scenario.py` (added)
 - `tests/fixtures/bb/start/kids/core.yaml` (added)
 - `tests/fixtures/bb/start/sample/core.yaml` (added)
+
+Amendment 1 approved 2026-12-19 by the CEO after re-verification (planted _approve caught; mutants M8, M9 killed).

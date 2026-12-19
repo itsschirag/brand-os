@@ -1,6 +1,6 @@
 # ADR-007: A change set is a second proposal record beside the single-path one, told apart by `kind`
 
-Status: proposed
+Status: accepted (CEO, 2026-12-19, after audit and CR-7 Amendment 1)
 Date: 2026-12-19
 
 ## Context

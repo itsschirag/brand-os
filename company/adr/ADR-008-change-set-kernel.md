@@ -1,6 +1,6 @@
 # ADR-008: The store applies a change set to the brand's own record in one lock, as one decision
 
-Status: proposed
+Status: accepted (CEO, 2026-12-19, after audit and CR-7 Amendment 1)
 Date: 2026-12-19
 
 ## Context
