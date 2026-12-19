@@ -117,6 +117,37 @@ def test_the_store_reads_old_records_and_appends_without_changing_them(tmp_path)
     assert after.startswith(before) and "changes" not in after
 
 
+def test_replaying_mains_scenario_writes_the_same_bytes(tmp_path, monkeypatch):
+    """BR-BB-05 for the kernel: the scenario that wrote the fixtures, replayed through today's Store with the clock
+    pinned to the fixtures' timestamps, writes every proposal, decision, history and core file byte for byte. Lane A
+    refactors the single-path code (ADR-008 rule 1) under this test."""
+    import brandos.store as st
+    stamps = iter([yaml.safe_load(_text("sample/proposals/p0001.yaml"))["created"],
+                   *[d["date"] for d in yaml.safe_load(_text("sample/decisions.yaml"))[:1]],
+                   yaml.safe_load(_text("sample/proposals/p0002.yaml"))["created"],
+                   yaml.safe_load(_text("sample/decisions.yaml"))[1]["date"],
+                   yaml.safe_load(_text("sample/proposals/p0003.yaml"))["created"],
+                   yaml.safe_load(_text("sample/decisions.yaml"))[2]["date"],
+                   yaml.safe_load(_text("kids/proposals/p0001.yaml"))["created"],
+                   yaml.safe_load(_text("kids/decisions.yaml"))[0]["date"]])
+    monkeypatch.setattr(st, "_now", lambda: next(stamps))
+    brands = tmp_path / "brands"
+    (brands / "sample").mkdir(parents=True)
+    (brands / "sample" / "core.yaml").write_text((PROJECT / "brands" / "sample" / "core.yaml").read_text(encoding="utf-8"),
+                                                 encoding="utf-8")
+    (brands / "kids").mkdir()
+    (brands / "kids" / "core.yaml").write_text(_text("kids/history/core-0.1.yaml"), encoding="utf-8")
+    s = Store(root=PROJECT, brands=brands)
+    s.approve("sample", s.propose("sample", "colors.glow", "#E9A43E", "Warmer lamplight", [], "fixture-agent").id, "fixture-person")
+    s.reject("sample", s.propose("sample", "colors.ink", "#000000", "Pure black", [], "fixture-agent").id, "fixture-person",
+             "too harsh")
+    s.propose("sample", "colors.lead", "#1F5C4B", "A shade lighter", ["Print proofs looked darker than screen"], "fixture-agent")
+    s.rollback("sample", "1.0", "fixture-person", "back to the first lamp colour")
+    s.approve("kids", s.propose("kids", "colors.glow", "#F2C14E", "Brighter for kids", [], "fixture-agent").id, "fixture-person")
+    written = {p.relative_to(brands).as_posix(): p.read_text(encoding="utf-8") for p in brands.rglob("*.yaml")}
+    assert written == {rel: _text(rel) for rel in FIXTURE_SHA256}
+
+
 def test_proposal_and_decision_fields_are_pinned():
     """Proposal is unchanged; Decision only gains `changes` (CR-7)."""
     assert list(Proposal.model_fields) == ["id", "path", "old_value", "new_value", "reason", "evidence", "proposed_by",
