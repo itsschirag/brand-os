@@ -1,5 +1,2 @@
 {"version": 2, "tasks": [
-  {"task": "wave1-lane-a", "type": "program-workstream", "brief": "company/briefs/brief-wave1-lane-a.md", "execution": "delegated", "execution_why": "three parallel disjoint lanes; one developer each", "test_scope": true},
-  {"task": "wave1-lane-b", "type": "program-workstream", "brief": "company/briefs/brief-wave1-lane-b.md", "execution": "delegated", "execution_why": "three parallel disjoint lanes; one developer each", "test_scope": true},
-  {"task": "wave1-lane-c", "type": "program-workstream", "brief": "company/briefs/brief-wave1-lane-c.md", "execution": "delegated", "execution_why": "three parallel disjoint lanes; one developer each", "test_scope": true}
 ]}

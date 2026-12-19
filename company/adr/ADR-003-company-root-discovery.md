@@ -45,3 +45,8 @@ reach the company level. The plugin stops setting BRANDOS_BRANDS and the launche
 ## Supersedes
 
 none
+
+## CEO note (2026-12-19, lane C audit)
+Discovery walks the real (resolved) path of the current folder. A current folder that is a symlink pointing outside the
+repo finds no company root even when the shell path sits inside the repo. Intended: the repo a file really lives in
+decides its settings. Pinned by a lane C test.

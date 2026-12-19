@@ -1,0 +1,8 @@
+2026-12-19T13:36:28Z | guard_commit | BLOCK | git merge | gates.status is stale (work changed since gates ran)
+2026-12-19T14:08:04Z | guard_commit | BLOCK | git commit | commit on protected branch (wave1-lane-a, wave1-lane-b, wave1-lane-c)
+2026-12-19T14:12:36Z | guard_tests | GRANT | tests/test_config.py | test scope open (wave1-lane-a)
+2026-12-19T14:15:10Z | guard_commit | BLOCK | git commit | commit on protected branch (wave1-lane-a, wave1-lane-b, wave1-lane-c)
+2026-12-19T14:17:51Z | guard_commit | BLOCK | git commit | commit on protected branch (wave1-lane-a, wave1-lane-b, wave1-lane-c)
+2026-12-19T14:21:02Z | guard_commit | BLOCK | git commit | commit on protected branch (wave1-lane-a, wave1-lane-b, wave1-lane-c)
+2026-12-19T14:23:42Z | guard_frozen | BLOCK | company/adr/ADR-005-config-seam.md | accepted ADR
+2026-12-19T14:43:03Z | guard_commit | BLOCK | git commit | commit on protected branch

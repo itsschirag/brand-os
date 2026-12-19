@@ -7,3 +7,7 @@
    Windows could race on brand writes.
 4. **Lint/types unenforced** despite config; latent issues likely (see RESUME debt).
 5. **No CI**, so the green ladder depends on someone running `company/run-gates.sh`.
+
+6. **Migrations and hand-edit warnings:** a future schema migration rewrites core.yaml without a decision, so
+   `edited_by_hand` would warn after it. No migration exists yet (schema 1 is first). Fix with a "migrated" decision
+   outcome (models.py CR) when the first migration is written.
