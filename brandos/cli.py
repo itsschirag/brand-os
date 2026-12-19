@@ -10,18 +10,31 @@ import json
 import os
 import sys
 from pathlib import Path
+from typing import get_args
 
 from pydantic import ValidationError
 
 from . import scaffold
 from .art import Answers, suggest
 from .checks import check_core
-from .models import Config
+from .models import Config, Engine, Rule
 from .review import review
 from .service import design_pairs
 from .store import LOCAL, BrandError, Store, errors_text
 from .studio import Studio
 from .studio.dashboard import render
+
+
+EXIT_FAILED = 1  # a check failed: review found a code error, or validate found an invalid file, setting or palette
+EXIT_ERROR = 2   # bad input or a Brand OS error in review; a usage error; a command that needs a terminal
+ENGINES = get_args(Engine)
+STAGES = get_args(get_args(Rule.model_fields["stages"].annotation)[0])  # the stages review_design accepts
+EXIT_CODES = """exit codes:
+  0  done; every check passed
+  1  a check failed: review found a code-check error; validate found an invalid brand file, setting or palette.
+     Other commands also exit 1 when they refuse or stop (nothing changed).
+  2  usage error or bad input; review also exits 2 for a Brand OS error (unknown brand, bad pair, bad settings).
+     approve, reject, rollback, art and studio decide exit 2 without a person at a terminal."""
 
 
 def _safe(value) -> str:
@@ -208,40 +221,51 @@ def _pairs(values: list[str]) -> list:
 
 
 def _review_md(result: dict) -> str:
-    """The review() result as Markdown for a person: the same content as the json format."""
-    lines = [f"# Review of {result['brand']} v{result['version']}"]
+    """The review() result as Markdown for a person: the same content as the json format. Every value from the
+    result is escaped, so brand, rule and pattern text cannot become a link, an image, HTML or a heading."""
+    m = scaffold.markdown_text
+
+    def ref(r: dict) -> str:
+        problem = f": {m(r['problem'])}" if r.get("problem") else ""
+        return (m(r.get("path") or r["ref"]) + (f" ({m(r['note'])})" if r.get("note") else "")
+                + ("" if r.get("found", True) else f" - not found{problem}"))
+
+    lines = [f"# Review of {m(result['brand'])} v{m(result['version'])}"]
     if len(result["lineage"]) > 1:
-        lines.append("Reads from: " + ", ".join(f"{r['id']} v{r['version']}" for r in result["lineage"]))
+        lines.append("Reads from: " + ", ".join(f"{m(r['id'])} v{m(r['version'])}" for r in result["lineage"]))
     lines += ["", "## Code checks", "Passed." if result["passed_code_checks"] else "Failed."]
-    lines += [f"- {f['severity'].upper()} {f['rule']}: {f['message']}" for f in result["code_findings"]]
+    lines += [f"- {f['severity'].upper()} {m(f['rule'])}: {m(f['message'])}" for f in result["code_findings"]]
     if pattern := result["pattern"]:
-        lines += ["", f"## Pattern: {pattern['name']} ({pattern['id']})"]
+        lines += ["", f"## Pattern: {m(pattern['name'])} ({m(pattern['id'])})"]
         for key in ("must", "free", "avoid"):
-            lines += [f"- {key}: {item}" for item in pattern.get(key, [])]
+            lines += [f"- {key}: {m(item)}" for item in pattern.get(key, [])]
         for key in ("approved", "discouraged"):
-            lines += [f"- {key} reference: {r.get('path') or r['ref']}" + (f" ({r['note']})" if r.get("note") else "")
-                      + ("" if r.get("found", True) else f" - not found{': ' + r['problem'] if r.get('problem') else ''}")
-                      for r in pattern.get(key, [])]
+            lines += [f"- {key} reference: {ref(r)}" for r in pattern.get(key, [])]
     elif result.get("patterns_to_consider"):
         lines += ["", "## Patterns to consider"]
-        lines += [f"- {p['id']}: {p['name']}" for p in result["patterns_to_consider"]]
+        lines += [f"- {m(p['id'])}: {m(p['name'])}" for p in result["patterns_to_consider"]]
     lines += ["", "## Judge now"]
-    lines += [f"- {r['id']} ({r['level']}): {r['check']}" for r in result["judge_now"]] or ["- none"]
+    lines += [f"- {m(r['id'])} ({m(r['level'])}): {m(r['check'])}" for r in result["judge_now"]] or ["- none"]
     lines += ["", "## For people"]
-    lines += [f"- {r['id']} ({r['level']}): {r['check']}" for r in result["for_people"]["first"]]
+    lines += [f"- {m(r['id'])} ({m(r['level'])}): {m(r['check'])}" for r in result["for_people"]["first"]]
     if also := result["for_people"]["also"]:
-        lines.append("- also: " + ", ".join(also))
-    lines += ["", "## Not checked"] + [f"- {item}" for item in result["not_checked"]]
-    lines += ["", "## How to report"] + [f"{i}. {step}" for i, step in enumerate(result["how_to_report"], 1)]
+        lines.append("- also: " + ", ".join(m(a) for a in also))
+    lines += ["", "## Not checked"] + [f"- {m(item)}" for item in result["not_checked"]]
+    lines += ["", "## How to report"] + [f"{i}. {m(step)}" for i, step in enumerate(result["how_to_report"], 1)]
     return "\n".join(_safe(line) for line in lines)
 
 
 def _review(store: Store, args) -> int:
-    """The same result as MCP review_design (BR-P0-02, FR-P0-13). Exit 1 when a code check found an error."""
-    result = review(store, args.brand, pattern=args.pattern, colors=args.colors, pairs=_pairs(args.pairs),
-                    fonts=args.fonts, size=args.size)
+    """The same result as MCP review_design for the same input (BR-P0-02, FR-P0-13). Exit 1 when a code check found
+    an error, 2 when the input or the brand cannot be reviewed."""
+    try:
+        result = review(store, args.brand, pattern=args.pattern, colors=args.colors, pairs=_pairs(args.pairs),
+                        fonts=args.fonts, size=args.size, engine=args.engine, stage=args.stage)
+    except (ValueError, OSError) as e:  # BrandError is a ValueError
+        print(f"Error: {_safe(e)}", file=sys.stderr)
+        return EXIT_ERROR
     print(json.dumps(result, indent=2, ensure_ascii=False) if args.format == "json" else _review_md(result))
-    return int(not result["passed_code_checks"])
+    return EXIT_FAILED if not result["passed_code_checks"] else 0
 
 
 def _migrate(store: Store, brand: str | None) -> int:
@@ -307,7 +331,8 @@ def _studio(store: Store, args) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="brandos", description="Review and approve brand changes")
+    parser = argparse.ArgumentParser(prog="brandos", description="Review and approve brand changes", epilog=EXIT_CODES,
+                                     formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest="command", required=True)
     for name, text in (("proposals", "list open proposals"),
                        ("approve", "review and approve a proposal"), ("reject", "reject a proposal"),
@@ -346,7 +371,8 @@ def main(argv: list[str] | None = None) -> int:
     brand_new.add_argument("brand")
     brand_new.add_argument("--extends", metavar="PARENT", help="make a sub-brand that uses every value of PARENT")
     brand_new.add_argument("--name", help="the brand's name (default: from the id)")
-    rv = sub.add_parser("review", help="check values read from a design and list the rules to judge")
+    rv = sub.add_parser("review", help="check values read from a design and list the rules to judge", epilog=EXIT_CODES,
+                        formatter_class=argparse.RawDescriptionHelpFormatter)
     rv.add_argument("brand")
     rv.add_argument("--pattern", metavar="ID", help="the pattern the work follows")
     rv.add_argument("--colors", nargs="+", default=[], metavar="HEX", help="colors read from the design")
@@ -354,6 +380,8 @@ def main(argv: list[str] | None = None) -> int:
     rv.add_argument("--pairs", nargs="+", default=[], metavar="FG:BG[:use]",
                     help="text and background colors, such as #1F5C4A:#FAF6EE:text (use: text, large_text or ui)")
     rv.add_argument("--size", metavar="WxH", help="the size in pixels, such as 1080x1080")
+    rv.add_argument("--engine", choices=ENGINES, help="the kind of work, to choose the rules (default: the pattern's)")
+    rv.add_argument("--stage", choices=STAGES, help="the stage, to choose the rules (default: express and launch)")
     rv.add_argument("--format", choices=("md", "json"), default="md", help="md for people (default), json for tools")
     args = parser.parse_args(argv)
 

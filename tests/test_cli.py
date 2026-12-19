@@ -5,6 +5,7 @@ BR-P0-04. Every repo here is a temp folder and the program data is a temp copy, 
 repo's brands/.
 """
 import json
+import re
 import shutil
 from pathlib import Path
 
@@ -22,6 +23,7 @@ from brandos.studio.models import Submission
 PROJECT = Path(__file__).resolve().parent.parent
 SAMPLE = PROJECT / "brands" / "sample" / "core.yaml"
 ROLES = ("founder", "creative-director", "brand-manager", "designer", "agency", "ai-agent")
+HOSTILE = "Acme](javascript:alert(1)) <img src=x onerror=1>"  # the Wave 2 auditor's input
 NON_BRAND_FILES = {"brandos.toml", "rules/README.md", ".github/workflows/brand.yml", "CODEOWNERS", "README.md",
                    "brands/acme/projects/.gitkeep"}
 
@@ -60,6 +62,11 @@ def repo(tmp_path, monkeypatch):
     monkeypatch.chdir(target)
     assert cli.main(["init", "acme", "--name", "Acme"]) == 0
     return target
+
+
+def unescaped_markdown(text: str) -> list[str]:
+    """Markdown-active characters in text that are not escaped with a backslash."""
+    return re.findall(r"(?<!\\)[`*_\[\]<>#|!]", text)
 
 
 def settings(root: Path, text: str) -> None:
@@ -126,10 +133,39 @@ def test_init_refuses_while_brandos_config_names_another_repo(repo, tmp_path, mo
     assert "BRANDOS_CONFIG" in capsys.readouterr().err and list(elsewhere.iterdir()) == []
 
 
-def test_init_refuses_a_bad_id_before_writing(tmp_path, monkeypatch, capsys):
+@pytest.mark.parametrize("argv, message", [
+    (["init", "Acme Co"], "not a valid brand id"),
+    (["init", "a" * 81], "at most 80 characters"),  # passes store.SLUG, refused by the schema's Slug
+    (["init", "acme", "--name", "A" * 501], "name"),  # over company.yaml's single-line name limit
+    (["init", "acme", "--name", "Two\nlines"], "name"),
+])
+def test_init_refuses_a_bad_id_or_name_before_writing(tmp_path, monkeypatch, capsys, argv, message):
+    """Audit finding: an 81-character id used to fail in Store.new after company.yaml was written, leaving a folder
+    a second init refused."""
     monkeypatch.chdir(tmp_path)
-    assert cli.main(["init", "Acme Co"]) == 1
-    assert "not a valid brand id" in capsys.readouterr().err and list(tmp_path.iterdir()) == []
+    assert cli.main(argv) == 1
+    assert message in capsys.readouterr().err and list(tmp_path.iterdir()) == []
+
+
+def test_init_refuses_a_folder_below_a_company_repo_without_git(tmp_path, monkeypatch, capsys):
+    """Discovery stops at the git root, but a nested repo is refused with or without one."""
+    outer = tmp_path / "outer"
+    inner = outer / "a" / "b"
+    inner.mkdir(parents=True)
+    settings(outer, "schema_version = 1\n")
+    monkeypatch.chdir(inner)
+    assert cli.main(["init", "acme"]) == 1
+    assert f"inside the company repo at {outer}" in capsys.readouterr().err and list(inner.iterdir()) == []
+
+
+def test_init_escapes_markdown_in_the_readme(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    assert cli.main(["init", "acme", "--name", HOSTILE]) == 0
+    readme = (tmp_path / "README.md").read_text(encoding="utf-8")
+    heading = readme.splitlines()[0]
+    assert heading.startswith("# ") and unescaped_markdown(heading[2:]) == []
+    assert "<img" not in readme.replace("\\<img", "") and not re.search(r"(?<!\\)\]\(", readme)
+    assert Store().company().name == HOSTILE  # the YAML keeps the name exactly as given
 
 
 def test_init_workflow_runs_brandos_validate_and_a_new_repo_passes_it(repo, capsys):
@@ -184,6 +220,23 @@ def test_brand_new_refuses_an_unknown_parent(repo, capsys):
     assert "nobody" in capsys.readouterr().err and not (repo / "brands/acme-kids").exists()
 
 
+def test_brand_new_refuses_brandos_brands_inside_a_company_repo(repo, tmp_path, monkeypatch, capsys):
+    """brand new writes only to <company root>/brands. BRANDOS_BRANDS alone hides the repo from the store; with
+    BRANDOS_CONFIG too the store sees the repo but another brands folder. Both are refused naming both folders."""
+    elsewhere = tmp_path / "elsewhere"
+    elsewhere.mkdir()
+    monkeypatch.setenv("BRANDOS_BRANDS", str(elsewhere))
+    expected = (f"BRANDOS_BRANDS points to {elsewhere} but the company repo at {repo} keeps brands in "
+                f"{repo / 'brands'}; unset it")
+    assert cli.main(["brand", "new", "zest"]) == 1
+    err = capsys.readouterr().err
+    assert expected in err and "no company repo here" not in err
+    monkeypatch.setenv("BRANDOS_CONFIG", str(repo / "brandos.toml"))
+    assert cli.main(["brand", "new", "zest"]) == 1
+    assert expected in capsys.readouterr().err
+    assert list(elsewhere.iterdir()) == [] and not (repo / "brands/zest").exists()
+
+
 def test_brand_new_outside_a_company_repo_refuses_and_writes_nothing(tmp_path, monkeypatch, capsys):
     """Without a company root the brands folder would be the bundled one: brand new must not write there."""
     monkeypatch.chdir(tmp_path)
@@ -193,12 +246,27 @@ def test_brand_new_outside_a_company_repo_refuses_and_writes_nothing(tmp_path, m
 
 # --- FR-P0-13, BR-P0-02: brandos review ---------------------------------------------------------------------
 
-def test_review_json_is_exactly_the_library_result(repo, capsys):
+@pytest.mark.parametrize("extra, options", [
+    ({}, []),
+    ({"engine": "ui"}, ["--engine", "ui"]),
+    ({"stage": "define"}, ["--stage", "define"]),
+    ({"engine": "advertising", "stage": "launch"}, ["--engine", "advertising", "--stage", "launch"]),
+])
+def test_review_json_is_exactly_the_library_result(repo, capsys, extra, options):
+    """Every review_design input has a flag, so the CLI gives the library's result for each (BR-P0-02)."""
     args = dict(colors=["#1F5C4A", "#123456"], fonts=["Comic Sans", "Inter"], size="1080x1080")
-    expected = review(Store(), "acme", **args)
+    expected = review(Store(), "acme", **args, **extra)
     assert cli.main(["review", "acme", "--colors", "#1F5C4A", "#123456", "--fonts", "Comic Sans", "Inter", "--size", "1080x1080",
-                     "--format", "json"]) == 1  # #123456 is not a brand color: a code error
+                     *options, "--format", "json"]) == 1  # #123456 is not a brand color: a code error
     assert json.loads(capsys.readouterr().out) == expected
+
+
+def test_review_engine_and_stage_change_the_rules_to_judge(repo, capsys):
+    """Without this the parametrized test above could pass with the flags ignored."""
+    def judged(*options):
+        assert cli.main(["review", "acme", "--colors", "#1F5C4A", *options, "--format", "json"]) == 0
+        return {r["id"] for r in json.loads(capsys.readouterr().out)["judge_now"]}
+    assert judged() != judged("--stage", "define") and judged("--stage", "launch") != judged("--stage", "launch", "--engine", "ui")
 
 
 def test_review_parses_pairs_like_the_mcp_tool(repo, capsys):
@@ -242,8 +310,52 @@ def test_review_obeys_rules_switched_off_in_brandos_toml(repo, capsys):
     (["--size", "big"], "width x height"),
 ])
 def test_review_refuses_bad_input_with_a_message(repo, capsys, args, message):
-    assert cli.main(["review", "acme", *args]) == 1
+    assert cli.main(["review", "acme", *args]) == 2
     assert message in capsys.readouterr().err
+
+
+def test_review_exit_codes_tell_a_failed_check_from_an_error(repo, capsys):
+    """1: a code check failed. 2: bad input or a Brand OS error (unknown brand, bad pair, bad settings)."""
+    assert cli.main(["review", "acme", "--colors", "#1F5C4A"]) == 0
+    assert cli.main(["review", "acme", "--colors", "#123456"]) == 1
+    assert cli.main(["review", "nope", "--colors", "#1F5C4A"]) == 2
+    assert cli.main(["review", "acme", "--pairs", "#E8A33D:#FAF6EE:headline"]) == 2
+    settings(repo, 'schema_version = 1\n[rules]\noff = ["no-such-rule"]\n')
+    assert cli.main(["review", "acme", "--colors", "#1F5C4A"]) == 2
+    assert "no-such-rule" in capsys.readouterr().err
+    with pytest.raises(SystemExit) as usage:
+        cli.main(["review", "acme", "--engine", "radio"])
+    assert usage.value.code == 2
+
+
+def test_validate_exit_codes(repo, capsys):
+    """1: a brand or the settings are invalid (the check failed). 2: a usage error."""
+    assert cli.main(["validate", "acme"]) == 0
+    (repo / "brands/acme/core.yaml").write_text("schema_version: 1\nid: acme\n", encoding="utf-8")
+    assert cli.main(["validate", "acme"]) == 1 and cli.main(["validate"]) == 1
+    with pytest.raises(SystemExit) as usage:
+        cli.main(["validate", "acme", "extra"])
+    assert usage.value.code == 2
+
+
+def test_help_lists_the_exit_codes(capsys):
+    for argv in (["--help"], ["review", "--help"]):
+        with pytest.raises(SystemExit):
+            cli.main(argv)
+        out = capsys.readouterr().out
+        assert "exit codes:" in out and "1  a check failed" in out and "2  usage error or bad input" in out
+
+
+def test_review_markdown_escapes_brand_supplied_text(repo, capsys):
+    """Pattern text and values read from a design cannot become a link, an image or HTML in the Markdown."""
+    (repo / "brands/acme/patterns.yaml").write_text(yaml.safe_dump({"schema_version": 1, "version": "0.1", "patterns": [
+        {"id": "post", "name": HOSTILE, "engine": "advertising", "tasks": ["post"], "channels": ["web"], "status": "flexible",
+         "reason": "Test", "colors": ["lead"], "fonts": ["display"], "must": [HOSTILE]}]}), encoding="utf-8")
+    assert cli.main(["review", "acme", "--pattern", "post", "--fonts", HOSTILE]) == 1
+    out = capsys.readouterr().out
+    hostile = [line for line in out.splitlines() if "javascript" in line]
+    assert len(hostile) >= 3  # the pattern's name, its must line and the unknown-font finding
+    assert not [line for line in hostile if re.search(r"(?<!\\)(\]\(|<img)", line)]
 
 
 # --- FR-P0-05, FR-P0-03: brandos validate -------------------------------------------------------------------

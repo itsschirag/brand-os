@@ -5,18 +5,21 @@ they exist (BR-P0-04, ADR-006). This module writes the rest - brandos.toml, the 
 workflow, CODEOWNERS and the README - with Path.write_text and Path.mkdir only; the single-writer gate allows
 nothing else here. Nothing here approves, rejects or rolls back (BR-P0-01).
 """
+import os
+import re
 from pathlib import Path
 
-from pydantic import ValidationError
+from pydantic import TypeAdapter, ValidationError
 
 from .errors import BrandError
-from .layout import BRANDS, CONFIG_FILE, PROJECTS, RULES, find_company_root
-from .models import SCHEMA_VERSION, Company
-from .store import SLUG, Store, errors_text
+from .layout import BRANDS, CONFIG_ENV, CONFIG_FILE, PROJECTS, RULES, find_company_root
+from .models import SCHEMA_VERSION, Company, Slug
+from .store import Store, errors_text
 
 # A folder that holds only these may still be initialised: `git init` first is the usual order.
 IGNORED_IN_EMPTY = {".git"}
 GITKEEP = ".gitkeep"  # git keeps no empty folder, so projects/ holds this empty file (CEO decision)
+MARKDOWN_ACTIVE = re.compile(r"([\\`*_\[\]<>#|!])")
 PLACEHOLDER_PERSON = {"id": "founder", "name": "Your name", "role": "founder"}
 
 BRANDOS_TOML = f"""\
@@ -73,7 +76,14 @@ CODEOWNERS = """\
 """
 
 
+def markdown_text(value: str) -> str:
+    """Text shown as itself in Markdown: every Markdown-active character escaped, so a value cannot become a link,
+    an image, HTML or a heading."""
+    return MARKDOWN_ACTIVE.sub(r"\\\1", value)
+
+
 def _readme(brand: str, name: str) -> str:
+    name = markdown_text(name)
     return f"""\
 # {name} brand
 
@@ -104,6 +114,35 @@ def _check_empty(target: Path) -> None:
         raise BrandError(f"{target} is not empty ({shown}); run brandos init in an empty folder")
 
 
+def _enclosing_repo(target: Path) -> Path | None:
+    """The nearest folder above target holding brandos.toml, checked up to and including $HOME (or up to / when the
+    target is outside $HOME), with or without a git root. Discovery (layout.find_company_root) stops at the git root;
+    this check does not, so a new repo is never nested in another one (CEO decision)."""
+    try:
+        home = Path.home().resolve()
+    except (RuntimeError, KeyError):
+        home = None
+    for folder in target.resolve().parents:
+        if (folder / CONFIG_FILE).is_file():
+            return folder
+        if folder == home:
+            return None
+    return None
+
+
+def _check_id_and_name(brand: str, name: str) -> Company:
+    """The brand id and name checked against the schema before anything is written: the company.yaml for them."""
+    try:
+        TypeAdapter(Slug).validate_python(brand)
+    except ValidationError:
+        raise BrandError(f"'{brand}' is not a valid brand id (lower case letters, digits, - and _; at most 80 "
+                         "characters)") from None
+    try:  # Company.name (a single line) is stricter than Core.name, so a name it accepts fits both
+        return Company.model_validate({"schema_version": SCHEMA_VERSION, "name": name, "people": [PLACEHOLDER_PERSON]})
+    except ValidationError as e:
+        raise BrandError(f"company.yaml: {errors_text(e)}") from None
+
+
 def _write(path: Path, text: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(text, encoding="utf-8")
@@ -117,17 +156,13 @@ def init(target: Path, brand: str, name: str) -> list[Path]:
     """
     target = Path(target)
     _check_empty(target)
-    if outer := find_company_root(target):  # CEO decision: no company repo nested in another
-        if not target.resolve().is_relative_to(outer):
-            raise BrandError(f"BRANDOS_CONFIG names the company repo at {outer}; unset it to start a new repo here")
+    if os.environ.get(CONFIG_ENV):
+        raise BrandError(f"{CONFIG_ENV} names the company repo at {find_company_root(target)}; unset it to start a new "
+                         "repo here")
+    if outer := _enclosing_repo(target):
         raise BrandError(f"{target} is inside the company repo at {outer}; add a brand there with brandos brand new, "
                          "or run brandos init outside it")
-    if not SLUG.fullmatch(brand):
-        raise BrandError(f"'{brand}' is not a valid brand id (lower case letters, digits, - and _)")
-    try:
-        company = Company.model_validate({"schema_version": SCHEMA_VERSION, "name": name, "people": [PLACEHOLDER_PERSON]})
-    except ValidationError as e:
-        raise BrandError(f"company.yaml: {errors_text(e)}") from None
+    company = _check_id_and_name(brand, name)
     store = Store(company=target)  # named, so nothing is discovered from above the new repo
     if not (template := store.root / "brands" / "sample" / "core.yaml").is_file():
         raise BrandError(f"the starting template {template} is missing; reinstall Brand OS or set BRANDOS_HOME")
@@ -141,9 +176,15 @@ def init(target: Path, brand: str, name: str) -> list[Path]:
 
 def new_brand(store: Store, brand: str, name: str, extends: str | None = None) -> Path:
     """Add a brand, or a sub-brand holding only extends and its name, to the company repo the store is in."""
-    if store.company_root is None:
+    root, brands = store.company_root, store.brands_dir
+    if root is None and os.environ.get("BRANDOS_BRANDS") and (found := find_company_root()):
+        root = found  # the repo the person stands in, which BRANDOS_BRANDS hides from the store
+    if root is None:
         raise BrandError("no company repo here (no brandos.toml in this folder or above it, up to the git root); "
                          "run brandos init first, or use brandos new for a project's own brands")
+    if brands.resolve() != (root / BRANDS).resolve():  # only <company root>/brands, never another folder
+        raise BrandError(f"BRANDOS_BRANDS points to {brands} but the company repo at {root} keeps brands in "
+                         f"{root / BRANDS}; unset it")
     path = store.new(brand, name, extends)
     _write(path.parent / PROJECTS / GITKEEP, "")
     return path
