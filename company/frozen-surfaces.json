@@ -89,6 +89,30 @@
     {
       "pattern": "tests/conftest.py",
       "why": "Shared test setup: clears BRANDOS_CONFIG and BRANDOS_HOME for every test (CEO decision 6c). Integrator-owned."
+    },
+    {
+      "pattern": "brandos/builder/contracts.py",
+      "why": "Phase 0.5 contract: builder result and answer shapes every lane returns and every adapter reads (ADR-011). Integrator-owned."
+    },
+    {
+      "pattern": "tests/test_bb_waist.py",
+      "why": "Phase 0.5 narrow-waist contract: schema, byte-identical old records, seam signatures, negative space. Integrator-owned."
+    },
+    {
+      "pattern": "tests/test_golden_bb.py",
+      "why": "Integrator-owned golden path for the Brand Builder; only the CEO merges changes (GATES.md composition rule)."
+    },
+    {
+      "pattern": "tests/fixtures/bb/**",
+      "why": "Proposals, decisions and history written by main at 4c48ac5; BR-BB-05 byte-identity is checked against them (sha256 pinned)."
+    },
+    {
+      "pattern": "brands/*/rivals/**",
+      "why": "Rival reference sets: person-only brand records written by store.py through brandos rival (ADR-009, BR-BB-01)."
+    },
+    {
+      "pattern": "brands/*/logo/**",
+      "why": "Logo files and logo.yaml: person-only brand records written by store.py through brandos logo (ADR-009, BR-BB-01)."
     }
   ],
   "always": [

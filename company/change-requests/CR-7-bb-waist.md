@@ -1,7 +1,7 @@
 # CR-7: bb-waist
 
 _Requesting agent/task: architect / bb-waist. Date: 2026-12-19._
-_Status: PROPOSED_
+_Status: APPROVED_
 
 ## Frozen surface affected
 - `brandos/models.py` (registry entry `brandos/models.py`)
@@ -85,3 +85,4 @@ suggesters' inputs, and a later CR to reconcile.
 
 ---
 _CEO decision and remarks:_
+Approved 2026-12-19 by the CEO after verification (573 pass, old tests untouched, planted write caught); registry delta applied.
