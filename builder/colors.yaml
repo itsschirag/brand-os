@@ -41,13 +41,12 @@ questions:
       blue: Blue
       purple: Purple
       pink: Pink
-      brown: Brown
 
   - id: avoid_hues
     ask: "Are any colour families ruled out? Think of your markets, your rivals and your sector."
     why: "Colours carry different meanings in different markets, and some are already owned by a rival."
     kind: many
-    multi: 8
+    multi: 7
     options:
       red: Red
       orange: Orange
@@ -57,7 +56,6 @@ questions:
       blue: Blue
       purple: Purple
       pink: Pink
-      brown: Brown
 
   - id: keep_lead
     ask: "Is there a lead colour you must keep? Give its hex value, or leave it empty."
