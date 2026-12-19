@@ -113,6 +113,14 @@
     {
       "pattern": "brands/*/logo/**",
       "why": "Logo files and logo.yaml: person-only brand records written by store.py through brandos logo (ADR-009, BR-BB-01)."
+    },
+    {
+      "pattern": "builder/fonts.yaml",
+      "why": "Font catalogue with licence facts verified at each license_source (lane C, audited 2026-12-19). Change only by CR with the licence re-read (ADR-010)."
+    },
+    {
+      "pattern": "brandos/store.py",
+      "why": "The kernel and the only writer of brand files: change sets (ADR-008), resume by hash, person-only asset writers (ADR-009). Frozen at Wave 1 exit of Phase 0.5."
     }
   ],
   "always": [

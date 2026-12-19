@@ -1,37 +1,4 @@
 {
   "version": 2,
-  "tasks": [
-    {
-      "task": "bb-lane-a",
-      "type": "program-workstream",
-      "brief": "company/briefs/brief-bb-lane-a.md",
-      "execution": "delegated",
-      "execution_why": "four disjoint Wave 1 lanes, one developer each",
-      "test_scope": true
-    },
-    {
-      "task": "bb-lane-b",
-      "type": "program-workstream",
-      "brief": "company/briefs/brief-bb-lane-b.md",
-      "execution": "delegated",
-      "execution_why": "four disjoint Wave 1 lanes, one developer each",
-      "test_scope": true
-    },
-    {
-      "task": "bb-lane-c",
-      "type": "program-workstream",
-      "brief": "company/briefs/brief-bb-lane-c.md",
-      "execution": "delegated",
-      "execution_why": "four disjoint Wave 1 lanes, one developer each",
-      "test_scope": true
-    },
-    {
-      "task": "bb-lane-d",
-      "type": "program-workstream",
-      "brief": "company/briefs/brief-bb-lane-d.md",
-      "execution": "delegated",
-      "execution_why": "four disjoint Wave 1 lanes, one developer each",
-      "test_scope": true
-    }
-  ]
+  "tasks": []
 }

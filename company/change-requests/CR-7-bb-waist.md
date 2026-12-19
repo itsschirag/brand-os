@@ -207,3 +207,7 @@ proposed), `company/specs/spec-phase05-brand-builder.md`. Files of this CR not n
 - `tests/fixtures/bb/start/sample/core.yaml` (added)
 
 Amendment 1 approved 2026-12-19 by the CEO after re-verification (planted _approve caught; mutants M8, M9 killed).
+
+## Post-Wave-1 registry delta (applied 2026-12-19)
+Wave 1 exit criteria met on main (lanes A-D merged after audits; golden 19 passed, 2 pending for lane E; ladder green).
+Added to `company/frozen-surfaces.json`: `builder/fonts.yaml`, `brandos/store.py`.
