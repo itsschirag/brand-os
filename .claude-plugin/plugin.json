@@ -1,6 +1,6 @@
 {
   "name": "brand-os",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "A brand's approved decisions, 169 design theory, branding and psychology rules, brand patterns with design review, and an art-direction dialogue, served to Claude as MCP tools",
   "author": {
     "name": "itsschirag"
@@ -18,7 +18,7 @@
       "command": "${CLAUDE_PLUGIN_ROOT}/scripts/brandos-mcp",
       "args": [],
       "env": {
-        "BRANDOS_BRANDS": "${CLAUDE_PROJECT_DIR}/.brand-os/brands"
+        "CLAUDE_PROJECT_DIR": "${CLAUDE_PROJECT_DIR}"
       }
     }
   }

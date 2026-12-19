@@ -340,7 +340,7 @@ def test_no_mcp_tool_reaches_a_deciding_operation():
 # --- BR-P0-02: every check call passes the company config (ADR-005) ---------------------------------------
 
 CHECKS = {"check_core": 1, "check_design": 5, "check_pattern": 6}  # positional index of `config`
-CONFIG_OFFENDERS = {"brandos/server.py": "lane A", "brandos/cli.py": "lane D"}  # known before Wave 1; exit criteria
+CONFIG_OFFENDERS = {"brandos/cli.py": "lane D"}  # known before Wave 1; exit criteria
 
 
 def _check_calls(rel: str, tree: ast.AST) -> list[str]:

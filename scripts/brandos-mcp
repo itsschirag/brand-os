@@ -1,61 +1,111 @@
 #!/usr/bin/env bash
 # Starts the Brand OS MCP server for the Claude Code plugin.
-# First run (and after each plugin update) it builds a private Python environment in the plugin's data folder.
+# First run (and after each plugin update) it builds a private Python environment in the plugin's data folder,
+# installing Brand OS with its mcp extra. The server runs from the project folder, so it finds the project's
+# company repo (brandos.toml) or its .brand-os/brands folder the same way the brandos command does (ADR-003).
 # Everything except the server itself goes to stderr: stdout carries the MCP protocol.
+# Sourcing this file defines its functions without starting anything (tests/test_adapters.py).
 set -euo pipefail
 ROOT="${CLAUDE_PLUGIN_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
 DATA="${CLAUDE_PLUGIN_DATA:-$HOME/.brand-os}"
 VENV="$DATA/venv"
 STAMP="$VENV/.installed-from"
 LOCK="$DATA/.build-lock"
-WANT="$ROOT $(cat "$ROOT/pyproject.toml" "$ROOT"/brandos/*.py | cksum)"
 
-PY=""
-for c in python3.14 python3.13 python3.12 python3.11 python3; do
-  if command -v "$c" >/dev/null && "$c" -c 'import sys; sys.exit(sys.version_info < (3, 11))' 2>/dev/null; then PY="$c"; break; fi
-done
+# What the environment was built from: the plugin folder, pyproject.toml and every module under brandos/ (names
+# and contents, sub-packages included), so any code change rebuilds the copy installed in the venv.
+want() {
+  local sums
+  sums="$(cd "$ROOT" && { cksum pyproject.toml; find brandos -name '*.py' -not -path '*/__pycache__/*' -print0 | LC_ALL=C sort -z | xargs -0 cksum; } | cksum)"
+  printf '%s %s' "$ROOT" "$sums"
+}
+
+find_python() {
+  local c
+  for c in python3.14 python3.13 python3.12 python3.11 python3; do
+    if command -v "$c" >/dev/null && "$c" -c 'import sys; sys.exit(sys.version_info < (3, 11))' 2>/dev/null; then echo "$c"; return; fi
+  done
+}
+
+# A clean copy of the plugin to build from. Building in the plugin folder itself would leave build/ and *.egg-info
+# there, and setuptools reuses build/lib, so modules and rule files deleted by an update would still be installed.
+clean_copy() {
+  local src
+  src="$(mktemp -d "${TMPDIR:-/tmp}/brandos-src.XXXXXX")"
+  (cd "$ROOT" && tar -cf - --exclude ./.git --exclude ./build --exclude './*.egg-info' --exclude '__pycache__' \
+    --exclude ./.venv --exclude ./.brand-os .) | (cd "$src" && tar -xf -)
+  echo "$src"
+}
 
 build() {
+  local py src status=0
+  py="$(find_python)"
   rm -rf "$VENV"
+  src="$(clean_copy)" || return 1
   if command -v uv >/dev/null; then
-    uv venv --quiet --python "${PY:-3.12}" "$VENV" >&2 && uv pip install --quiet --python "$VENV/bin/python" -e "$ROOT" >&2
-  elif [ -n "$PY" ] && "$PY" -m venv "$VENV" >&2 2>/dev/null; then
-    "$VENV/bin/python" -m pip install --quiet --disable-pip-version-check -e "$ROOT" >&2
+    uv venv --quiet --python "${py:-3.12}" "$VENV" >&2 && uv pip install --quiet --python "$VENV/bin/python" "$src[mcp]" >&2 || status=1
+  elif [ -n "$py" ] && "$py" -m venv "$VENV" >&2 2>/dev/null; then
+    "$VENV/bin/python" -m pip install --quiet --disable-pip-version-check "$src[mcp]" >&2 || status=1
   else
     echo "Brand OS could not set up Python. Install uv (https://docs.astral.sh/uv/), or Python 3.11+ with venv" >&2
     echo "(on Debian/Ubuntu: sudo apt install python3-venv), then restart Claude Code." >&2
-    rm -rf "$VENV"; return 1
+    status=1
   fi
+  rm -rf "$src"
+  if [ "$status" -ne 0 ]; then rm -rf "$VENV"; fi
+  return "$status"
+}
+
+# Start in the project folder so brands are found from there: its company repo, else its .brand-os/brands
+# (ADR-003). Without a usable project folder, warn once and stay in the current folder; never refuse to start.
+enter_project() {
+  local dir="${CLAUDE_PROJECT_DIR:-}"
+  local why=""
+  if [ -z "$dir" ]; then why="CLAUDE_PROJECT_DIR is not set"
+  elif [ "$dir" = '${CLAUDE_PROJECT_DIR}' ]; then why="CLAUDE_PROJECT_DIR was not filled in by Claude Code"
+  elif [ ! -d "$dir" ]; then why="$dir is not a folder"
+  elif ! cd "$dir" 2>/dev/null; then why="cannot open $dir"
+  fi
+  if [ -n "$why" ]; then echo "Brand OS: $why; finding brands from $PWD" >&2; fi
+  return 0
 }
 
 ready() { [ -x "$VENV/bin/python" ] && [ "$(cat "$STAMP" 2>/dev/null)" = "$WANT" ]; }
 
-if ! ready; then
-  mkdir -p "$DATA"
-  # One builder at a time (mkdir is atomic on every platform). A lock older than 10 minutes is stale.
-  waited=0
-  until mkdir "$LOCK" 2>/dev/null; do
-    if [ -n "$(find "$LOCK" -maxdepth 0 -mmin +10 2>/dev/null)" ]; then rm -rf "$LOCK"; continue; fi
-    sleep 1; waited=$((waited + 1))
-    if [ "$waited" -ge 600 ]; then echo "Brand OS: timed out waiting for another start-up to finish" >&2; exit 1; fi
-  done
-  trap 'rm -rf "$LOCK"' EXIT
+main() {
+  WANT="$(want)"
   if ! ready; then
-    echo "Brand OS: setting up Python environment in $VENV (first run only)" >&2
-    build || exit 1
-    printf '%s' "$WANT" > "$STAMP"
+    mkdir -p "$DATA"
+    # One builder at a time (mkdir is atomic on every platform). A lock older than 10 minutes is stale.
+    local waited=0
+    until mkdir "$LOCK" 2>/dev/null; do
+      if [ -n "$(find "$LOCK" -maxdepth 0 -mmin +10 2>/dev/null)" ]; then rm -rf "$LOCK"; continue; fi
+      sleep 1; waited=$((waited + 1))
+      if [ "$waited" -ge 600 ]; then echo "Brand OS: timed out waiting for another start-up to finish" >&2; exit 1; fi
+    done
+    trap 'rm -rf "$LOCK"' EXIT
+    if ! ready; then
+      echo "Brand OS: setting up Python environment in $VENV (first run only)" >&2
+      build || exit 1
+      printf '%s' "$WANT" > "$STAMP"
+    fi
+    rm -rf "$LOCK"; trap - EXIT
   fi
-  rm -rf "$LOCK"; trap - EXIT
-fi
 
-# A stable command people can run to approve changes; it always uses the current plugin version
-# and the project's own brands (found from the current folder upward), never the bundled sample.
-cat > "$DATA/brandos.tmp.$$" <<WRAP
+  # A stable command people can run to approve changes; it always uses the current plugin version
+  # and the project's own brands (found from the current folder upward), never the bundled sample.
+  cat > "$DATA/brandos.tmp.$$" <<WRAP
 #!/usr/bin/env bash
 export BRANDOS_HOME="$ROOT" BRANDOS_PROJECT=1 BRANDOS_CLI="$DATA/brandos"
 exec "$VENV/bin/brandos" "\$@"
 WRAP
-chmod +x "$DATA/brandos.tmp.$$" && mv -f "$DATA/brandos.tmp.$$" "$DATA/brandos"
+  chmod +x "$DATA/brandos.tmp.$$" && mv -f "$DATA/brandos.tmp.$$" "$DATA/brandos"
 
-export BRANDOS_HOME="$ROOT" BRANDOS_PROJECT=1 BRANDOS_CLI="$DATA/brandos"
-exec "$VENV/bin/brandos-mcp"
+  enter_project
+  export BRANDOS_HOME="$ROOT" BRANDOS_PROJECT=1 BRANDOS_CLI="$DATA/brandos"
+  exec "$VENV/bin/brandos-mcp"
+}
+
+if [ "${BASH_SOURCE[0]}" = "$0" ]; then
+  main "$@"
+fi
