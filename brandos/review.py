@@ -44,6 +44,8 @@ def _reference(store: Store, brand: str, ref) -> dict[str, Any]:
 
 
 def _pattern(store: Store, brand: str, pattern: Pattern) -> dict[str, Any]:
+    """The pattern with its references found. A sub-brand's inherited pattern points into the parent's folder."""
+    brand = store.pattern_owner(brand, pattern.id)
     data = pattern.model_dump(exclude={"approved", "discouraged"})
     data["approved"] = [_reference(store, brand, r) for r in pattern.approved]
     data["discouraged"] = [_reference(store, brand, r) for r in pattern.discouraged]
@@ -52,6 +54,13 @@ def _pattern(store: Store, brand: str, pattern: Pattern) -> dict[str, Any]:
 
 def review(store: Store, brand: str, pattern: str | None = None, colors: list[str] = (), pairs: list[DesignPair] = (),
            fonts: list[str] = (), size: str | None = None, engine: str | None = None, stage: str | None = None) -> dict[str, Any]:
+    """The review of one brand's work. Every read in it sees the same folders: discovery runs once (ADR-003)."""
+    with store.pinned():
+        return _review(store, brand, pattern, colors, pairs, fonts, size, engine, stage)
+
+
+def _review(store: Store, brand: str, pattern: str | None, colors, pairs, fonts, size: str | None, engine: str | None,
+            stage: str | None) -> dict[str, Any]:
     # Agent-supplied text that is echoed back is checked first, so it cannot carry instructions or hidden characters.
     if pattern is not None and not SLUG.fullmatch(pattern):
         raise BrandError("pattern must be a pattern id: lower case letters, digits, - and _, at most 80 characters")
@@ -98,6 +107,7 @@ def review(store: Store, brand: str, pattern: str | None = None, colors: list[st
     out: dict[str, Any] = {
         "brand": brand,
         "version": core.version,
+        "lineage": [ref.model_dump() for ref in store.lineage(brand)],  # child first (FR-P0-10)
         "patterns_version": patterns.version if patterns else None,
         "passed_code_checks": not any(f.severity == "error" for f in findings),
         "code_findings": [f.model_dump() for f in findings],
