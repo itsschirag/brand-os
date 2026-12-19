@@ -1,21 +1,2 @@
-{
-  "version": 2,
-  "tasks": [
-    {
-      "task": "wave2-lane-d",
-      "type": "program-workstream",
-      "brief": "company/briefs/brief-wave2-lane-d.md",
-      "execution": "delegated",
-      "execution_why": "one lane, one developer; CEO verifies and audits",
-      "test_scope": true
-    },
-    {
-      "task": "wave2-lane-e",
-      "type": "program-workstream",
-      "brief": "company/briefs/brief-wave2-lane-e.md",
-      "execution": "delegated",
-      "execution_why": "docs lane, one developer, parallel to lane D audit",
-      "test_scope": true
-    }
-  ]
-}
+{"version": 2, "tasks": [
+]}

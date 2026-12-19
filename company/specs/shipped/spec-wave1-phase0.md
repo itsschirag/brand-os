@@ -1,6 +1,6 @@
 # SPEC: Wave 1 - Phase 0, restructure so companies can adopt Brand OS
 _Type: program. Author: CEO, with the owner. Date: 2026-12-19._
-_Status: DRAFT (starts after wave0-patterns merges; architect pass before SPEC-READY)_
+_Status: SHIPPED (Phase 0 complete on main, 2026-12-19)_
 
 ## Part 1 - Product requirements
 ### Problem

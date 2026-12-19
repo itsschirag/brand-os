@@ -8,14 +8,14 @@
 - Gates (all blocking): `models`, `tests` (`.venv/bin/python -m pytest -q`), `agents-sync`. Ladder GREEN.
 - **Wave 1 waist shipped** (3d022bd..18a8842): models, seams, ADR-001..006 (accepted), CR-2 + Amendment 1, gates
   no-mcp / single-writer / seams wired. Audit SHIP-WITH-FIXES; all 10 findings fixed and re-verified. 208 pass, 11 xfail.
-- **Wave 1 shipped** (lanes A, B, C merged; each audited SHIP-WITH-FIXES, all fixes re-verified): MCP is an optional
-  extra (brandos/adapters/mcp.py, service.py), wheel ships data, launcher builds from a clean copy; brandos.toml,
-  company rules, company.yaml, WCAG contrast floor (CR-5); company-root discovery, sub-brands resolved at read time,
-  projects folder, migrate. Version 0.3.0. 377 tests pass, 5 xfail (lane D golden + cli config call).
-- **Next: Wave 2** - lane D (CLI init / brand new / review / migrate / validate, scaffold.py), then lane E (docs,
-  CHANGELOG incl. plugin lookup change). Carry into D: `validate` must load rules so unknown off ids fail loudly;
-  studio `_art_flags` should honour switched-off rules; drop the cli.py CONFIG_OFFENDERS xfail when D passes config.
-- Not yet done: run the plugin launcher once inside a real Claude Code session.
+- **Phase 0 shipped (2026-12-19).** Waist + lanes A (MCP optional extra, wheel data, launcher), B (brandos.toml,
+  company rules, company.yaml, WCAG floor), C (discovery, sub-brands at read time, projects, migrate), D (CLI init,
+  brand new, review, validate, migrate; exit codes 0/1/2), E (3 docs pages, CHANGELOG, docs test). Every merge
+  audited; all findings fixed or logged in WORRIES. 460 tests; gates: models, tests, agents-sync, no-mcp,
+  single-writer, seams, trace-p0, golden-p0. Version 0.3.0 (unreleased). Spec in company/specs/shipped/.
+- **Next: Phase 0.5 Brand Builder** (docs/PLAN.md section 8, plan items 10-12). Write its spec first.
+- **Owner decisions open:** publish `brandos` to PyPI and push main to GitHub (both outward; ask first). Owner to run
+  the plugin once in a real Claude Code session.
 - CEO discovery decisions: no git root -> cwd only; walk never passes $HOME; explicit brands folder -> settings from
   BRANDOS_CONFIG or the brands folder's parent, never cwd.
 - Owner decisions taken as defaults (veto any time): sub-brand inheritance resolved at read time; projects folder
