@@ -20,7 +20,7 @@
   stages: [express]
   engines: [brand]
   rule: "A brand name uses letters only, with one space between words and no digits or symbols."
-  check: "check_names refuses any digit, symbol or punctuation mark, and spaces at the start, at the end or two in a row."
+  check: "check_names refuses any digit, symbol or punctuation mark; hidden characters, tabs and line breaks; spaces at the start, at the end or two in a row; fullwidth, mathematical and joined letter forms; and more than two accent marks on one letter."
   why: "People say a name aloud and type it from memory; digits and symbols are said and spelled in more than one way."
   evidence: house_rule
   informed_by: "Brand OS"
@@ -35,14 +35,25 @@
   why: "A name people cannot say is a name they will not repeat."
   evidence: house_rule
   informed_by: "Brand OS"
+- id: name-one-script
+  kind: design
+  level: scored
+  judge: code
+  stages: [express]
+  engines: [brand]
+  rule: "A brand name uses one alphabet, not a mix of Latin, Cyrillic and Greek letters."
+  check: "check_names warns when the letters of one name come from more than one of the Latin, Cyrillic and Greek alphabets."
+  why: "Letters from these alphabets can look the same and be typed differently, so a mixed name can pass for another one."
+  evidence: house_rule
+  informed_by: "Brand OS"
 - id: name-far-from-rivals
   kind: design
   level: must_pass
   judge: code
   stages: [express]
   engines: [brand]
-  rule: "A brand name is at least three letter changes away from every rival's name."
-  check: "check_names compares each draft with each name in the brand's competitors, ignoring case, accents and spaces, and refuses an edit distance of 2 or less."
+  rule: "A brand name is at least three letter changes away from every rival's name; for short names, more than a third of the shorter name's length."
+  check: "check_names compares each draft with each name in the brand's competitors, ignoring case, accents, spaces and punctuation and reading Cyrillic and Greek look-alike letters as Latin. It refuses an edit distance of 2 or less, or of at most a third of the shorter name's length (never less than 1) when that is smaller."
   why: "A name close to a rival's is easy to mix up and invites a dispute."
   evidence: house_rule
   informed_by: "Brand OS"
@@ -53,7 +64,7 @@
   stages: [express]
   engines: [brand]
   rule: "No word in a brand name starts with the same four letters as a word in a rival's name."
-  check: "check_names compares the first four letters of each word of four letters or more, ignoring case and accents."
+  check: "check_names compares the first four letters of each word of four letters or more, ignoring case and accents and reading Cyrillic and Greek look-alike letters as Latin."
   why: "Names that start the same are heard and remembered as the same."
   evidence: house_rule
   informed_by: "Brand OS"
@@ -64,7 +75,7 @@
   stages: [express]
   engines: [brand]
   rule: "A new brand name is not the id of a brand already in the repo."
-  check: "check_names compares each draft with every brand id, ignoring case, spaces and hyphens."
+  check: "check_names compares the letters and digits of each draft with those of every brand id, ignoring case, accents, spaces and hyphens."
   why: "Two brands with one name confuse people and the files that hold them."
   evidence: house_rule
   informed_by: "Brand OS"

@@ -28,20 +28,14 @@ questions:
 
   - id: scripts
     ask: "Which writing systems must the fonts cover? Pick all that apply."
-    why: "A font that lacks a market's script forces a second font there, and the brand looks different."
+    why: "A font that lacks a market's script forces a second font there, and the brand looks different. Only scripts the font catalogue covers are listed; for any other, tell the person to find fonts with a type specialist."
     kind: many
-    multi: 10
+    multi: 4
     options:
       latin: "Latin (English, Spanish, French and most European languages)"
       cyrillic: "Cyrillic (Russian, Ukrainian, Bulgarian and others)"
       greek: Greek
-      arabic: Arabic
-      hebrew: Hebrew
       devanagari: "Devanagari (Hindi, Marathi, Nepali and others)"
-      thai: Thai
-      chinese: Chinese
-      japanese: Japanese
-      korean: Korean
 
   - id: avoid
     ask: "Are any kinds of font ruled out?"

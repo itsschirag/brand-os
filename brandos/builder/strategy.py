@@ -11,39 +11,79 @@ JUDGE = (ONE_SENTENCE, KEEP_PROMISE)  # who and why (ai); whether the promise ca
 DRAFT_KEYS = ("audience", "positioning", "promise", "proof")
 PROOF_REASON = "What shows the promise is kept"
 
-# A full stop after one of these does not end a sentence.
-_ABBREVIATIONS = {"e.g.", "i.e.", "etc.", "vs.", "mr.", "mrs.", "ms.", "dr.", "st.", "inc.", "ltd.", "co.", "no."}
-_BREAK = re.compile(r"(?<=[.!?])\s+|\s*\n\s*")
+# Work only a person can do on every strategy draft (BR-BB-03): code cannot tell whether a promise is kept.
+PERSON_PROMISE = "A person must confirm the promise is kept today and the proof is true before it is approved."
+
+# A full stop after one of these ends a sentence only when a capitalised word follows, and even then maybe not
+# ('Acme Inc. Makes lamps' or 'Dr. Smith'): such a break is a warning, never an error.
+_ABBREVIATIONS = {"u.s.", "u.k.", "e.g.", "i.e.", "etc.", "inc.", "ltd.", "co.", "dr.", "st.", "mr.", "mrs.", "ms.",
+                  "vs.", "no."}
+_CJK_ENDS = "\u3002\uff01\uff1f"  # 。！？ end a sentence with no space after them
+_END = re.compile(r"(?P<end>\.{2,}|\u2026|[.!?\u3002\uff01\uff1f]+)(?P<close>[\"'\u201d\u2019\u00bb)\]}\u300d\u300f]*)(?P<space>\s*)")
+_OPENERS = "\"'\u201c\u2018\u00ab([{\u300c\u300e"
 
 
 def check_strategy(draft: StrategyDraft) -> Check:
     """Positioning is one sentence naming who and why (rule one-sentence-position); the promise names something
     provable (keep-the-promise, judged by a person). Returns the ai and human rule ids to judge (FR-BB-02).
 
-    Code can count sentences and see whether proof was given; whether the sentence names who and why, and whether
-    the promise can be kept, stay in `judge`."""
+    Code can count sentences and see whether proof was given; whether the sentence names who and why stays in
+    `judge`, and whether the promise is kept is always in `person` (BR-BB-03). A sure second sentence is an error;
+    a break that hangs on an abbreviation is only a warning."""
     findings = []
-    if (count := len(sentences(draft.positioning))) > 1:
+    sure, maybe = sentence_breaks(draft.positioning)
+    if sure:
         findings.append(Finding(severity="error", rule=ONE_SENTENCE,
-                                message=f"The positioning has {count} sentences. Say who it is for and why to choose it "
-                                        "in one."))
+                                message=f"The positioning has {sure + 1} sentences. Say who it is for and why to choose "
+                                        "it in one."))
+    elif maybe:
+        findings.append(Finding(severity="warning", rule=ONE_SENTENCE,
+                                message="The positioning may have more than one sentence: an abbreviation is followed "
+                                        "by a capital letter. Check it reads as one sentence."))
     if draft.proof is None:
         findings.append(Finding(severity="warning", rule=KEEP_PROMISE,
                                 message="No proof is given. Say what shows the promise is kept, or a person cannot "
                                         "judge it."))
-    return Check(passed=not any(f.severity == "error" for f in findings), findings=findings, judge=list(JUDGE))
+    return Check(passed=not any(f.severity == "error" for f in findings), findings=findings, judge=list(JUDGE),
+                 person=[PERSON_PROMISE])
 
 
-def sentences(text: str) -> list[str]:
-    """The sentences in text: a break after . ! or ? followed by a space, or at a line end; a known abbreviation
-    such as 'e.g.' does not end one."""
-    found: list[str] = []
-    for part in (p for p in _BREAK.split(text.strip()) if p):
-        if found and found[-1].split()[-1].casefold() in _ABBREVIATIONS:
-            found[-1] = f"{found[-1]} {part}"
-        else:
-            found.append(part)
-    return found
+def sentence_breaks(text: str) -> tuple[int, int]:
+    """Sentence breaks inside text: (sure, maybe). A line break is a sure break. Within a line, a break follows
+    . ! ? ... or the ellipsis, after any closing quotes or brackets, when more text follows: always for 。！？; for
+    an ellipsis only before a capital; with no space only before a capital after a word of two letters or more
+    (so 'U.S.A' and '2.5' do not break); and after a listed abbreviation or one-letter initial, a maybe before a
+    capital and nothing before a lower-case word."""
+    lines = [line.strip() for line in text.splitlines() if line.strip()]
+    sure, maybe = max(len(lines) - 1, 0), 0
+    for line in lines:
+        for m in _END.finditer(line):
+            rest = line[m.end():]
+            if not rest:
+                continue
+            kind = _break_kind(line[:m.start()], m, rest)
+            sure += kind == "sure"
+            maybe += kind == "maybe"
+    return sure, maybe
+
+
+def _break_kind(before: str, m: re.Match, rest: str) -> str | None:
+    end = m["end"]
+    if any(ch in _CJK_ENDS for ch in end):
+        return "sure"
+    word = before.split()[-1] if before.split() else ""
+    capital = rest.lstrip(_OPENERS)[:1].isupper()
+    if not m["space"]:  # 'roasters.The' or 'U.S.A' or '2.5'
+        if m["close"] or not capital:
+            return "sure" if m["close"] and capital else None
+        if f"{word}{end}".casefold() in _ABBREVIATIONS:
+            return "maybe"
+        return "sure" if len(word) >= 2 and word[-1].isalpha() and "." not in word else None
+    if end in ("\u2026",) or end.startswith(".."):
+        return "sure" if capital else None
+    if end == "." and (f"{word}.".casefold() in _ABBREVIATIONS or (len(word) == 1 and word.isalpha())):
+        return "maybe" if capital else None
+    return "sure"
 
 
 def strategy_changes(core: Core, draft: StrategyDraft) -> list[Change]:

@@ -7,7 +7,7 @@ rules: [name-easy-to-use, name-room-to-grow, name-safe-meaning, name-legally-cle
 questions:
   - id: keep
     ask: "Do you already have a name you want to keep? If so, which?"
-    why: "A name people already know is worth a lot. Check it like any new one, but do not throw it away lightly."
+    why: "A name people already know is worth a lot. The name typed at brandos init is already a person's choice."
     kind: text
     fills: name
 
@@ -55,7 +55,9 @@ questions:
     kind: list
 
 after: >
-  Draft eight to twelve names that fit the answers and the strategy; do not copy or echo a rival's name. Run
+  If the person keeps the current name, run check_names on it and show them the findings and the person checks
+  (trademark, domain, language); propose nothing, since the name step is already approved. Otherwise draft eight to
+  twelve names that fit the answers and the strategy; do not copy or echo a rival's name. Run
   check_names on them with the brand's competitors and drop every name that fails. Offer the person three to five
   that pass, each with its reason and watch-outs, and say plainly that trademark, domain and language checks need a
   person before anyone commits to a name. Never call a name clear to use. When the person picks one, record it with

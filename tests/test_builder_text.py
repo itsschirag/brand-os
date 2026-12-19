@@ -1,7 +1,9 @@
 """Lane B of Phase 0.5: builder dialogues and the text checks (FR-BB-01 to FR-BB-04, BR-BB-03).
 
-Builder functions are pure, so these tests build their inputs in memory: the sample core read once from the repo,
-proposals and decisions as models. Nothing here writes a file.
+Builder functions are pure, so most tests build their inputs in memory: the sample core read once from the repo,
+proposals and decisions as models. Guarantees that depend on the kernel (a change list is accepted, approved and
+reads back) run through Store.propose_changes and approve in a temp company repo, on a main brand and a sub-brand;
+they skip only while lane A's kernel is a stub.
 """
 import ast
 import importlib
@@ -12,6 +14,7 @@ import pytest
 import yaml
 from pydantic import TypeAdapter
 
+from brandos import scaffold
 from brandos.builder import names, steps, strategy, voice
 from brandos.builder.contracts import (
     PERSON_NAME_CHECK,
@@ -68,7 +71,8 @@ def fresh(sample) -> Core:
 
 
 def apply(core: Core, changes: list) -> Core:
-    """Set, add and remove applied to a plain dict and validated once, as the kernel does (ADR-008 rule 0)."""
+    """Builds inputs for the pure status and read-back tests: set, add and remove on a plain dict, validated once.
+    It proves nothing about the kernel; those guarantees are in the kernel section below."""
     data = core.model_dump()
     for c in CHANGES.validate_python(changes):
         if c.path == NAME_PATH:
@@ -154,6 +158,16 @@ def test_hue_options_are_the_palette_suggesters_hue_families(store):
     colors = store.builder_dialogue("colors")
     assert _options(colors, "hues") == set(families)
     assert _options(colors, "avoid_hues") == set(families)
+
+
+def test_type_scripts_are_covered_by_the_font_catalogue(store):
+    """A script the catalogue does not cover would always give no pairs. Read from builder/fonts.yaml; skipped while
+    the catalogue is empty (lane C fills it)."""
+    catalogue = yaml.safe_load((PROJECT / "builder" / "fonts.yaml").read_text(encoding="utf-8"))
+    covered = {script for font in catalogue.get("fonts") or [] for script in font["scripts"]}
+    if not covered:
+        pytest.skip("builder/fonts.yaml is empty until lane C is merged")
+    assert _options(store.builder_dialogue("type"), "scripts") <= covered
 
 
 def test_type_avoid_options_are_font_categories(store):
@@ -266,6 +280,81 @@ def test_an_empty_name_is_refused_outright():
         names.check_names(["Moorlamp", "  "], [], [])
 
 
+@pytest.mark.parametrize("name", ["\u0410\u0441\u043c\u0435",    # Cyrillic 'Асме'
+                                  "\u0391\u03f2\u039c\u0395",    # Greek 'ΑϲΜΕ'
+                                  "\u0391cme", "Ac\u043ce"])        # one look-alike letter inside
+def test_cyrillic_and_greek_look_alikes_meet_the_rival(name):
+    """Audit: 'Асме' passed against rival 'Acme'. Look-alikes are read as the Latin letters they resemble."""
+    assert names.FAR_FROM_RIVALS in _errors(_one(name, ["Acme"]))
+    assert names.NOT_A_BRAND in _errors(_one(name, brand_ids=["acme"]))
+
+
+def test_a_mixed_script_name_is_warned_and_one_script_is_not():
+    mixed = _one("Riv\u0430la")
+    assert [(f.severity, f.rule) for f in mixed.findings] == [("warning", names.ONE_SCRIPT)]
+    assert _one("\u041c\u043e\u0440\u0435").findings == [] and _one("Moorlamp").findings == []
+
+
+@pytest.mark.parametrize("name", ["Moor\tlamp", "Moor\nLamp", "Moor\u200blamp", "Moor\u200dlamp", "Moor\u00adlamp",
+                                  "Moor\ufefflamp", "Moor\u2060lamp", "Moor\u00a0Lamp", "Moor\u2003Lamp", "Moor\u202elamp"])
+def test_hidden_characters_are_findings_not_exceptions(name):
+    """Audit: a tab or line break raised a ValidationError. Each is now a letters finding, echoed visibly."""
+    check = _one(name)
+    assert not check.passed and names.LETTERS in _errors(check)
+    assert "<U+" in check.name and PERSON_NAME_CHECK in check.person
+
+
+@pytest.mark.parametrize("name", ["\uff2d\uff4f\uff4f\uff52\uff4c\uff41\uff4d\uff50",  # fullwidth
+                                  "\U0001d40c\U0001d428\U0001d428\U0001d42b",          # mathematical bold
+                                  "\ufb01nder", "\u210cello", "\u01c5ungla"])           # ligature, black-letter, digraph
+def test_special_letter_forms_are_refused(name):
+    assert names.LETTERS in _errors(_one(name))
+
+
+def test_special_forms_still_meet_the_rival():
+    assert names.FAR_FROM_RIVALS in _errors(_one("\uff32\uff49\uff56\uff41\uff4c\uff41", ["Rival A"]))
+
+
+@pytest.mark.parametrize("name, ok", [("Cafe\u0301", True), ("Moo\u0301\u0308rlamp", True),
+                                      ("Moo\u0301\u0308\u0303rlamp", False), ("Ab" + "\u0301" * 30, False)])
+def test_at_most_two_accent_marks_on_a_letter(name, ok):
+    assert (names.LETTERS not in _errors(_one(name))) is ok
+
+
+@pytest.mark.parametrize("name, rival, flagged", [
+    ("Ab", "Ab", True),      # 0 changes on a 2-letter name
+    ("Ax", "Ab", True),      # 1: the limit for short names
+    ("Zq", "Ab", False),     # 2 was 'too close' only for being short
+    ("Abc", "Abd", True),    # 3 letters: limit 1
+    ("Axy", "Abc", False),
+    ("Abcdef", "Abcxyf", True), ("Abcdef", "Axyzef", False),  # 6 letters: limit 2
+])
+def test_short_names_scale_the_distance(name, rival, flagged):
+    """Audit: any two 2-letter names were 'too close'. The limit is a third of the shorter name, between 1 and 2."""
+    assert (names.FAR_FROM_RIVALS in _errors(_one(name, [rival]))) is flagged
+
+
+def test_digits_count_when_comparing_with_brand_ids():
+    """The rule text says letters and digits; 'Acme' is not the brand id 'acme2'."""
+    assert names.NOT_A_BRAND not in _errors(_one("Acme", brand_ids=["acme2"]))
+    assert names.NOT_A_BRAND in _errors(_one("Acme", brand_ids=["acme"]))
+
+
+def test_blank_rivals_and_brand_ids_are_ignored():
+    assert _one("Moorlamp", ["\t", "   ", ""], ["", "  "]).findings == []
+
+
+AUDIT_NAMES = ["Straße", "STRASSE", "\u0130stanbul", "\u0131stanbul", "\ud55c\uad6d\uc5b4\ube0c\ub79c\ub4dc\uc774\ub984",
+               "\u1112\u1161\u11ab", "\u0149", "\u216b", "A" * 600, "ababababababab\u0301", "Caf\u00e9" * 3 + "ab"]
+
+
+@pytest.mark.parametrize("name", AUDIT_NAMES)
+def test_the_auditors_other_inputs_give_a_report(name):
+    """Every input the audit probed returns a report with the person check; none raises."""
+    check = _one(name, ["Strasse", "Istanbul"])
+    assert PERSON_NAME_CHECK in check.person and len(check.name) <= names.SHOWN
+
+
 # --- naming rules and cited rule ids ---------------------------------------------------------------------
 
 def test_naming_rules_are_house_rules_one_per_check(store):
@@ -311,7 +400,7 @@ def test_the_rule_id_collector_finds_each_modules_ids():
     """So an empty collection cannot pass the test above."""
     assert _cited("strategy") == {"one-sentence-position", "keep-the-promise"}
     assert _cited("voice") == {"plain-words", "steady-voice"}
-    assert len(_cited("names")) == 6
+    assert len(_cited("names")) == 7
 
 
 # --- FR-BB-02: strategy -------------------------------------------------------------------------------------
@@ -332,6 +421,12 @@ def test_a_one_sentence_draft_passes_and_returns_the_rules_to_judge():
     "For small roasters! It logs every batch",
     "For small roasters?\nThe only scale that logs every batch.",
     "For small roasters\nthe only scale that logs every batch",
+    "For roasters who say \u201cnever again.\u201d The scale logs it.",   # closing quote after the full stop
+    "For roasters (all of them.) The scale logs it.",                    # closing bracket
+    "For roasters who weigh\u2026 The scale logs it.",                   # the ellipsis
+    "For roasters who weigh... The scale logs it.",
+    "For small roasters.The only scale that logs every batch.",          # no space
+    "\u5c0f\u3055\u306a\u713c\u7159\u6240\u306e\u305f\u3081\u3002\u6700\u9ad8\u3067\u3059\u3002",  # CJK full stop
 ])
 def test_a_two_sentence_positioning_is_flagged(positioning):
     check = strategy.check_strategy(DRAFT.model_copy(update={"positioning": positioning}))
@@ -343,9 +438,30 @@ def test_a_two_sentence_positioning_is_flagged(positioning):
     "For small roasters, e.g. cafes, the only scale that logs every batch.",
     "For roasters who weigh 2.5 kg batches, the only scale that logs each one",
     "  For small roasters, the only scale that logs every batch.  ",
+    "For small U.S. roasters, the only scale that logs every batch.",
+    "For roasters who weigh\u2026 and weigh again, the only scale that logs it.",
+    "For roasters who say \u201cnever again,\u201d the only scale that logs it.",
 ])
 def test_abbreviations_and_numbers_do_not_end_a_sentence(positioning):
-    assert strategy.check_strategy(DRAFT.model_copy(update={"positioning": positioning})).passed
+    check = strategy.check_strategy(DRAFT.model_copy(update={"positioning": positioning}))
+    assert check.passed and check.findings == []
+
+
+@pytest.mark.parametrize("positioning", [
+    "Made in the U.S. Small roasters love it.",
+    "From Acme Inc. Roasters log every batch.",
+    "For J. Smith and every small roaster.",
+])
+def test_an_abbreviation_before_a_capital_is_only_a_warning(positioning):
+    """It may end a sentence or not ('Dr. Smith'): too ambiguous for an error."""
+    check = strategy.check_strategy(DRAFT.model_copy(update={"positioning": positioning}))
+    assert check.passed and [(f.severity, f.rule) for f in check.findings] == [("warning", "one-sentence-position")]
+
+
+def test_the_promise_is_always_work_for_a_person():
+    """BR-BB-03: code never says a promise is kept; every check returns it as a person's work."""
+    for draft in (DRAFT, DRAFT.model_copy(update={"proof": None}), DRAFT.model_copy(update={"positioning": "A. B."})):
+        assert strategy.check_strategy(draft).person == [strategy.PERSON_PROMISE]
 
 
 def test_no_proof_is_a_warning_on_the_promise():
@@ -360,16 +476,12 @@ def test_strategy_changes_touch_only_differing_keys(fresh):
     assert strategy.strategy_changes(fresh, StrategyDraft(**held)) == []
 
 
-def test_strategy_changes_record_the_draft(fresh):
+def test_strategy_changes_add_proof_and_set_the_rest(fresh):
     changes = strategy.strategy_changes(fresh, DRAFT)
-    assert {c.path for c in changes} == {"strategy.audience", "strategy.positioning", "strategy.promise", "strategy.proof"}
-    assert next(c for c in changes if c.path == "strategy.proof").op == "add"  # the sample holds no proof
+    assert {(c.op, c.path) for c in changes} == {("set", "strategy.audience"), ("set", "strategy.positioning"),
+                                                 ("set", "strategy.promise"), ("add", "strategy.proof")}
     assert in_step("strategy", changes)
     change_set("p1", changes)
-    after = apply(fresh, changes)
-    assert {k: after.strategy[k].value for k in ("audience", "positioning", "promise", "proof")} == DRAFT.model_dump()
-    new_proof = DRAFT.model_copy(update={"proof": "A log on every batch"})
-    assert [(c.op, c.path) for c in strategy.strategy_changes(after, new_proof)] == [("set", "strategy.proof")]
 
 
 # --- FR-BB-04: voice -----------------------------------------------------------------------------------------
@@ -389,7 +501,11 @@ def test_a_clean_guide_passes_and_returns_the_rules_to_judge():
 
 
 @pytest.mark.parametrize("line", ["A revolutionary scale.", "REVOLUTIONARY.", "It is Revolutionary, really.",
-                                  "Simply best in class.", "Simply Best\u00a0In  Class."])
+                                  "Simply best in class.", "Simply Best\u00a0In  Class.",
+                                  "Simply best-in-class.", "Simply best\u2011in\u2011class.",     # hyphens between words
+                                  "A revo\u00adlutionary scale.", "A revolu\u200btionary scale.",   # soft hyphen, zero width
+                                  "A \uff52\uff45\uff56\uff4f\uff4c\uff55\uff54\uff49\uff4f\uff4e\uff41\uff52\uff59 scale.",  # fullwidth
+                                  "Simply best \n in class."])
 def test_an_avoid_word_is_flagged_in_any_case(line):
     check = voice.check_voice(_with_line(line))
     assert not check.passed and [f.rule for f in check.findings] == ["steady-voice"]
@@ -400,30 +516,52 @@ def test_an_avoid_word_inside_a_longer_word_is_not_flagged(line):
     assert voice.check_voice(_with_line(line)).passed
 
 
+@pytest.mark.parametrize("line, avoid", [("We don\u2019t guess.", "don't"), ("We don't guess.", "don\u2019t"),
+                                         ("We DON\u02bcT guess.", "don't")])
+def test_curly_and_straight_apostrophes_are_the_same(line, avoid):
+    check = voice.check_voice(VoiceGuide(tone=["plain"], avoid=[avoid], examples=["One.", "Two.", line]))
+    assert not check.passed and [f.rule for f in check.findings] == ["steady-voice"]
+
+
+def test_plurals_are_out_of_scope():
+    """Exact words only (stated in the voice dialogue): 'scales' does not match 'scale'."""
+    assert voice.check_voice(VoiceGuide(tone=["plain"], avoid=["scale"], examples=["One.", "Two.", "Our scales."])).passed
+
+
+@pytest.mark.parametrize("line, words", [("one two three", 3), ("and/or then", 3), ("one \u2014 two", 2), ("one\u2014two", 2),
+                                         ("one - two", 2), ("well-made thing", 2), ("\u200b \u200b one", 1),
+                                         ("one , two .", 2), ("2 kg", 2), ("one\u00a0\u00a0two", 2)])
+def test_words_hold_a_letter_or_digit(line, words):
+    assert voice.count_words(line) == words
+
+
 def test_24_words_pass_and_25_fail():
     assert voice.check_voice(_with_line(" ".join(["word"] * 24))).passed
     check = voice.check_voice(_with_line(" ".join(["word"] * 25)))
     assert not check.passed and [f.rule for f in check.findings] == ["plain-words"]
 
 
-def test_a_word_both_used_and_avoided_is_an_error():
-    check = voice.check_voice(GUIDE.model_copy(update={"use": ["fix", "Revolutionary"]}))
+@pytest.mark.parametrize("use", [["fix", "Revolutionary"], ["fix", " revolutionary "], ["Best-in-class"],
+                                 ["best  in class"], ["BEST\u00a0IN CLASS"]])
+def test_a_word_both_used_and_avoided_is_an_error(use):
+    """Entries are stripped and folded before they are compared (audit: ' revolutionary ' slipped through)."""
+    check = voice.check_voice(GUIDE.model_copy(update={"use": use}))
     assert not check.passed and [f.rule for f in check.findings] == ["steady-voice"]
 
 
-@pytest.mark.parametrize("guide", [
+GUIDES = [
     GUIDE,
     VoiceGuide(tone=["plain"], examples=["One.", "Two.", "Three."]),  # use and avoid empty
     VoiceGuide(tone=[" spaced ", "x"], use=["a , b"], avoid=["c"], examples=["one / two", " two", "three "]),
     VoiceGuide(tone=["t" * 60] * 20, use=["u" * 60] * 20, avoid=["v" * 60] * 20, examples=["e" * 300] * 10),
-])
-def test_voice_guide_reads_back_what_voice_changes_stored(fresh, guide):
+]
+
+
+@pytest.mark.parametrize("guide", GUIDES)
+def test_voice_changes_stay_in_the_voice_step(fresh, guide):
     changes = voice.voice_changes(fresh, guide)
     assert in_step("voice", changes)
     change_set("p1", changes)
-    stored = apply(fresh, changes)
-    assert voice.voice_guide(stored) == guide
-    assert voice.voice_changes(stored, guide) == []  # stored once, nothing left to change
 
 
 def test_voice_changes_set_held_keys_and_add_the_rest(fresh):
@@ -435,6 +573,14 @@ def test_an_empty_list_removes_the_held_item_so_the_guide_reads_back(fresh):
     """The sample holds voice.avoid; an item cannot be empty, so a guide with nothing to avoid removes it."""
     ops = {c.path: c.op for c in voice.voice_changes(fresh, VoiceGuide(tone=["plain"], examples=["One.", "Two.", "Three."]))}
     assert ops["voice.avoid"] == "remove" and "voice.use" not in ops
+
+
+def test_a_sub_brand_never_removes_an_empty_list(fresh):
+    """D2: a sub-brand cannot clear a list it inherits (removing a parent-only key is refused), so an empty list
+    changes nothing there."""
+    sub = fresh.model_copy(update={"extends": "acme"})
+    ops = {c.path: c.op for c in voice.voice_changes(sub, VoiceGuide(tone=["plain"], examples=["One.", "Two.", "Three."]))}
+    assert "remove" not in ops.values() and "voice.avoid" not in ops and "voice.use" not in ops
 
 
 def test_no_guide_until_tone_and_examples_make_one(fresh):
@@ -457,10 +603,13 @@ def status(found) -> dict[str, str]:
     return {s.step: s.status for s in found.steps}
 
 
-def test_a_fresh_brand_has_every_step_not_started(fresh, sample):
+def test_a_fresh_brand_has_its_name_and_starts_at_strategy(fresh, sample):
+    """D3: the name typed at brandos init approves the name step; everything else waits, and the builder starts at
+    strategy."""
     found = steps.builder_steps(fresh, sample, [], [], [], None, Patterns(schema_version=1, version="1.0", patterns=[]))
     assert [s.step for s in found.steps] == list(STEP_ORDER)
-    assert set(status(found).values()) == {"not_started"} and found.next == "strategy"
+    assert status(found)["name"] == "approved" and found.next == "strategy"
+    assert {v for k, v in status(found).items() if k != "name"} == {"not_started"}
 
 
 def test_one_open_set_marks_its_step_proposed(fresh, sample):
@@ -495,11 +644,14 @@ def test_values_that_differ_from_the_template_approve_a_value_step(fresh, sample
     assert status(steps.builder_steps(reasons, sample, [], [], [], None, None))["type"] == "not_started"
 
 
-def test_the_name_step_needs_a_decision_on_name(fresh, sample):
-    """init names the brand, so a name differing from the template's proves nothing (CR-7 Amendment 1)."""
-    assert status(steps.builder_steps(fresh, sample, [], [], [], None, None))["name"] == "not_started"
-    rename = [{"op": "set", "path": "name", "value": "Moorlamp"}]
-    found = steps.builder_steps(apply(fresh, rename), sample, [], [decision("p1", "2.0", rename)], [], None, None)
+def test_the_name_step_is_approved_by_a_typed_name_or_a_decision(fresh, sample):
+    """D3 (reverses CR-7 Amendment 1): a name differing from the template's was typed by a person at init; the
+    template's own name needs a decision on `name`."""
+    assert status(steps.builder_steps(fresh, sample, [], [], [], None, None))["name"] == "approved"
+    templated = fresh.model_copy(update={"name": sample.name})
+    assert status(steps.builder_steps(templated, sample, [], [], [], None, None))["name"] == "not_started"
+    rename = [{"op": "set", "path": "name", "value": sample.name}]
+    found = steps.builder_steps(templated, sample, [], [decision("p1", "2.0", rename)], [], None, None)
     assert status(found)["name"] == "approved"
 
 
@@ -553,3 +705,84 @@ def test_the_book_is_ready_when_every_step_before_it_is(fresh, sample):
     found = steps.builder_steps(fresh, sample, [], decisions[:-1], [RIVAL], LOGO,
                                 Patterns(schema_version=1, version="1.0", patterns=[PATTERN]))
     assert status(found)["book"] == "not_started" and found.next == "art"
+
+
+# --- the kernel: every *_changes output through Store.propose_changes and approve (FR-BB-09) ---------------------
+
+EVIDENCE = "The founder's answers in the builder dialogue, 2026-12-19"
+BRANDS = ("acme", "acme-kids")  # a main brand and a sub-brand of it
+
+
+@pytest.fixture
+def company(tmp_path, monkeypatch) -> Store:
+    """`brandos init acme` plus `brandos brand new acme-kids --extends acme`, in a temp folder."""
+    for name in ("BRANDOS_HOME", "BRANDOS_BRANDS", "BRANDOS_PROJECT", "BRANDOS_CLI", "BRANDOS_CONFIG"):
+        monkeypatch.delenv(name, raising=False)
+    root = tmp_path / "acme-brand"
+    (root / ".git").mkdir(parents=True)
+    monkeypatch.chdir(tmp_path)
+    scaffold.init(root, "acme", "Acme")
+    store = Store(company=root)
+    scaffold.new_brand(store, "acme-kids", "Acme Kids", "acme")
+    assert store.core("acme-kids").extends == "acme"
+    return store
+
+
+def approved_through_kernel(store: Store, brand: str, changes: list) -> Core:
+    """Propose the change list as the agent would (evidence on each change: the sample's locked items need it,
+    OQ-BB-04), approve it as a person would, and return the brand as stored. Skips while the kernel is a stub."""
+    assert changes, "nothing to propose"
+    cited = [c.model_copy(update={"evidence": [EVIDENCE]}) if "evidence" in type(c).model_fields else c for c in changes]
+    try:
+        cs = store.propose_changes(brand, cited, "Chosen in the builder", [], "test-agent")
+    except NotImplementedError:
+        pytest.skip("Store.propose_changes is a stub until lane A is merged")
+    assert [f for f in cs.findings if f.severity == "error"] == []
+    store.approve(brand, cs.id, "test-person")
+    return store.core(brand)
+
+
+def kernel_state(store: Store, brand: str):
+    """builder_steps over the store's own readers. Skips while lane A's readers are stubs."""
+    try:
+        found = store.logo(brand)
+    except NotImplementedError:
+        pytest.skip("Store.logo is a stub until lane A is merged")
+    return steps.builder_steps(store.core(brand), Store(root=PROJECT, brands=PROJECT / "brands").core("sample"),
+                               store.proposals(brand, None), store.decisions(brand), store.rivals(brand),
+                               found[1] if found else None, store.patterns(brand))
+
+
+@pytest.mark.parametrize("brand", BRANDS)
+def test_strategy_changes_are_approved_by_the_kernel(company, brand):
+    before = len(company.decisions(brand))
+    after = approved_through_kernel(company, brand, strategy.strategy_changes(company.core(brand), DRAFT))
+    assert {k: after.strategy[k].value for k in ("audience", "positioning", "promise", "proof")} == DRAFT.model_dump()
+    assert len(company.decisions(brand)) == before + 1
+    assert strategy.strategy_changes(after, DRAFT) == []  # recorded once, nothing left to change
+    found = kernel_state(company, brand)
+    assert status(found)["strategy"] == "approved" and found.next == "rivals"
+
+
+@pytest.mark.parametrize("brand", BRANDS)
+@pytest.mark.parametrize("guide", [g for g in GUIDES if g.use and g.avoid] + [GUIDES[1]])
+def test_voice_guide_reads_back_through_the_kernel(company, brand, guide):
+    """voice_guide(core after approval) == guide on a main brand. On a sub-brand a guide with empty lists reads back
+    the lists it inherits (D2): exactly the parent's."""
+    held = company.core("acme").voice
+    inherited = {key: held[key].value.split(VOICE_SEPARATOR) if key in held else [] for key in ("use", "avoid")}
+    after = approved_through_kernel(company, brand, voice.voice_changes(company.core(brand), guide))
+    read = voice.voice_guide(after)
+    if brand == "acme" or (guide.use and guide.avoid):
+        assert read == guide
+        assert voice.voice_changes(after, guide) == []
+    else:
+        assert read == guide.model_copy(update=inherited)
+        assert read.avoid == ["Guilt about waste"]  # the sample's avoid item, inherited from acme
+    assert status(kernel_state(company, brand))["voice"] == "approved"
+
+
+def test_the_name_typed_at_init_is_approved_in_a_real_repo(company):
+    """D3 on a real `brandos init` repo: name approved, the builder starts at strategy."""
+    found = kernel_state(company, "acme")
+    assert status(found)["name"] == "approved" and found.next == "strategy"

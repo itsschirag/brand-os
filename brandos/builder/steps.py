@@ -12,7 +12,6 @@ from ..models import (
 )
 from .contracts import STEP_PATHS, StepState, Steps
 
-NAME_STEP = "name"
 VALUE_STEPS = tuple(s for s, paths in STEP_PATHS.items() if paths)  # steps whose choices live in core.yaml
 
 NOTE_WAITING = "A change is waiting for a person to approve it."
@@ -25,10 +24,10 @@ def builder_steps(core: Core, template: Core, proposals: list[AnyProposal], deci
                   rivals: list[Rival], logo: Logo | None, patterns: Patterns | None) -> Steps:
     """Every step in STEP_ORDER with its status and the next step (FR-BB-01).
 
-    approved: an approved decision (single path or change set) touches one of the step's STEP_PATHS, or, for every
-    value step except name, its values differ from the sample `template`. The name step is approved ONLY by a
-    decision on `name`: `brandos init` sets the brand's own name, so a name that differs from the template's proves
-    nothing (CR-7 Amendment 1). proposed: an open proposal touches the step's paths. rivals also needs a rival
+    approved: an approved decision (single path or change set) touches one of the step's STEP_PATHS, or the step's
+    values differ from the sample `template`. For name that includes the name typed at `brandos init` or `brandos
+    brand new`: a person chose it in their own terminal (CEO decision D3, lane B audit; reverses CR-7 Amendment 1's
+    decision-only rule). proposed: an open proposal touches the step's paths. rivals also needs a rival
     record; logo comes from the logo record (every required kind and both sizes), patterns from patterns.yaml
     holding patterns, and book from every step before it being approved. Otherwise not_started.
 
@@ -55,7 +54,7 @@ def builder_steps(core: Core, template: Core, proposals: list[AnyProposal], deci
 def _value_step(step: str, core: Core, template: Core, proposals: list[AnyProposal], decided: set[str],
                 rivals: list[Rival]) -> StepState:
     open_ids = [p.id for p in proposals if p.status == "open" and any(_touches(step, path) for path in _paths(p))]
-    approved = step in decided or (step != NAME_STEP and _differs(step, core, template))
+    approved = step in decided or _differs(step, core, template)
     if step == "rivals" and not rivals:  # the competitors list alone is not the rivals step
         return StepState(step=step, status="proposed" if open_ids else "not_started", proposals=open_ids,
                          note=NOTE_NO_RIVALS)
@@ -106,8 +105,8 @@ def _differs(step: str, core: Core, template: Core) -> bool:
     return any(_values(mine[path.rstrip(".")]) != _values(theirs[path.rstrip(".")]) for path in STEP_PATHS[step])
 
 
-def _values(dumped: dict | list) -> dict | list:
-    """A dumped section without each item's status and reason; a list (pairs, competitors) as it is."""
-    if isinstance(dumped, list):
+def _values(dumped: dict | list | str) -> dict | list | str:
+    """A dumped section without each item's status and reason; a list (pairs, competitors) or the name as it is."""
+    if not isinstance(dumped, dict):
         return dumped
     return {key: {k: v for k, v in item.items() if k not in ("status", "reason")} for key, item in dumped.items()}

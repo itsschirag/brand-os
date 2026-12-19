@@ -1,5 +1,6 @@
 """The voice step (FR-BB-04). Lane B."""
 import re
+import unicodedata
 
 from pydantic import ValidationError
 
@@ -12,6 +13,12 @@ JUDGE = (PLAIN_WORDS, STEADY_VOICE)
 
 MAX_LINE_WORDS = 24  # every example line is under 25 words (FR-BB-04)
 
+# Text is compared after _fold: NFKC, casefold, one apostrophe and one hyphen, no soft hyphens or zero-width characters.
+_SAME_CHARS = str.maketrans({"\u2019": "'", "\u2018": "'", "\u02bc": "'", "\u2032": "'", "`": "'", "\u2010": "-"})
+_INVISIBLE = dict.fromkeys(map(ord, "\u00ad\u200b\u200c\u200d\u2060\ufeff"))
+_BETWEEN = r"[\s\-]+"           # hyphens and runs of whitespace are the same between the words of a phrase
+_WORD_BREAK = r"[\s/\u2014]+"   # whitespace, slash and em dash split the words of a line
+
 # Why each voice item exists, for items the brand does not hold yet.
 REASONS = {
     "tone": "How the brand sounds",
@@ -23,40 +30,64 @@ REASONS = {
 
 def check_voice(guide: VoiceGuide) -> Check:
     """No example line contains an avoid word; every line is under 25 words; returns plain-words and steady-voice
-    to judge (FR-BB-04). An avoid word matches as a whole word or phrase in any case; a word both to use and to
-    avoid is also an error, since the guide then contradicts itself."""
+    to judge (FR-BB-04).
+
+    An avoid word matches as a whole word or phrase after _fold (any case, curly or straight apostrophes, soft
+    hyphens and zero-width characters ignored), with hyphens and whitespace runs equal between its words. Exact
+    words only: plurals and other forms are not matched, so list each form to avoid. A word counts when it holds a
+    letter or digit; whitespace, '/' and the em dash split words. A word both to use and to avoid is an error too,
+    since the guide then contradicts itself."""
     findings = []
+    avoid = [(word, phrase) for word in guide.avoid if (phrase := _phrase(word))]
     for n, line in enumerate(guide.examples, 1):
-        if (words := len(line.split())) > MAX_LINE_WORDS:
+        if (words := count_words(line)) > MAX_LINE_WORDS:
             findings.append(_error(PLAIN_WORDS, f"Example {n} has {words} words. Keep each line under 25."))
-        for word in guide.avoid:
-            if _has_word(line, word):
-                findings.append(_error(STEADY_VOICE, f"Example {n} uses '{word}', which the guide says to avoid."))
-    avoided = {w.casefold() for w in guide.avoid}
+        folded = _fold(line)
+        for word, phrase in avoid:
+            if re.search(rf"(?<!\w){phrase}(?!\w)", folded):
+                findings.append(_error(STEADY_VOICE, f"Example {n} uses '{word.strip()}', which the guide says to avoid."))
+    avoided = {_same(w) for w in guide.avoid} - {""}
     for word in guide.use:
-        if word.casefold() in avoided:
-            findings.append(_error(STEADY_VOICE, f"'{word}' is both a word to use and a word to avoid. Keep one."))
+        if _same(word) in avoided:
+            findings.append(_error(STEADY_VOICE, f"'{word.strip()}' is both a word to use and a word to avoid. Keep one."))
     return Check(passed=not any(f.severity == "error" for f in findings), findings=findings, judge=list(JUDGE))
 
 
-def _has_word(line: str, word: str) -> bool:
-    """True when word (or phrase) appears in line on its own, not inside a longer word; any case."""
-    phrase = r"\s+".join(re.escape(part) for part in word.split())
-    return re.search(rf"(?<!\w){phrase}(?!\w)", line, re.IGNORECASE) is not None
+def count_words(line: str) -> int:
+    """Words in a line: pieces between whitespace, '/' and em dashes that hold a letter or digit."""
+    return sum(any(ch.isalnum() for ch in piece) for piece in re.split(_WORD_BREAK, _fold(line)))
+
+
+def _fold(text: str) -> str:
+    return unicodedata.normalize("NFKC", text).casefold().translate(_SAME_CHARS).translate(_INVISIBLE)
+
+
+def _same(word: str) -> str:
+    """A use or avoid entry as compared with the other list: folded, stripped, its words joined by one space."""
+    return " ".join(p for p in re.split(_BETWEEN, _fold(word)) if p)
+
+
+def _phrase(word: str) -> str:
+    """The regex for an avoid entry: its folded words with hyphens or whitespace between; empty for no words."""
+    return _BETWEEN.join(re.escape(part) for part in _same(word).split(" ") if part)
 
 
 def voice_changes(core: Core, guide: VoiceGuide) -> list[Change]:
     """The change list storing the guide as voice.tone, voice.use, voice.avoid and voice.examples, each list joined
     with VOICE_SEPARATOR: set where the key exists, add where it does not (FR-BB-04, FR-BB-09). An item already
     holding the value is left out; an empty list (use or avoid) removes the item the brand holds, since an item
-    cannot be empty, so the guide reads back exactly. // OQ-BB-01 assumption"""
+    cannot be empty, so the guide reads back exactly. // OQ-BB-01 assumption
+
+    On a sub-brand (core.extends set) an empty list changes nothing: a sub-brand cannot clear a list it inherits,
+    since removing a parent-only key is refused (OQ-P0-08), so ask a person to change the parent. voice_guide then
+    reads back the inherited list (CEO decision D2, lane B audit)."""
     changes: list[Change] = []
     lists = guide.model_dump()
     for key in VOICE_KEYS:
         path, value = f"voice.{key}", VOICE_SEPARATOR.join(lists[key])
         held = core.voice.get(key)
         if not value:
-            if held is not None:
+            if held is not None and core.extends is None:
                 changes.append(RemoveItem(op="remove", path=path))
         elif held is None:
             changes.append(AddItem(op="add", path=path, item=Item(value=value, status="flexible", reason=REASONS[key])))

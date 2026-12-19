@@ -32,7 +32,7 @@ questions:
 
   - id: avoid
     ask: "Which words or kinds of phrase should it never use?"
-    why: "Naming what to avoid stops the voice drifting, and check_voice tests every example against this list."
+    why: "Naming what to avoid stops the voice drifting, and check_voice tests every example against this list. It matches exact words only, so list each form, such as 'guilt' and 'guilty'."
     kind: list
     fills: voice.avoid
 
@@ -46,4 +46,5 @@ after: >
   Run check_voice on the tone, use, avoid and examples. Fix every error with the person: an example that uses an
   avoid word, a line of 25 words or more, a word both to use and to avoid. Show plain-words and steady-voice as left
   to judge. Offer two or three versions of the example lines if the person is unsure; never pick for them. Record
-  the guide with propose_changes using the voice changes. Stop until a person approves.
+  the guide with propose_changes using the voice changes. On a sub-brand, an empty list keeps what the parent has:
+  a sub-brand cannot clear a list it inherits, so ask a person to change the parent. Stop until a person approves.
