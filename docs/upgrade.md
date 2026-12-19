@@ -1,0 +1,82 @@
+# Upgrade
+
+Your brand repo holds data; Brand OS is a dependency. Upgrading means installing a newer Brand OS, then bringing the
+repo's files to its format if that changed. The output below is real. Folder paths are shortened to `...`.
+
+## Versions
+
+Brand OS uses semantic versioning: `MAJOR.MINOR.PATCH`.
+
+- **Patch** (0.3.0 to 0.3.1): fixes only.
+- **Minor** (0.3 to 0.4): new features. Before 1.0, a minor version may also change or remove things.
+- **Major** (1.x to 2.0): changes that can break your files, scripts or settings.
+
+Every version is listed in [CHANGELOG.md](../CHANGELOG.md). Read its "Changed" and "Removed" entries before you
+upgrade. Pin the version your team uses, in CI too, so everyone runs the same one.
+
+## File format versions
+
+Each brand file says which format it uses, with `schema_version`. The current format is 1.
+
+| File | `schema_version` |
+|---|---|
+| `brands/<id>/core.yaml` | required |
+| `brands/<id>/patterns.yaml` | required |
+| `company.yaml` | required |
+| `brandos.toml` | optional, 1 when left out |
+
+A file newer than your Brand OS is refused, never misread:
+
+```text
+Error: .../acme-brand/brands/acme/core.yaml has schema_version 2, newer than this Brand OS reads (1); upgrade Brand OS
+```
+
+Older versions of Brand OS refuse files they do not understand in the same way. For example, 0.2.0 refuses a
+sub-brand's `core.yaml`, because it does not know `extends`:
+
+```text
+Error: .../acme-brand/brands/acme-kids/core.yaml: strategy: Field required; voice: Field required; type: Field required; pairs: Field required; extends: Extra inputs are not permitted
+```
+
+So upgrade everyone who works on the repo, and CI, together.
+
+## brandos migrate
+
+`brandos migrate` brings older files up to the current format, in place:
+
+```bash
+brandos migrate          # every brand and company.yaml
+brandos migrate acme     # one brand's core.yaml and patterns.yaml
+```
+
+- It keeps each old file in `history/`, named `schema-<old version>-<file>.yaml`: in the brand's own `history/`
+  folder, or for `company.yaml` in `history/` at the repo root.
+- It checks every upgraded file before writing any, so a failure changes nothing.
+- It refuses a file newer than your Brand OS, with the error above, and exits 1.
+- It does nothing when the files are current:
+
+```text
+Every file is current; nothing changed.
+```
+
+`migrate` does not touch `brandos.toml`. `brandos validate` checks its `schema_version`.
+
+## Steps
+
+1. Read the [CHANGELOG](../CHANGELOG.md) from your version up to the new one.
+2. Install the new version, such as `pip install 'brandos==0.3.0'`, and change the pin in
+   `.github/workflows/brand.yml` to match.
+3. Run `brandos migrate`.
+4. Run `brandos validate`.
+5. Commit the changed files and anything new in `history/`.
+
+## From 0.2.0 to 0.3.0
+
+- Your files already have `schema_version: 1`, so `brandos migrate` changes nothing.
+- The MCP server is now an extra. From a source checkout, `pip install -e ".[dev]"` still installs it; otherwise use
+  `pip install 'brandos[mcp]'`.
+- With the plugin, the folder Brand OS uses can change: it no longer forces `.brand-os/brands` in the project folder.
+  A company repo (a `brandos.toml` up to the git root) wins, and a `.brand-os/brands` in a parent folder is now
+  found. `brandos validate` prints the folder it used; check it once after upgrading.
+- New commands: `brandos init`, `brandos brand new`, `brandos review` and `brandos migrate`. `brandos validate`
+  with no brand now checks every brand and the company files. Nothing you used before was removed.

@@ -24,6 +24,7 @@ AI agents can make logos, pages, ads and decks in seconds, but every run invents
 - [How it works](#how-it-works)
 - [What's inside](#whats-inside)
 - [Quick start](#quick-start)
+- [Use it in a company](#use-it-in-a-company)
 - [MCP tools](#mcp-tools)
 - [Commands](#commands)
 - [The rules, and how they're backed](#the-rules-and-how-theyre-backed)
@@ -110,16 +111,36 @@ Then connect your agent:
 
 Agents that don't read `AGENTS.md` still get a short version of it from the server.
 
+### Option 3: as a Python package
+
+```bash
+pip install brandos            # the library and the brandos command
+pip install 'brandos[mcp]'     # also the MCP server
+```
+
+Brand OS is not on PyPI yet. Until it is, run these from a copy of this repository with `pip install .` or
+`pip install '.[mcp]'`.
+
 ### Where brands are stored
 
 Brand OS looks for brands in this order:
 
 1. The folder named by `BRANDOS_BRANDS`, if set.
-2. The nearest `.brand-os/brands` folder, from the current folder upward, so commands work from any subfolder of a project.
-3. With the plugin: `.brand-os/brands` in the current project, never the bundled sample.
-4. Otherwise, the bundled `brands/` folder that holds the invented sample.
+2. `brands/` of a company repo: the nearest folder holding `brandos.toml`, up to the git root (or the one `BRANDOS_CONFIG` names).
+3. The nearest `.brand-os/brands` folder, from the current folder upward, so commands work from any subfolder of a project.
+4. With the plugin: `.brand-os/brands` in the current project, never the bundled sample.
+5. Otherwise, the bundled `brands/` folder that holds the invented sample.
 
 `brandos validate` prints the folder it used.
+
+## Use it in a company
+
+- [Use the whole thing](docs/use-the-whole-thing.md): `brandos init`, a company brand repo with settings, people,
+  sub-brands, CI and CODEOWNERS.
+- [Add to your stack](docs/add-to-your-stack.md): the Python library, the command line in a pipeline, MCP and the
+  plugin.
+- [Upgrade](docs/upgrade.md): versions, file formats and `brandos migrate`.
+- [CHANGELOG](CHANGELOG.md): what changed in each version.
 
 ## MCP tools
 
@@ -150,7 +171,11 @@ For people, in a terminal. Approving and rejecting only happen here.
 | Command | What it does |
 |---|---|
 | `brandos new <id> "<Name>"` | Starts a brand in `./.brand-os/brands/` from the sample's layout. Replace every value. |
-| `brandos validate <id>` | Checks every file of the brand (core, decisions, proposals), the rules and art data, and the palette. Warns if `core.yaml` was edited outside an approval. |
+| `brandos init <id> [--name NAME]` | Starts a company brand repo in an empty folder. See [Use the whole thing](docs/use-the-whole-thing.md). |
+| `brandos brand new <id> [--extends PARENT]` | Adds a brand, or a sub-brand, to the company repo. |
+| `brandos validate [<id>]` | Checks every file of the brand (core, decisions, proposals, patterns), the rules and art data, and the palette. Warns if `core.yaml` was edited outside an approval. With no id: `brandos.toml`, `company.yaml` and every brand. |
+| `brandos review <id> [--colors HEX ...] [--format md\|json]` | Checks values read from a design and lists the rules to judge, like `review_design`. Every flag is in [Use the whole thing](docs/use-the-whole-thing.md#review-a-design). |
+| `brandos migrate [<id>]` | Upgrades older files to the current format. See [Upgrade](docs/upgrade.md). |
 | `brandos proposals <id>` | Lists open proposals. |
 | `brandos approve <id> <proposal>` | Shows the change and its checks, then asks you to type the id to approve. |
 | `brandos reject <id> <proposal>` | Rejects a proposal; the rejection is recorded. |
