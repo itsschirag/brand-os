@@ -39,6 +39,8 @@ ROLES = {"lead": "lead", "support": "support", "ink": "neutral", "paper": "neutr
 # Constraints counted while building, so a short result can say which one blocked it.
 CONTRAST, CVD_NAME, RIVAL, COPY, HUES = "contrast", "cvd", "rival", "copy", "hues"
 GREY = 0.02     # below this chroma a colour has no hue to judge
+# check_core's rule ids -> the constraint a blocked line names
+FINDING_CONSTRAINT = {"not-color-alone": CVD_NAME, "open-color-space": RIVAL, "readable-contrast": CONTRAST}
 MARGIN = 6.0    # degrees kept clear of an avoided family, since fitting and 8-bit rounding move a hue slightly
 
 
@@ -90,7 +92,11 @@ def palette_changes(core: Core, palette: Palette) -> list[Change]:
     Sub-brand mode (core.extends set, the resolved view): only set and add. The pinned signature gives no way to see
     which keys the child's own record holds, and a child cannot remove a key only its parent holds (OQ-P0-08), so no
     key is removed; colours outside the palette stay, and suggest_palettes checks the palette with them in place.
-    Pairs are replaced only when they differ from the resolved pairs (the child's own list, or the parent's)."""
+    Pairs are replaced only when they differ from the resolved pairs (the child's own list, or the parent's).
+
+    Each PaletteColor's `why` is the reason for that colour: an added colour carries it now, and a set will carry it
+    once SetValue has a reason field (CR-9, lane A). A removed key that patterns.yaml names makes the store refuse to
+    approve the set (lane A), so a palette that drops such a key needs the person to edit the pattern first."""
     changes: list[Change] = []
     for c in palette.colors:
         old = core.colors.get(c.key)
@@ -145,14 +151,16 @@ def _build(core: Core, config: Config, keys: dict[str, str], lead: str, support_
         return None, CONTRAST
     if not _hue_allowed(lead, hues.asked, hues.avoid) or not _hue_allowed(support, [], hues.avoid):
         return None, HUES
-    alert = _alert(lead, support, paper, text, config.thresholds.cvd_distance)
+    others = _kept_signal(core, keys)
+    alert = _alert(lead, support, paper, text, config.thresholds.cvd_distance, others)
     if alert is None:
         return None, CVD_NAME
     values = {"lead": lead, "support": support, "ink": ink, "paper": paper, "alert": alert}
     if any(v in rivals for v in values.values()):
         return None, COPY
-    if any(_closest(values[a], values[b])[0] < config.thresholds.cvd_distance
-           for a, b in combinations(("lead", "support", "alert"), 2)):
+    signal = [lead, support, alert]
+    if any(_closest(a, b)[0] < config.thresholds.cvd_distance for a, b in combinations(signal, 2)) or any(
+            _closest(a, b)[0] < config.thresholds.cvd_distance for a in signal for b in others):
         return None, CVD_NAME
 
     pairs = [("ink", "paper"), *lead_pairs, ("ink", "support"), ("alert", "paper")]
@@ -161,9 +169,17 @@ def _build(core: Core, config: Config, keys: dict[str, str], lead: str, support_
         colors=[PaletteColor(key=keys[r], value=values[r], role=ROLES[r], why=_why(r, values, core, kept)) for r in ROLES],
         pairs=[Pair(foreground=keys[f], background=keys[b], use="text") for f, b in pairs],
         checks=_checks(values, keys, pairs, core, config))
-    if _core_findings(core, palette, config):  # the brand's own checker has the last word
-        return None, CONTRAST
+    if found := _core_findings(core, palette, config):  # the brand's own checker has the last word
+        return None, FINDING_CONSTRAINT.get(found[0].rule, CONTRAST)
     return palette, ""
+
+
+def _kept_signal(core: Core, keys: dict[str, str]) -> list[str]:
+    """Non-neutral colours a sub-brand keeps beside the palette (palette_changes removes nothing there)."""
+    if core.extends is None:
+        return []
+    slots = set(keys.values())
+    return [c.value for k, c in core.colors.items() if k not in slots and c.role != "neutral"]
 
 
 def _hue_allowed(value: str, asked: list[tuple[float, float]], avoid: list[tuple[float, float]]) -> bool:
@@ -174,12 +190,13 @@ def _hue_allowed(value: str, asked: list[tuple[float, float]], avoid: list[tuple
     return (not asked or _inside(hue, asked)) and not _inside(hue, avoid)
 
 
-def _alert(lead: str, support: str, paper: str, text: float, cvd: float) -> str | None:
-    """A red alert that reads on paper and stays apart from lead and support under every vision."""
+def _alert(lead: str, support: str, paper: str, text: float, cvd: float, others: list[str]) -> str | None:
+    """A red alert that reads on paper and stays apart from lead, support and the kept signal colours under every
+    vision."""
     for hue in ALERT_HUES:
         for step in range(40):
             alert = _hex(0.58 - step * STEP, 0.19, hue)
-            if contrast(alert, paper) >= text and all(_closest(alert, other)[0] >= cvd for other in (lead, support)):
+            if contrast(alert, paper) >= text and all(_closest(alert, other)[0] >= cvd for other in (lead, support, *others)):
                 return alert
     return None
 

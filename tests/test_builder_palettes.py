@@ -361,3 +361,29 @@ def test_a_sub_brand_keeps_its_own_extra_colour_and_replaces_its_own_pairs(kids)
         changed = apply(core, changes)
         assert changed.colors["spark"].value == "#FFD23F"
         assert check_core(changed, Config()) == []
+
+
+def test_a_sub_brand_keeping_a_red_functional_still_gets_palettes(kids):
+    """The auditor's input: the child keeps its own 'warn' #C0392B. The alert is drawn clear of it, so palettes
+    come back; if none could, the block would have to name colour vision, not contrast."""
+    path, store = kids
+    _own(path, colors={"warn": {"value": "#C0392B", "role": "functional", "status": "flexible", "reason": "Warnings"}})
+    core = store.core("acme-kids")
+    found = palettes.suggest_palettes(core, PaletteAnswers(seed=1), Config())
+    assert found.palettes or "cvd_distance" in found.blocked[0]
+    assert found.palettes
+    for p in found.palettes:
+        changed = apply(core, palettes.palette_changes(core, p))
+        assert changed.colors["warn"].value == "#C0392B" and check_core(changed, Config()) == []
+
+
+def test_a_block_caused_by_colour_vision_is_labelled_cvd(kids):
+    """Two kept colours that look alike fail check_core whatever the palette: every candidate is stopped by
+    not-color-alone, and the blocked line must say colour vision."""
+    path, store = kids
+    _own(path, colors={"warn": {"value": "#C0392B", "role": "functional", "status": "flexible", "reason": "Warnings"},
+                       "warn2": {"value": "#C1392B", "role": "functional", "status": "flexible", "reason": "Twin"}})
+    found = palettes.suggest_palettes(store.core("acme-kids"), PaletteAnswers(seed=1), Config())
+    assert found.palettes == []
+    assert "cvd_distance" in found.blocked[0]  # the most common cause comes first
+    assert not [line for line in found.blocked if "contrast.text" in line]  # not mislabelled as contrast

@@ -59,11 +59,14 @@ def test_every_entry_names_a_licence_file_of_its_own_family():
 
 
 def test_every_voice_tag_is_a_feel_word_the_dialogues_offer():
-    """Voice tags meet the answers' feel words only if they share a vocabulary: the art dialogue's feel options."""
+    """Voice tags meet the answers' feel words only if they share a vocabulary: the art dialogue's feel options,
+    which suggest_type accepts exactly."""
     art = yaml.safe_load((PROJECT / "art" / "dialogue.yaml").read_text(encoding="utf-8"))
     feel = set(next(q for q in art["questions"] if q["id"] == "feel")["options"])
+    assert set(fonts.FEEL_WORDS) == feel
     for f in Store().fonts().fonts:
         assert set(f.voice) <= feel, (f.family, set(f.voice) - feel)
+        assert set(f.scripts) <= set(fonts.SCRIPTS), (f.family, set(f.scripts) - set(fonts.SCRIPTS))
 
 
 # --- suggest_type ------------------------------------------------------------------------------------------
@@ -122,6 +125,14 @@ def test_avoided_categories_never_appear():
     assert not {by_family[f] for p in found.pairs for f in (p.display, p.body)} & {"serif", "slab"}
     with pytest.raises(BrandError, match="unknown font category: gothic"):
         fonts.suggest_type(sample(), TypeAnswers(avoid=["gothic"]), Store().fonts())
+
+
+def test_an_unknown_script_or_feel_word_is_refused_not_answered_with_nothing():
+    """Both used to match no family and return no pairs, which read as 'no font fits'."""
+    with pytest.raises(BrandError, match=r"unknown script: klingon; allowed: latin, cyrillic"):
+        fonts.suggest_type(sample(), TypeAnswers(scripts=["latin", "klingon"]), Store().fonts())
+    with pytest.raises(BrandError, match=r"unknown feel word: cosy; allowed: premium, playful, warm"):
+        fonts.suggest_type(sample(), TypeAnswers(feel=["warm", "cosy"]), Store().fonts())
 
 
 def test_the_feel_decides_the_first_pair():

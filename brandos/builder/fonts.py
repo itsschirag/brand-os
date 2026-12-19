@@ -10,15 +10,22 @@ BODY = ("sans", "serif")  # categories that stay readable in running text
 # Categories used for headings only when their voice tags meet the brand's feel; they are too strong to be a default.
 NICHE = ("mono", "script", "handwriting", "display")
 MOST = 4
+# The feel words an answer may use: the art dialogue's feel options (art/dialogue.yaml; a test keeps them equal).
+FEEL_WORDS = ("premium", "playful", "warm", "serious", "technical", "bold", "calm", "heritage", "futuristic",
+              "rebellious", "natural", "minimal", "expressive", "human")
+# Writing systems an answer may ask for (fonts.yaml `scripts` use the same words; a test keeps them inside).
+SCRIPTS = ("latin", "cyrillic", "greek", "arabic", "hebrew", "armenian", "georgian", "devanagari", "bengali",
+           "gujarati", "gurmukhi", "kannada", "malayalam", "tamil", "telugu", "oriya", "sinhala", "thai", "lao", "khmer",
+           "myanmar", "tibetan", "ethiopic", "chinese", "japanese", "korean")
 
 
 def suggest_type(core: Core, answers: TypeAnswers, catalog: FontCatalog) -> TypeSuggestions:
     """2 to 4 display/body pairs from the catalogue that cover the answers' scripts and fit the voice, each with
     reasons and a licence note per family; always PERSON_FONT_CHECK (FR-BB-06, BR-BB-03). Fewer when the catalogue
     cannot make more; none from an empty catalogue."""
-    unknown = sorted(set(answers.avoid) - set(get_args(FontCategory)))
-    if unknown:
-        raise BrandError(f"unknown font category: {', '.join(unknown)}; known: {', '.join(get_args(FontCategory))}")
+    _known("font category", answers.avoid, get_args(FontCategory))
+    _known("script", answers.scripts, SCRIPTS)
+    _known("feel word", answers.feel, FEEL_WORDS)
     feel = set(answers.feel) or _feel_from_voice(core, catalog)
     usable = [f for f in catalog.fonts if f.category not in answers.avoid and set(answers.scripts) <= set(f.scripts)]
     candidates = []
@@ -58,6 +65,13 @@ def type_changes(core: Core, pair: TypePair) -> list[Change]:
         elif old.value != family:
             changes.append(SetValue(op="set", path=f"type.{key}", value=family))
     return changes
+
+
+def _known(what: str, given: list[str], allowed: tuple[str, ...]) -> None:
+    """An answer outside the vocabulary would match nothing and give a silent empty result: refuse it instead."""
+    unknown = sorted(set(given) - set(allowed))
+    if unknown:
+        raise BrandError(f"unknown {what}: {', '.join(unknown)}; allowed: {', '.join(allowed)}")
 
 
 def _feel_from_voice(core: Core, catalog: FontCatalog) -> set[str]:
