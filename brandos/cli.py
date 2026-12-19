@@ -12,15 +12,33 @@ import sys
 from pathlib import Path
 from typing import get_args
 
+import yaml
 from pydantic import ValidationError
 
-from . import scaffold
+from . import scaffold, service
 from .art import Answers, suggest
 from .checks import check_core
 from .layout import find_company_root
-from .models import ChangeSet, Competitor, Config, Engine, Item, Pair, Rule
+from .builder.contracts import PaletteAnswers, StrategyDraft, TypeAnswers, VoiceGuide
+from .models import (
+    REQUIRED_LOGO_KINDS,
+    STEP_ORDER,
+    ChangeSet,
+    Competitor,
+    Config,
+    Core,
+    Engine,
+    ExampleKind,
+    Finding,
+    Item,
+    LogoVersion,
+    Pair,
+    Patterns,
+    Rival,
+    RivalExample,
+    Rule,
+)
 from .review import review
-from .service import design_pairs
 from .store import LOCAL, BrandError, Store, errors_text
 from .studio import Studio
 from .studio.dashboard import render
@@ -32,10 +50,12 @@ ENGINES = get_args(Engine)
 STAGES = get_args(get_args(Rule.model_fields["stages"].annotation)[0])  # the stages review_design accepts
 EXIT_CODES = """exit codes:
   0  done; every check passed
-  1  a check failed: review found a code-check error; validate found an invalid brand file, setting or palette.
+  1  a check failed: review found a code-check error; validate found an invalid brand file, setting, palette or
+     logo; a builder check (strategy, names, voice, logo-check) failed.
      Other commands also exit 1 when they refuse or stop (nothing changed).
-  2  usage error or bad input; review also exits 2 for a Brand OS error (unknown brand, bad pair, bad settings).
-     approve, reject, rollback, art and studio decide exit 2 without a person at a terminal."""
+  2  usage error or bad input; review and builder also exit 2 for a Brand OS error (unknown brand, bad file).
+     approve, reject, rollback, art, studio decide, rival, logo and patterns exit 2 without a person at a
+     terminal."""
 
 
 def _safe(value) -> str:
@@ -71,15 +91,28 @@ def _shown(value) -> str:
     return _q(value)
 
 
-def _show_change_set(p: ChangeSet) -> None:
-    """Every change of a set, before a person types its id: op, path, old and new (ADR-008; interim screen until
-    lane E's, CR-7 Amendment 1)."""
+def _status_of(core: Core | None, path: str) -> str:
+    """' (locked)' when the change touches a locked item of the brand as it is now: it needs its own evidence."""
+    section, _, key = path.partition(".")
+    item = getattr(core, section).get(key) if core is not None and key else None
+    return f" ({item.status})" if item is not None and item.status == "locked" else ""
+
+
+def _show_change_set(p: ChangeSet, core: Core | None = None) -> None:
+    """The approve and reject screen of a change set: every change with its op, path, old and new value, the reason
+    it carries and its own evidence, before a person types the id (FR-BB-09, ADR-008). A set or remove on a locked
+    item is marked, so the person sees which changes the evidence has to carry."""
     print(f"Change set: {len(p.changes)} change{'' if len(p.changes) == 1 else 's'}, approved or rejected together")
-    for c in p.changes:
+    for i, c in enumerate(p.changes, 1):
         new = "(removed)" if c.op == "remove" else _shown(c.item if c.op == "add" else c.value)
-        print(f"  {c.op:7} {_safe(c.path)}\n    from  {_shown(getattr(c, 'old', None))}\n    to    {new}")
+        print(f"{i:3}. {c.op:7} {_safe(c.path)}{_status_of(core, c.path)}\n"
+              f"       from      {_shown(getattr(c, 'old', None))}\n       to        {new}")
+        if c.op == "add":
+            print(f"       reason    {_q(c.item.reason)}")
+        elif c.op == "set" and c.path != "name":
+            print(f"       reason    {_q(c.reason) if c.reason else '(keeps the current reason)'}")
         if getattr(c, "evidence", None):
-            print(f"    evidence: {'; '.join(_q(e) for e in c.evidence)}")
+            print(f"       evidence  {'; '.join(_q(e) for e in c.evidence)}")
 
 
 def _who() -> str:
@@ -206,6 +239,7 @@ def _validate_brand(store: Store, brand: str, config: Config | None) -> int:
             print(f"  ERROR   {label}: {_safe(e)}")
     if warning := store.edited_by_hand(brand):
         print(f"  WARNING {warning}")
+    problems += _validate_rivals_and_logo(store, brand)
     if config is None:
         print("Palette checks: not run, because the company settings did not load.")
         return problems + 1
@@ -213,6 +247,31 @@ def _validate_brand(store: Store, brand: str, config: Config | None) -> int:
     print("Palette checks:")
     _show(findings)
     return problems + any(f.severity == "error" for f in findings)
+
+
+def _validate_rivals_and_logo(store: Store, brand: str) -> int:
+    """Rival folders against core.competitors (warnings, FR-BB-11) and the logo check once the brand has a logo
+    (FR-BB-07). A brand with no logo yet is not a problem; a logo with an error is."""
+    problems = 0
+    try:
+        found = service.rivals_view(store, brand)
+        print(f"  rivals: {len(found['rivals'])} rival folders")
+        for w in found["warnings"]:
+            print(f"  WARNING {_safe(w)}")
+    except (ValueError, OSError) as e:
+        problems += 1
+        print(f"  ERROR   rivals: {_safe(e)}")
+    try:
+        result = service.logo_report(store, brand)
+    except (ValueError, OSError) as e:
+        print(f"  ERROR   logo: {_safe(e)}")
+        return problems + 1
+    if not result["has_logo"]:
+        print(f"  logo: none yet (a person adds versions with {_cli_name()} logo add)")
+        return problems
+    print("Logo checks:")
+    _show([Finding.model_validate(f) for f in result["findings"]])
+    return problems + (not result["passed"])
 
 
 def _validate(store: Store, brand: str | None) -> int:
@@ -241,7 +300,7 @@ def _pairs(values: list[str]) -> list:
         if len(parts) not in (2, 3):
             raise BrandError(f"--pairs item {i + 1} '{value}' must be FOREGROUND:BACKGROUND or FOREGROUND:BACKGROUND:USE")
         pairs.append(dict(zip(("foreground", "background", "use"), parts)))
-    return design_pairs(pairs)
+    return service.design_pairs(pairs)
 
 
 def _review_md(result: dict) -> str:
@@ -354,6 +413,335 @@ def _studio(store: Store, args) -> int:
     return 0
 
 
+# --- the Brand Builder: read-only checks and suggestions (FR-BB-14), the same results as the MCP tools ----------
+
+def _read_answers(path: str | None, model, what: str):
+    """A YAML or JSON file (or - for stdin) validated as `model`; no file gives the model's defaults."""
+    if path is None:
+        return model()
+    try:
+        text = sys.stdin.read() if path == "-" else Path(path).read_text(encoding="utf-8")
+        data = yaml.safe_load(text)
+    except yaml.YAMLError as e:
+        raise BrandError(f"{what} {path} is not valid YAML or JSON: {e}") from None
+    if not isinstance(data, dict):
+        raise BrandError(f"{what} {path} must hold a mapping of answers, such as audience: ...")
+    try:
+        return model.model_validate(data)
+    except ValidationError as e:
+        raise BrandError(f"{what} {path}: {errors_text(e)}") from None
+
+
+def _m(value) -> str:
+    """Brand or agent text as itself in Markdown, on one visible line."""
+    return scaffold.markdown_text(str(value))
+
+
+def _check_md(title: str, result: dict) -> list[str]:
+    lines = [f"# {title}", "Passed." if result["passed"] else "Failed."]
+    lines += [f"- {f['severity'].upper()} {_m(f['rule'])}: {_m(f['message'])}" for f in result["findings"]]
+    if result.get("judge"):
+        lines += ["", "## Still to judge", *(f"- {_m(r)}" for r in result["judge"])]
+    if result.get("person"):
+        lines += ["", "## For a person", *(f"- {_m(x)}" for x in result["person"])]
+    return lines + _changes_md(result)
+
+
+def _change_md(c: dict) -> str:
+    if c["op"] == "remove":
+        return f"- remove {_m(c['path'])}"
+    if c["op"] == "add":
+        return f"- add {_m(c['path'])}: {_m(c['item']['value'])}"
+    if c["op"] == "replace":
+        return f"- replace {_m(c['path'])}: {len(c['value'])} entries"
+    return f"- set {_m(c['path'])}: {_m(c['value'])}"
+
+
+def _changes_md(result: dict) -> list[str]:
+    if "changes" not in result:
+        return []
+    lines = ["", "## Changes to propose", *([_change_md(c) for c in result["changes"]] or ["- none: the brand already holds this"])]
+    if result.get("needs_evidence"):
+        lines.append("- needs its own evidence (locked): " + ", ".join(_m(x) for x in result["needs_evidence"]))
+    return lines
+
+
+def _about_md(result: dict) -> str:
+    chain = ", ".join(f"{_m(r['id'])} v{_m(r['version'])}" for r in result["lineage"])
+    return f"Brand: {chain}"
+
+
+def _builder_md(command: str, result: dict) -> list[str]:
+    """The builder result as Markdown for a person: the same content as --format json, brand text escaped."""
+    if command == "steps":
+        lines = [f"# Builder steps for {_m(result['brand'])}", _about_md(result), ""]
+        for i, s in enumerate(result["steps"], 1):
+            mark = "  <- next" if s["step"] == result["next"] else ""
+            lines.append(f"{i}. {s['step']}: {s['status'].replace('_', ' ')}{mark}")
+            lines += [f"   - waiting: {', '.join(s['proposals'])}"] if s.get("proposals") else []
+            lines += [f"   - {_m(s['note'])}"] if s.get("note") else []
+            lines.append(f"   - how: {_m(s['how'])}")
+        return lines + ([] if result["next"] else ["", "Every step is approved."])
+    if command == "dialogue":
+        lines = [f"# The {result['step']} step", "", f"Rules: {', '.join(result['rules'])}", ""]
+        for i, q in enumerate(result["questions"], 1):
+            lines.append(f"{i}. {_m(q['ask'])} ({q['kind']}, id {q['id']})")
+            lines.append(f"   - why: {_m(q['why'])}")
+            lines += [f"   - {k}: {_m(v)}" for k, v in q.get("options", {}).items()]
+            lines += [f"   - fills {q['fills']}"] if q.get("fills") else []
+        return [*lines, "", f"After: {_m(result['after'])}"]
+    if command in ("strategy", "voice", "logo-check"):
+        lines = _check_md({"strategy": "Strategy check", "voice": "Voice check", "logo-check": "Logo check"}[command], result)
+        return lines if "brand" not in result else [lines[0], _about_md(result), *lines[1:]]
+    if command == "names":
+        lines = ["# Name check", _about_md(result)]
+        for n in result["names"]:
+            lines += ["", f"## {_m(n['name'])}: {'passed' if n['passed'] else 'failed'}"]
+            lines += [f"- {f['severity'].upper()} {_m(f['rule'])}: {_m(f['message'])}" for f in n["findings"]]
+            lines += [f"- for a person: {_m(x)}" for x in n["person"]]
+        return lines
+    if command == "colors":
+        lines = ["# Palettes", _about_md(result)]
+        for p in result["palettes"]:
+            lines += ["", f"## {p['id']}"]
+            lines += [f"- {c['key']} {c['value']} ({c['role']}): {_m(c['why'])}" for c in p["colors"]]
+            lines.append("- pairs: " + ", ".join(f"{x['foreground']} on {x['background']} ({x['use']})" for x in p["pairs"]))
+            lines += [f"- passed {_m(c['rule'])}: {_m(c['subject'])} {c['value']:g} (limit {c['limit']:g})" for c in p["checks"]]
+            lines += _changes_md(p)[1:]
+        lines += ["", "## Blocked", *(f"- {_m(b)}" for b in result["blocked"])] if result["blocked"] else []
+        return lines if result["palettes"] or result["blocked"] else [*lines, "", "No palette."]
+    if command == "type":
+        lines = ["# Type pairs", _about_md(result)]
+        for p in result["pairs"]:
+            lines += ["", f"## {_m(p['display'])} with {_m(p['body'])}", *(f"- {_m(w)}" for w in p["why"])]
+            lines += [f"- licence: {_m(n['family'])} {n['license']}, read at {_m(n['license_source'])} on {n['checked']}"
+                      for n in p["licenses"]]
+            lines += _changes_md(p)[1:]
+        return [*lines, "", *(f"For a person: {_m(x)}" for x in result["person"])]
+    if command == "logo-brief":
+        return [result["brief"], "", f"Next: {result['next']}"]
+    # starter: the draft as the YAML a person would write
+    head = ["# Starter patterns", _about_md(result), "", result["next"], "", "```yaml"]
+    return [*head, yaml.safe_dump(result["patterns"], sort_keys=False, allow_unicode=True).rstrip(), "```"]
+
+
+def _builder(store: Store, args) -> int:
+    """The same result as the MCP tool for the same input (BR-P0-02). Exit 1 when a check failed, 2 when the input
+    or the brand cannot be read."""
+    c = args.builder_command
+    try:
+        if c == "steps":
+            result = service.builder_steps_view(store, args.brand)
+        elif c == "dialogue":
+            result = service.dialogue_view(store, args.step)
+        elif c == "strategy":
+            result = service.strategy_report(store, _read_answers(args.draft, StrategyDraft, "draft"), args.brand)
+        elif c == "voice":
+            result = service.voice_report(store, _read_answers(args.guide, VoiceGuide, "guide"), args.brand)
+        elif c == "names":
+            result = service.names_report(store, args.brand, args.names)
+        elif c == "colors":
+            result = service.palette_suggestions(store, args.brand, _read_answers(args.answers, PaletteAnswers, "answers"), args.count)
+        elif c == "type":
+            result = service.type_suggestions(store, args.brand, _read_answers(args.answers, TypeAnswers, "answers"))
+        elif c == "logo-brief":
+            result = service.logo_brief_view(store, args.brand)
+        elif c == "logo-check":
+            result = service.logo_report(store, args.brand)
+        else:
+            result = service.starter_view(store, args.brand)
+    except (ValueError, OSError) as e:  # BrandError and ValidationError are ValueErrors
+        print(f"Error: {_safe(errors_text(e) if isinstance(e, ValidationError) else e)}", file=sys.stderr)
+        return EXIT_ERROR
+    if args.format == "json":
+        print(json.dumps(result, indent=2, ensure_ascii=False))
+    else:
+        print("\n".join(_safe(part) for line in _builder_md(c, result) for part in line.split("\n")))
+    failed = (not result["passed"]) if "passed" in result else c == "names" and not all(n["passed"] for n in result["names"])
+    return EXIT_FAILED if failed else 0
+
+
+# --- person commands: rivals, logo files and starter patterns (FR-BB-07, 08, 13; BR-BB-01) ----------------------
+
+def _person_confirms(args, lines: list[str]) -> bool:
+    """Show what will be written, then ask for the brand id typed in full."""
+    for line in lines:
+        print(_safe(line))
+    return _confirm(f"Type {args.brand} to write it: ", args.brand)
+
+
+def _rival(store: Store, args) -> list[str] | None:
+    if args.rival_command == "add":
+        rival = Rival(schema_version=1, id=args.rival, name=args.name, lead_color=args.lead_color, site=args.site)
+        shown = [f"Add rival {rival.id} to {args.brand}:", f"  name        {_q(rival.name)}",
+                 f"  lead colour {rival.lead_color}", f"  site        {_q(rival.site) if rival.site else '(none)'}"]
+        if not _person_confirms(args, shown):
+            return None
+        path = store.add_rival(args.brand, rival)
+        notes = service.rivals_view(store, args.brand)["warnings"]
+        return [f"Added {path}.", *(f"WARNING {w}" for w in notes)]
+    source = Path(args.file) if args.file else None
+    example = RivalExample(file=source.name if source else None, link=args.link, kind=args.kind, source=args.source,
+                           seen=args.seen, added_by=_who())
+    if source is not None and not source.is_file():
+        raise BrandError(f"{source} is not a file")
+    shown = [f"Add an example to rival {args.rival} of {args.brand}:",
+             f"  {'file' if source else 'link'}        {_q(source if source else example.link)}",
+             f"  kind        {example.kind}", f"  found at    {_q(example.source)} on {example.seen}",
+             f"  added by    {_q(example.added_by)}",
+             "  It is evidence for comparison, never a template (BR-BB-04)."]
+    if not _person_confirms(args, shown):
+        return None
+    updated = store.add_rival_example(args.brand, args.rival, example, source)
+    return [f"Added. Rival {updated.id} has {len(updated.examples)} example{'' if len(updated.examples) == 1 else 's'}."]
+
+
+def _logo(store: Store, args) -> list[str] | None:
+    if args.logo_command == "add":
+        source = Path(args.file)
+        if not source.is_file():
+            raise BrandError(f"{source} is not a file")
+        version = LogoVersion(id=args.version, kind=args.kind, file=source.name, colors=args.colors, background=args.background)
+        shown = [f"Add logo version {version.id} to {args.brand}:", f"  kind        {version.kind}",
+                 f"  file        {_q(source)} (copied in as {version.file})",
+                 f"  colours     {', '.join(version.colors) or '(none named)'}",
+                 f"  background  {version.background or '(none named)'}"]
+        if not _person_confirms(args, shown):
+            return None
+        record = store.add_logo_version(args.brand, version, source)
+        return [f"Added. The logo has {len(record.versions)} version{'' if len(record.versions) == 1 else 's'}.",
+                f"Check it with: {_cli_name()} builder logo-check {args.brand}"]
+    shown = [f"Set the logo sizes of {args.brand}:", f"  minimum size  {args.min_px} px",
+             f"  clear space   {args.clear_space:g} x the logo's height"]
+    if not _person_confirms(args, shown):
+        return None
+    record = store.set_logo_size(args.brand, args.min_px, args.clear_space)
+    return [f"Set. Minimum size {record.min_size_px} px, clear space {record.clear_space:g}."]
+
+
+def _patterns(store: Store, args) -> list[str] | None:
+    current = store.patterns(args.brand)
+    if current is not None and current.patterns:
+        raise BrandError(f"brand '{args.brand}' already has patterns; a person edits them in patterns.yaml")
+    draft = service.starter_view(store, args.brand)["patterns"]
+    shown = [f"Write these starter patterns to {args.brand}'s patterns.yaml:", "",
+             *yaml.safe_dump(draft, sort_keys=False, allow_unicode=True).splitlines(), "",
+             "They are a draft built from the approved brand: edit them to fit real work."]
+    if not _person_confirms(args, shown):
+        return None
+    path = store.start_patterns(args.brand, Patterns.model_validate(draft))
+    return [f"Wrote {path}."]
+
+
+PERSON_COMMANDS = {"rival": _rival, "logo": _logo, "patterns": _patterns}
+
+
+def _person(store: Store, args) -> int:
+    """A command that writes a brand record a person owns: a terminal and the typed brand id, or nothing changes."""
+    name = f"{args.command} {getattr(args, f'{args.command}_command')}"
+    if not sys.stdin.isatty():
+        print(f"'{name}' writes a brand record, so it needs a person at a terminal.", file=sys.stderr)
+        return EXIT_ERROR
+    try:
+        done = PERSON_COMMANDS[args.command](store, args)
+    except ValidationError as e:
+        print(f"Error: {_safe(errors_text(e))}", file=sys.stderr)
+        return EXIT_FAILED
+    if done is None:
+        print("Nothing changed.")
+        return EXIT_FAILED
+    for line in done:
+        print(_safe(line))
+    return 0
+
+
+def _book(store: Store, args) -> int:
+    html = service.brand_book(store, args.brand)
+    if not args.out:
+        sys.stdout.write(html)
+        return 0
+    with open(args.out, "w", encoding="utf-8") as f:
+        f.write(html)
+    print(f"Wrote the brand book to {_safe(args.out)}. Open it in a browser; print it to make a PDF.")
+    return 0
+
+
+def _builder_parser(sub) -> None:
+    fmt = {"choices": ("md", "json"), "default": "md", "help": "md for people (default), json for tools"}
+    b = sub.add_parser("builder", help="the brand builder's checks and suggestions (read-only)", epilog=EXIT_CODES,
+                       formatter_class=argparse.RawDescriptionHelpFormatter)
+    b_sub = b.add_subparsers(dest="builder_command", required=True)
+    for name, text, brand in (("steps", "every builder step with its status and the next one", True),
+                              ("dialogue", "the questions for one step", False),
+                              ("strategy", "check a draft strategy", False),
+                              ("names", "check name options", True),
+                              ("voice", "check a voice guide", False),
+                              ("colors", "suggest palettes that pass every check", True),
+                              ("type", "suggest display and body font pairs", True),
+                              ("logo-brief", "a logo brief for a designer or AI tool", True),
+                              ("logo-check", "check the brand's logo files", True),
+                              ("starter", "a draft patterns.yaml built from the brand", True)):
+        c = b_sub.add_parser(name, help=text)
+        if brand:
+            c.add_argument("brand")
+        if name == "dialogue":
+            c.add_argument("step", choices=STEP_ORDER)
+        if name == "strategy":
+            c.add_argument("--draft", metavar="FILE", required=True,
+                           help="YAML or JSON with audience, positioning, promise and proof (- for stdin)")
+        if name == "voice":
+            c.add_argument("--guide", metavar="FILE", required=True,
+                           help="YAML or JSON with tone, use, avoid and examples (- for stdin)")
+        if name in ("strategy", "voice"):
+            c.add_argument("--brand", help="also list the changes that record it on this brand")
+        if name == "names":
+            c.add_argument("names", nargs="+", metavar="NAME")
+        if name in ("colors", "type"):
+            c.add_argument("--answers", metavar="FILE", help="YAML or JSON answers to the step's questions (- for stdin)")
+        if name == "colors":
+            c.add_argument("--count", type=int, default=3, metavar="N", help="how many palettes (default 3)")
+        c.add_argument("--format", **fmt)
+
+
+def _person_parsers(sub) -> None:
+    rv = sub.add_parser("rival", help="add a rival or an example of its work (a person, at a terminal)")
+    rv_sub = rv.add_subparsers(dest="rival_command", required=True)
+    add = rv_sub.add_parser("add", help="add a rival")
+    add.add_argument("brand")
+    add.add_argument("rival", metavar="rival-id")
+    add.add_argument("--name", required=True, help="the rival's name")
+    add.add_argument("--lead-color", required=True, metavar="HEX", help="the rival's lead colour, such as #1D3F8F")
+    add.add_argument("--site", metavar="URL", help="the rival's site (http or https)")
+    ex = rv_sub.add_parser("example", help="add an example of a rival's real work")
+    ex.add_argument("brand")
+    ex.add_argument("rival", metavar="rival-id")
+    what = ex.add_mutually_exclusive_group(required=True)
+    what.add_argument("--file", metavar="F", help="an image or PDF to copy into the rival's folder")
+    what.add_argument("--link", metavar="URL", help="a link to the work (http or https)")
+    ex.add_argument("--kind", required=True, choices=get_args(ExampleKind))
+    ex.add_argument("--source", required=True, metavar="URL", help="where you found it")
+    ex.add_argument("--seen", required=True, metavar="YYYY-MM-DD", help="when you saw it there")
+    lg = sub.add_parser("logo", help="add logo files and set their sizes (a person, at a terminal)")
+    lg_sub = lg.add_subparsers(dest="logo_command", required=True)
+    la = lg_sub.add_parser("add", help="add a logo version from an SVG or PNG file")
+    la.add_argument("brand")
+    la.add_argument("version", metavar="version-id")
+    la.add_argument("--kind", required=True, choices=REQUIRED_LOGO_KINDS)
+    la.add_argument("--file", required=True, metavar="F", help="the SVG or PNG file to copy in")
+    la.add_argument("--colors", nargs="+", default=[], metavar="KEY", help="the brand colour keys it uses")
+    la.add_argument("--background", metavar="KEY", help="the brand colour key it is shown on")
+    ls = lg_sub.add_parser("size", help="set the minimum size and clear space")
+    ls.add_argument("brand")
+    ls.add_argument("--min-px", type=int, required=True, metavar="N", help="smallest width in pixels")
+    ls.add_argument("--clear-space", type=float, required=True, metavar="F", help="clear space as a fraction of the height")
+    pt = sub.add_parser("patterns", help="start patterns.yaml from the starter draft (a person, at a terminal)")
+    pt_sub = pt.add_subparsers(dest="patterns_command", required=True)
+    pt_sub.add_parser("start", help="write the starter patterns when the brand has none").add_argument("brand")
+    bk = sub.add_parser("book", help="make the brand book: one HTML page of the approved brand")
+    bk.add_argument("brand")
+    bk.add_argument("--out", metavar="FILE", help="write it to FILE (default: print it)")
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="brandos", description="Review and approve brand changes", epilog=EXIT_CODES,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -407,6 +795,8 @@ def main(argv: list[str] | None = None) -> int:
     rv.add_argument("--engine", choices=ENGINES, help="the kind of work, to choose the rules (default: the pattern's)")
     rv.add_argument("--stage", choices=STAGES, help="the stage, to choose the rules (default: express and launch)")
     rv.add_argument("--format", choices=("md", "json"), default="md", help="md for people (default), json for tools")
+    _builder_parser(sub)
+    _person_parsers(sub)
     args = parser.parse_args(argv)
 
     try:
@@ -448,6 +838,12 @@ def main(argv: list[str] | None = None) -> int:
             return _studio(store, args)
         if args.command == "validate":
             return _validate(store, args.brand)
+        if args.command == "builder":
+            return _builder(store, args)
+        if args.command in PERSON_COMMANDS:
+            return _person(store, args)
+        if args.command == "book":
+            return _book(store, args)
         if args.command == "proposals":
             for p in store.proposals(args.brand):
                 print(f"{p.id}  {_safe(p.path)}: {_q(p.old_value)} -> {_q(p.new_value)}  reason: {_q(p.reason)}")
@@ -462,7 +858,12 @@ def main(argv: list[str] | None = None) -> int:
 
         if args.command == "reject":
             p = store._open(args.brand, args.proposal)
-            print(f"{p.id}  {_safe(p.path)}: {_q(p.old_value)} -> {_q(p.new_value)}\nReason: {_q(p.reason)}")
+            if isinstance(p, ChangeSet):
+                print(p.id)
+                _show_change_set(p, store.core(args.brand))
+                print(f"Reason: {_q(p.reason)}")
+            else:
+                print(f"{p.id}  {_safe(p.path)}: {_q(p.old_value)} -> {_q(p.new_value)}\nReason: {_q(p.reason)}")
             if not _confirm(f"Type {p.id} to reject it: ", p.id):
                 print("Nothing changed.")
                 return 1
@@ -491,7 +892,7 @@ def main(argv: list[str] | None = None) -> int:
         if warning := store.edited_by_hand(args.brand):
             print(f"WARNING: {warning}. The edited file will be saved in history as the previous version.")
         if isinstance(p, ChangeSet):
-            _show_change_set(p)
+            _show_change_set(p, store.core(args.brand))
         else:
             print(f"Change:   {_safe(p.path)} ({status})\n  from    {_q(p.old_value)}\n  to      {_q(p.new_value)}")
         print(f"Reason:   {_q(p.reason)}")
