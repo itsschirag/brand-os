@@ -170,7 +170,7 @@ For people, in a terminal. Approving and rejecting only happen here.
 
 | Command | What it does |
 |---|---|
-| `brandos new <id> "<Name>"` | Starts a brand in `./.brand-os/brands/` from the sample's layout. Replace every value. |
+| `brandos new <id> "<Name>"` | Starts a brand for a single project in `./.brand-os/brands/` from the sample's layout. Replace every value. In a company repo it refuses: use `brandos brand new`. |
 | `brandos init <id> [--name NAME]` | Starts a company brand repo in an empty folder. See [Use the whole thing](docs/use-the-whole-thing.md). |
 | `brandos brand new <id> [--extends PARENT]` | Adds a brand, or a sub-brand, to the company repo. |
 | `brandos validate [<id>]` | Checks every file of the brand (core, decisions, proposals, patterns), the rules and art data, and the palette. Warns if `core.yaml` was edited outside an approval. With no id: `brandos.toml`, `company.yaml` and every brand. |

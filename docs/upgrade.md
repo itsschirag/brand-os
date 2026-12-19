@@ -1,7 +1,8 @@
 # Upgrade
 
 Your brand repo holds data; Brand OS is a dependency. Upgrading means installing a newer Brand OS, then bringing the
-repo's files to its format if that changed. The output below is real. Folder paths are shortened to `...`.
+repo's files to its format if that changed. The output below is real. Folder paths are shortened to `...`. Counts
+such as the number of rules change between versions.
 
 ## Versions
 
@@ -16,7 +17,8 @@ upgrade. Pin the version your team uses, in CI too, so everyone runs the same on
 
 ## File format versions
 
-Each brand file says which format it uses, with `schema_version`. The current format is 1.
+Each brand file says which format it uses, with `schema_version`. The current format is 1, and it is the first, so
+there is nothing to migrate yet: `brandos migrate` exists so that later formats can be upgraded the same way.
 
 | File | `schema_version` |
 |---|---|
@@ -40,6 +42,18 @@ Error: .../acme-brand/brands/acme-kids/core.yaml: strategy: Field required; voic
 
 So upgrade everyone who works on the repo, and CI, together.
 
+A brand file with no `schema_version` is refused too. `brandos migrate` says:
+
+```text
+Error: .../acme-brand/brands/acme/core.yaml has no schema_version number
+```
+
+`brandos.toml` with `schema_version = 2` is refused by `brandos validate`:
+
+```text
+  ERROR   settings: .../acme-brand/brandos.toml: schema_version: Input should be 1
+```
+
 ## brandos migrate
 
 `brandos migrate` brings older files up to the current format, in place:
@@ -59,13 +73,14 @@ brandos migrate acme     # one brand's core.yaml and patterns.yaml
 Every file is current; nothing changed.
 ```
 
-`migrate` does not touch `brandos.toml`. `brandos validate` checks its `schema_version`.
+`migrate` does not touch `brandos.toml`, and does not check it. `brandos validate` checks its `schema_version`.
 
 ## Steps
 
 1. Read the [CHANGELOG](../CHANGELOG.md) from your version up to the new one.
 2. Install the new version, such as `pip install 'brandos==0.3.0'`, and change the pin in
-   `.github/workflows/brand.yml` to match.
+   `.github/workflows/brand.yml` to match. Brand OS is not on PyPI yet: until it is, install from a copy of the
+   repository at that version, with `pip install ./brand-os` (or `pip install './brand-os[mcp]'` for the server).
 3. Run `brandos migrate`.
 4. Run `brandos validate`.
 5. Commit the changed files and anything new in `history/`.

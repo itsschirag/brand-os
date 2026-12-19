@@ -13,8 +13,28 @@ reach it.
 There is no HTTP API yet; it is planned (see [PLAN.md](PLAN.md)). Brand OS is not on PyPI yet: until it is, install
 from a copy of this repository with `pip install ./brand-os` (or `'./brand-os[mcp]'`).
 
-The examples use a company repo made with `brandos init acme` and `brandos brand new acme-kids --extends acme`, with
-`colors.glow` set to `#F2C14E` in acme-kids. See [Use the whole thing](use-the-whole-thing.md).
+The examples use a company repo made with `brandos init acme` and `brandos brand new acme-kids --extends acme`. The
+whole `brands/acme-kids/core.yaml` is:
+
+```yaml
+# A sub-brand of acme. It uses every acme value and holds only what differs.
+schema_version: 1
+id: acme-kids
+name: Acme Kids
+version: '0.1'
+extends: acme
+colors:
+  glow:
+    value: '#F2C14E'
+    role: support
+    status: flexible
+    reason: Brighter for children
+```
+
+A child colour is a complete entry (`value`, `role`, `status`, `reason`), and colours merge per colour name: acme-kids
+gets its own `glow` and every other colour from acme. See [Use the whole thing](use-the-whole-thing.md#sub-brands).
+
+The output below is real. Counts such as the number of rules change between versions.
 
 ## Python library
 
@@ -68,13 +88,16 @@ What to know:
   the command line does.
 - **`store.core(id)`** is the brand as everyone reads it; for a sub-brand, the parent's values with the child's on
   top. `store.own(id)` is the file as stored. `store.lineage(id)` lists the brand and its parents, child first.
-- **`review(store, brand, ...)`** is the full design review, the same dict that `brandos review --format json`
+- **`review(store, brand, ...)`** is the full design review, the same dict that `brandos review <brand> --format json`
   prints and the MCP tool `review_design` returns.
 - **Checks** (`check_core`, `check_design`, `check_pattern` in `brandos.checks`) take the company settings as their
   last argument. Always pass `store.config`; leave it out and the defaults apply, ignoring `brandos.toml`.
-- **`brandos.service`** builds the same results the MCP tools return: `brand_view`, `tokens`, `palette_report`,
-  `design_report`, `rules_view`, `patterns_view`, `art_catalog`. Results about one brand carry `brand`, `version` and
-  `lineage`.
+- **`brandos.service`** builds the same results the MCP tools return: `brand_view` (`get_brand`), `tokens`
+  (`get_tokens`), `palette_report` (`check_palette`), `design_report` (`check_design`), `rules_view` (`get_rules`),
+  `patterns_view` (`get_patterns`), `art_catalog` (`get_art_catalog`).
+- **`brand`, `version` and `lineage`** are in the results of `brand_view`, `tokens`, `palette_report`,
+  `design_report` and `review`, and so of `get_brand`, `get_tokens`, `check_palette`, `check_design`, `review_design`
+  and `brandos review <brand> --format json`. `rules_view`, `patterns_view` and `art_catalog` do not carry them.
 - Errors you should expect are `BrandError` (from `brandos.store` or `brandos.errors`), with a plain message that
   names the file or value.
 - Only the store writes brand files. Change a brand through `store.propose(...)`; approving is for a person at the
@@ -82,7 +105,7 @@ What to know:
 
 ## Command line in a pipeline
 
-`brandos review --format json` prints the review as JSON on standard output:
+`brandos review <brand> --format json` prints the review as JSON on standard output:
 
 ```bash
 brandos review acme --colors '#1F5C4A' '#FF00FF' --fonts Inter --format json > review.json

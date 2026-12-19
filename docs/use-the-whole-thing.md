@@ -4,7 +4,8 @@ Keep your brand in its own git repository, next to its settings and the people w
 you install; your repo holds the data. You never edit Brand OS itself, and you upgrade it like any other dependency
 (see [Upgrade](upgrade.md)).
 
-The output below is real. Folder paths are shortened to `...`.
+The output below is real. Folder paths are shortened to `...`. Counts such as the number of rules change between
+versions.
 
 ## Install
 
@@ -190,10 +191,16 @@ people:
 - `role` is one of `founder`, `creative-director`, `brand-manager`, `designer`, `agency`, `ai-agent`.
 - `type`, `brands` and `projects` are optional. Every brand in `brands` must exist in this repo.
 
-Edit `company.yaml` by hand; CODEOWNERS makes that change need a review. `brandos validate` (with no brand) checks it:
+Edit `company.yaml` by hand; CODEOWNERS makes that change need a review. `brandos validate` (with no brand) checks it
+and exits 1 on a problem. It shows the first problem in the file, so fix it and run again. With `role: boss`:
 
 ```text
   ERROR   people: .../acme-brand/company.yaml: people 2 (priya).role: Input should be 'founder', 'creative-director', 'brand-manager', 'designer', 'agency' or 'ai-agent'
+```
+
+With that fixed, and `brands: [acme-teens]`, a brand the repo does not have:
+
+```text
   ERROR   people: .../acme-brand/company.yaml: people 'priya'.brands names unknown brands: acme-teens; brands here: acme, acme-kids
 ```
 
@@ -224,14 +231,17 @@ version: '0.1'
 extends: acme
 ```
 
-`brandos brand new acme-uk` without `--extends` adds a full brand from the sample instead. Both refuse an id that
+`brandos brand new acme-uk` without `--extends` adds a full brand from the sample instead. (`brandos new` is a
+different command: it adds a brand to a single project's `.brand-os/brands` folder. In a company repo it refuses and
+points you to `brandos brand new`.) Both refuse an id that
 already exists, and both need a company repo (run `brandos init` first). They also refuse when `BRANDOS_BRANDS`
 points anywhere but the repo's own `brands/` folder.
 
 How a sub-brand reads its parent:
 
-- **Strategy, voice, colours, type and art** merge per key. Set `colors.glow` in the child and every other colour
-  still comes from the parent.
+- **Strategy, voice, colours, type and art** merge per key: per colour name, per font role, and so on. Set
+  `colors.glow` in the child and every other colour still comes from the parent. Each key the child sets is a
+  complete entry: for a colour, `value`, `role`, `status` and `reason`. A child entry with only a `value` is refused.
 - **Pairs and rivals** are lists: the child's list replaces the parent's when set, otherwise the parent's applies.
 - **Rules and patterns** of the parent apply to the child. The child may add its own patterns.
 - **Locked stays locked.** A key the parent locked is locked in the child too, even where the child sets it.
@@ -243,12 +253,60 @@ How a sub-brand reads its parent:
 Error: brands extend each other in a cycle: kid-a -> kid-b -> kid-a
 ```
 
-The merged view is computed when it is read. It is never written into the child's file, and a proposal on a sub-brand
-changes only the child's file. Results name the brand and each parent read, with their versions:
+For example, acme-kids with a brighter glow. Its whole `core.yaml`:
+
+```yaml
+# A sub-brand of acme. It uses every acme value and holds only what differs.
+schema_version: 1
+id: acme-kids
+name: Acme Kids
+version: '0.1'
+extends: acme
+colors:
+  glow:
+    value: '#F2C14E'
+    role: support
+    status: flexible
+    reason: Brighter for children
+```
+
+```bash
+brandos validate acme-kids
+brandos review acme-kids --colors '#1F5C4A' '#F2C14E'
+brandos review acme-kids --colors '#E8A33D'
+```
+
+The first line of `validate` names the parent:
 
 ```text
 Acme Kids v0.1, extends acme v0.1: core.yaml is valid
 ```
+
+The parent's lead `#1F5C4A` and the child's glow `#F2C14E` pass. The parent's own glow `#E8A33D` does not, because the
+child replaced it:
+
+```text
+# Review of acme-kids v0.1
+Reads from: acme-kids v0.1, acme v0.1
+
+## Code checks
+Passed.
+```
+
+```text
+## Code checks
+Failed.
+- ERROR use-approved-values: \#E8A33D is not in the brand; nearest is 'glow' \#F2C14E
+```
+
+With only `value: '#F2C14E'` under `glow`, the file is refused:
+
+```text
+Error: .../acme-brand/brands/acme-kids/core.yaml: colors.glow.status: Field required; colors.glow.reason: Field required; colors.glow.role: Field required
+```
+
+The merged view is computed when it is read. It is never written into the child's file, and a proposal on a sub-brand
+changes only the child's file.
 
 While a brand is new, fill in its `core.yaml` by hand, as `init` and `brand new` tell you. After that, change it
 through proposals that a person approves.
@@ -330,4 +388,6 @@ they never approve anything.
 
 A pull request review and the typed confirmation are separate steps: CODEOWNERS decides who reviews a change to the
 files, and the typed confirmation decides when a proposal becomes the brand. Neither is a security barrier against
-someone with write access to the repo; `brandos validate` warns when a `core.yaml` changed outside an approval.
+someone with write access to the repo. Once a brand has at least one approved change, `brandos validate` warns when
+its `core.yaml` was changed outside an approval. Before the first approval there is nothing to compare with, so a
+hand edit gives no warning.
