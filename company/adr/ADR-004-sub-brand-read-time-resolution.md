@@ -1,6 +1,6 @@
 # ADR-004: Sub-brands resolve at read time in the store; writes start from the stored record
 
-Status: proposed
+Status: accepted (CEO, 2026-12-19, after audit and CR-2 Amendment 1)
 Date: 2026-12-19
 
 ## Context

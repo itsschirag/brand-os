@@ -1,6 +1,6 @@
 # ADR-002: Every persisted shape lives in brandos/models.py
 
-Status: proposed
+Status: accepted (CEO, 2026-12-19, after audit and CR-2 Amendment 1)
 Date: 2026-12-19
 
 ## Context

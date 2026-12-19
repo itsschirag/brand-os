@@ -1,6 +1,6 @@
 # ADR-006: store.py is the only writer of brand files and company.yaml, enforced by an allow-table gate
 
-Status: proposed
+Status: accepted (CEO, 2026-12-19, after audit and CR-2 Amendment 1)
 Date: 2026-12-19
 
 ## Context

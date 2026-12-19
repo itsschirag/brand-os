@@ -1,6 +1,6 @@
 # ADR-005: Company settings reach behaviour only through Store.config and a config argument on every check
 
-Status: proposed
+Status: accepted (CEO, 2026-12-19, after audit and CR-2 Amendment 1)
 Date: 2026-12-19
 
 ## Context
