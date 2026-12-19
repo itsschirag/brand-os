@@ -9,7 +9,6 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
-from ..checks import MIN_CONTRAST, MIN_CVD_DISTANCE
 from ..color import CVD, contrast, distance, normalize
 from ..store import BrandError, Store, _dump, _locked, _read, _validated, _write, _write_new
 from .models import (
@@ -347,6 +346,8 @@ class Studio:
     def _palette_flags(self, sub: Submission) -> list[str]:
         p, out = sub.palette, []
         assert p is not None
+        config = self.store.config  # the company's thresholds and switched-off rules, as every check uses (ADR-005)
+        limits, off = config.thresholds, set(config.rules.off)
         values = {}
         for k, c in p.colors.items():
             try:
@@ -359,16 +360,16 @@ class Studio:
             if pair.foreground not in values or pair.background not in values:
                 out.append(f"palette pair {pair.foreground}/{pair.background} names an unknown color")
                 continue
-            ratio = contrast(values[pair.foreground], values[pair.background])
-            if ratio < MIN_CONTRAST[pair.use]:
+            ratio, need = contrast(values[pair.foreground], values[pair.background]), getattr(limits.contrast, pair.use)
+            if ratio < need and "readable-contrast" not in off:
                 out.append(f"accessibility: {pair.foreground} on {pair.background} has contrast {ratio:.2f}:1, "
-                           f"needs {MIN_CONTRAST[pair.use]}:1 (readable-contrast)")
+                           f"needs {need}:1 (readable-contrast)")
         signal = {k: v for k, v in values.items() if p.colors[k].role != "neutral"}
-        keys = list(signal)
+        keys = list(signal) if "not-color-alone" not in off else []
         for i, a in enumerate(keys):
             for b in keys[i + 1:]:
                 for vision in (None, *CVD):
-                    if distance(signal[a], signal[b], vision) < MIN_CVD_DISTANCE:
+                    if distance(signal[a], signal[b], vision) < limits.cvd_distance:
                         out.append(f"accessibility: {a} and {b} look alike with {vision or 'typical vision'} (not-color-alone)")
                         break
         return out
