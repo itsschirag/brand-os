@@ -53,6 +53,8 @@ acme-brand/                          <- one repository per company
     │   ├── core.yaml                <- strategy, name, voice, colours, type, logo, art
     │   ├── patterns.yaml            <- how the brand looks per recurring job
     │   ├── references/              <- approved and discouraged examples
+    │   ├── rivals/                      <- competitors' real work, collected for comparison
+    │   │   └── rival-x/                 <- rival.yaml (who, source, date) and their examples
     │   ├── logo/                    <- approved logo files and versions
     │   ├── decisions.yaml
     │   ├── history/
@@ -191,6 +193,26 @@ Limits:
 
 ---
 
+## 8b. Competitors: is the work on par, and is it distinct?
+
+Brand OS today compares with rivals only by lead colour (`open-color-space`). Rules such as
+`study-rivals-first` ask a person to put the work next to rivals, but nothing holds the rivals' work.
+
+1. Rival reference sets: each competitor gets a folder in `rivals/` with `rival.yaml` (name, lead colour,
+   site, positioning in their words) and collected examples: ads, home pages, posts, packaging. Each example
+   records its source link, the date it was seen and who added it. A person adds them.
+2. Side-by-side review: the AI reviewer puts new work next to the closest rival examples and reports findings
+   with evidence, in two directions:
+   - Distinct: could this be mistaken for a rival's work (layout, palette, type, wording, art)?
+   - On par: does a rival do something basic better (offer in the headline, clear next step, readable type)?
+   No score. A person decides.
+3. Rival search: the similar-work search covers rival examples as well as approved work.
+4. Recognition test for people: show the work unbranded next to rival work and record who people think it is.
+5. Limits: rival examples are evidence, never templates. Nothing is copied from them, and they are kept for
+   internal review only. "Better than the competition" still needs real people and the approving person.
+
+---
+
 ## 9. What makes it maintainable
 
 1. Settings, not code edits (brandos.toml): rules on/off, thresholds, AI reviewer.
@@ -207,6 +229,10 @@ Limits:
 
 ## 10. Already built (on `main`)
 
+Phase 0 is complete (0.3.0, unreleased): optional MCP, company repo, brandos.toml, company.yaml, company rules,
+sub-brands, projects folder, `init`, `brand new`, `review`, `validate`, `migrate`, and the Phase 0 docs.
+
+
 - Brand core with locked / flexible items, proposals, human-only approval, history
 - 169 rules (103 design, 54 psychology, 12 art) with evidence levels and rated conflicts
 - Checks: contrast, colour-blind confusion, distance from rivals, unapproved and retired values
@@ -216,7 +242,7 @@ Limits:
 - get_patterns, check_pattern, review_design (findings, rules to judge, references,
   how to report; no score, approves nothing)
 - The studio: specialist agents that create, review, challenge and evaluate brand work
-- 24 MCP tools, 126 passing tests
+- 24 MCP tools, 460 passing tests
 
 ---
 
@@ -235,12 +261,15 @@ Limits:
 
 ### Phase 0.5: Brand Builder
 10. Strategy, name, voice, colour and font dialogues with checks.
+10a. Rivals in the strategy step: name each rival, its lead colour, site and positioning, and start its
+     reference set in `rivals/` (section 8b). Colours and naming are checked against them.
 11. Logo brief, logo storage and logo checks.
 12. Starter patterns and brand book export.
 
 ### Phase 1: Test set
 13. Sample designs: two different on-brand posts, unapproved font, approved colour misused,
-    off-brand agency campaign, new but excellent direction, two approved designs that differ on purpose.
+    off-brand agency campaign, new but excellent direction, two approved designs that differ on purpose,
+    a design that looks like a rival's, and one that is weaker than a rival on a basic (no offer, no next step).
 14. Expected result for each.
 15. A script that runs the review on each and compares the results.
 
@@ -257,10 +286,13 @@ Limits:
 23. Compares work with approved and discouraged examples.
 24. Findings with severity, rule or example, evidence, suggested fix and confidence. No score.
 25. A new direction that breaks no must is flagged as a possible new pattern, not an error.
+25a. Side-by-side with the closest rival examples: findings for "could be mistaken for a rival" and
+     "a rival does this basic better", each with the rival example as evidence (section 8b).
 
 ### Phase 4: Similar-work search
 26. Image fingerprints of approved work with a small local model.
 27. Reviews pull in the 3 to 5 closest approved designs: project, then brand, then company.
+27a. The same search over rival examples, so reviews pull in the closest rival work too.
 
 ### Phase 5: Specialist reviewers
 28. Rule checker, art director, independent critic.
@@ -288,6 +320,7 @@ Limits:
 38. Trends: first-time approval rate, revision rounds, repeated mistakes by project and team.
 39. Patterns that keep getting approved, suggested as new patterns. A person approves them.
 40. Drift: teams or projects moving away from approved work.
+41. Rival watch: when a rival's new work moves close to yours, flag it for a person.
 
 ---
 
@@ -308,4 +341,5 @@ Limits:
 - Only a person approves brand changes and design decisions.
 - Every review records which brand, project and pattern versions it used.
 - AI gives findings with evidence, never a final verdict or a single score.
+- Rival work is evidence for comparison, never a template to copy.
 - A company's brand data stays in its own repository, under its own control.
