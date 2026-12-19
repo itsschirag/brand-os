@@ -699,3 +699,25 @@ def test_wheel_ships_the_builder_data(installed, tmp_path):
                          cwd=tmp_path, env=clean_env(HOME=str(tmp_path)), capture_output=True, text=True, timeout=120)
     assert run.returncode == 0, run.stdout + run.stderr
     assert json.loads(run.stdout)["step"] == "strategy"
+
+
+def test_the_builder_skill_and_agents_section_follow_the_served_tools():
+    """FR-BB-15: skills/brand-builder/SKILL.md walks the steps in STEP_ORDER, names only tools the server serves (a
+    renamed tool breaks the skill here, not in an agent's hands), and both it and AGENTS.md "Building a brand" keep
+    the rules: options for the person, propose_changes, and approval by a person in their terminal."""
+    import re
+    skill = (PROJECT / "skills" / "brand-builder" / "SKILL.md").read_text(encoding="utf-8")
+    agents = (PROJECT / "AGENTS.md").read_text(encoding="utf-8")
+    section = agents[agents.index("## Building a brand"):]
+    section = section[: section.index("\n## ", 1)]
+    tools = _listed_tools()
+    named = set(re.findall(r"`([a-z]+(?:_[a-z]+)+)(?:\(|`)", skill + section))
+    fields = {"needs_evidence", "next_step", "not_started"}  # result keys and statuses, not tools
+    assert len(named - fields) >= 12 and named - fields <= tools.keys(), named - fields - tools.keys()
+    walk = skill[skill.index("## The steps, in order"):]
+    labels = {"colors": "Colours"}
+    places = [walk.index(f"**{labels.get(s, s.capitalize())}.**") for s in STEP_ORDER]
+    assert places == sorted(places)
+    for text in (skill, section):
+        assert "propose_changes" in text and "two or three" in text.lower() and "Never decide" in text
+        assert "terminal" in text and "needs_evidence" in text
