@@ -1,7 +1,7 @@
 # CR-11: tool-count-36
 
 _Requesting agent/task: developer, bb-lane-e. Date: 2026-12-20._
-_Status: PROPOSED_
+_Status: APPROVED_
 
 ## Frozen surface affected
 `tests/test_fixes.py` (registry entry "BR-P0-03: existing tests pass unchanged through Wave 1"), test
@@ -46,3 +46,5 @@ None that meets the spec: the server would have to serve 24 tools, dropping FR-B
 
 ---
 _CEO decision and remarks:_
+
+Approved 2026-12-20 by the CEO. Applied: tests/test_fixes.py lines 377-380 as proposed.

@@ -1,7 +1,7 @@
 # CR-8: plugin-0-4-0
 
 _Requesting agent/task: developer, bb-lane-e. Date: 2026-12-20._
-_Status: PROPOSED_
+_Status: APPROVED_
 
 ## Frozen surface affected
 `.claude-plugin/plugin.json` (registry entry `.claude-plugin/**`, "Published plugin and marketplace manifest").
@@ -39,3 +39,5 @@ dropped on its own.
 
 ---
 _CEO decision and remarks:_
+
+Approved 2026-12-20 by the CEO. Applied by lane E in .claude-plugin/plugin.json.
