@@ -1,0 +1,315 @@
+"""The command line (lane D): init, brand new, review, validate and migrate in a company repo.
+
+FR-P0-05 (CLI side), FR-P0-10 (CLI side), FR-P0-11, FR-P0-12, FR-P0-13, FR-P0-14 (CLI side), BR-P0-01, BR-P0-02,
+BR-P0-04. Every repo here is a temp folder and the program data is a temp copy, so no command can write into the
+repo's brands/.
+"""
+import json
+import shutil
+from pathlib import Path
+
+import pytest
+import yaml
+
+import brandos.store as st
+from brandos import cli, config
+from brandos.models import Config
+from brandos.review import review
+from brandos.store import Store
+from brandos.studio.engine import Studio
+from brandos.studio.models import Submission
+
+PROJECT = Path(__file__).resolve().parent.parent
+SAMPLE = PROJECT / "brands" / "sample" / "core.yaml"
+ROLES = ("founder", "creative-director", "brand-manager", "designer", "agency", "ai-agent")
+NON_BRAND_FILES = {"brandos.toml", "rules/README.md", ".github/workflows/brand.yml", "CODEOWNERS", "README.md"}
+
+
+@pytest.fixture(scope="session")
+def program_copy(tmp_path_factory):
+    home = tmp_path_factory.mktemp("program-home")
+    for folder in ("rules", "art", "studio"):
+        shutil.copytree(PROJECT / folder, home / folder, ignore=shutil.ignore_patterns("__pycache__", "*.py"))
+    shutil.copytree(PROJECT / "brands" / "sample", home / "brands" / "sample")
+    return home
+
+
+@pytest.fixture(autouse=True)
+def hermetic(monkeypatch, program_copy, tmp_path_factory):
+    """No BRANDOS_* settings from the shell, the program data from a temp copy, and an empty current folder."""
+    for name in ("BRANDOS_HOME", "BRANDOS_BRANDS", "BRANDOS_PROJECT", "BRANDOS_CLI", "BRANDOS_CONFIG"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("BRANDOS_HOME", str(program_copy))
+    monkeypatch.setattr(st, "ROOT", program_copy)
+    monkeypatch.setattr(Store.__init__, "__defaults__", (program_copy, None, None))
+    monkeypatch.chdir(tmp_path_factory.mktemp("cwd"))
+    config._cache.clear()
+
+
+def files_in(folder: Path) -> dict[str, str]:
+    return {p.relative_to(folder).as_posix(): p.read_text(encoding="utf-8") for p in folder.rglob("*")
+            if p.is_file() and p.name != ".brandos.lock"}
+
+
+@pytest.fixture
+def repo(tmp_path, monkeypatch):
+    """A company repo made by brandos init, with the current folder inside it."""
+    target = tmp_path / "acme-brand"
+    (target / ".git").mkdir(parents=True)  # git init first is the usual order; the discovery walk stops here
+    monkeypatch.chdir(target)
+    assert cli.main(["init", "acme", "--name", "Acme"]) == 0
+    return target
+
+
+def settings(root: Path, text: str) -> None:
+    (root / "brandos.toml").write_text(text, encoding="utf-8")
+
+
+def people(root: Path, entries: list[dict]) -> None:
+    (root / "company.yaml").write_text(yaml.safe_dump({"schema_version": 1, "name": "Acme", "people": entries}),
+                                       encoding="utf-8")
+
+
+# --- FR-P0-11: brandos init ---------------------------------------------------------------------------------
+
+def test_init_lays_out_a_company_repo(repo, capsys):
+    """Every file init makes, and each one is what Brand OS reads back: settings, people, the brand."""
+    assert set(files_in(repo)) == NON_BRAND_FILES | {"company.yaml", "brands/acme/core.yaml"}
+    assert (repo / "brands/acme/projects").is_dir() and not any((repo / "brands/acme/projects").iterdir())
+    assert (repo / "rules").is_dir()
+    store = Store()
+    assert store.company_root == repo and store.brands() == ["acme"]
+    assert store.config == Config(rules={"folders": ["rules"]})  # today's defaults, plus the company rule folder
+    company = store.company()
+    assert company.name == "Acme" and [(p.id, p.role) for p in company.people] == [("founder", "founder")]
+    core = store.core("acme")
+    assert (core.id, core.name, core.version) == ("acme", "Acme", "0.1")
+
+
+def test_init_names_the_brand_from_its_id_when_no_name_is_given(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    assert cli.main(["init", "acme-kids"]) == 0
+    assert Store().core("acme-kids").name == "Acme Kids" and Store().company().name == "Acme Kids"
+
+
+def test_init_refuses_a_non_empty_folder_and_writes_nothing(tmp_path, monkeypatch, capsys):
+    (tmp_path / "notes.txt").write_text("mine", encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    assert cli.main(["init", "acme"]) == 1
+    assert "not empty" in capsys.readouterr().err
+    assert files_in(tmp_path) == {"notes.txt": "mine"}
+
+
+def test_init_twice_refuses_and_leaves_the_repo_as_it_was(repo, capsys):
+    before = files_in(repo)
+    assert cli.main(["init", "other"]) == 1
+    assert "not empty" in capsys.readouterr().err and files_in(repo) == before
+
+
+def test_init_refuses_a_bad_id_before_writing(tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+    assert cli.main(["init", "Acme Co"]) == 1
+    assert "not a valid brand id" in capsys.readouterr().err and list(tmp_path.iterdir()) == []
+
+
+def test_init_workflow_runs_brandos_validate_and_a_new_repo_passes_it(repo, capsys):
+    """The CI workflow runs `brandos validate`, and that command passes on the repo init just made."""
+    workflow = yaml.safe_load((repo / ".github/workflows/brand.yml").read_text(encoding="utf-8"))
+    runs = [step.get("run") for job in workflow["jobs"].values() for step in job["steps"]]
+    assert "brandos validate" in runs
+    capsys.readouterr()
+    assert cli.main(["validate"]) == 0
+    out = capsys.readouterr().out
+    assert "people: 1 in company.yaml" in out and "Acme v0.1: core.yaml is valid" in out
+
+
+def test_codeowners_covers_brands_and_company_yaml(repo):
+    rules = {}
+    for line in (repo / "CODEOWNERS").read_text(encoding="utf-8").splitlines():
+        if line.strip() and not line.startswith("#"):
+            pattern, *owners = line.split()
+            rules[pattern] = owners
+    assert rules.get("/brands/**") and rules.get("/company.yaml")
+    assert all(o.startswith("@") for owners in rules.values() for o in owners)
+
+
+# --- FR-P0-12: brandos brand new ----------------------------------------------------------------------------
+
+def test_brand_new_adds_a_sub_brand_holding_only_extends_and_name(repo, capsys):
+    assert cli.main(["brand", "new", "acme-kids", "--extends", "acme", "--name", "Acme for Kids"]) == 0
+    on_disk = yaml.safe_load((repo / "brands/acme-kids/core.yaml").read_text(encoding="utf-8"))
+    assert on_disk == {"schema_version": 1, "id": "acme-kids", "name": "Acme for Kids", "version": "0.1", "extends": "acme"}
+    assert (repo / "brands/acme-kids/projects").is_dir()
+    assert Store().core("acme-kids").colors == Store().core("acme").colors
+
+
+def test_brand_new_adds_a_main_brand_from_the_template(repo):
+    assert cli.main(["brand", "new", "zest"]) == 0
+    core = Store().core("zest")
+    assert (core.name, core.extends) == ("Zest", None) and core.colors
+
+
+def test_brand_new_refuses_an_existing_id_and_leaves_it_alone(repo, capsys):
+    assert cli.main(["brand", "new", "acme-kids", "--extends", "acme"]) == 0
+    before = files_in(repo)
+    for argv in (["brand", "new", "acme"], ["brand", "new", "acme-kids", "--extends", "acme", "--name", "Other"]):
+        assert cli.main(argv) == 1
+        assert "already exists" in capsys.readouterr().err and files_in(repo) == before
+
+
+def test_brand_new_refuses_an_unknown_parent(repo, capsys):
+    assert cli.main(["brand", "new", "acme-kids", "--extends", "nobody"]) == 1
+    assert "nobody" in capsys.readouterr().err and not (repo / "brands/acme-kids").exists()
+
+
+def test_brand_new_outside_a_company_repo_refuses_and_writes_nothing(tmp_path, monkeypatch, capsys):
+    """Without a company root the brands folder would be the bundled one: brand new must not write there."""
+    monkeypatch.chdir(tmp_path)
+    assert cli.main(["brand", "new", "acme"]) == 1
+    assert "brandos init" in capsys.readouterr().err and list(tmp_path.iterdir()) == []
+
+
+# --- FR-P0-13, BR-P0-02: brandos review ---------------------------------------------------------------------
+
+def test_review_json_is_exactly_the_library_result(repo, capsys):
+    args = dict(colors=["#1F5C4A", "#123456"], fonts=["Comic Sans", "Inter"], size="1080x1080")
+    expected = review(Store(), "acme", **args)
+    assert cli.main(["review", "acme", "--colors", "#1F5C4A", "#123456", "--fonts", "Comic Sans", "Inter", "--size", "1080x1080",
+                     "--format", "json"]) == 1  # #123456 is not a brand color: a code error
+    assert json.loads(capsys.readouterr().out) == expected
+
+
+def test_review_parses_pairs_like_the_mcp_tool(repo, capsys):
+    from brandos.models import DesignPair
+    expected = review(Store(), "acme", pairs=[DesignPair(foreground="#E8A33D", background="#FAF6EE", use="ui")])
+    assert cli.main(["review", "acme", "--pairs", "#E8A33D:#FAF6EE:ui", "--format", "json"]) == int(
+        not expected["passed_code_checks"])
+    assert json.loads(capsys.readouterr().out) == expected
+
+
+def test_review_exit_code_follows_the_code_checks(repo, capsys):
+    assert cli.main(["review", "acme", "--colors", "#1F5C4A"]) == 0
+    assert cli.main(["review", "acme", "--pairs", "#E8A33D:#FAF6EE"]) == 1  # 2.0:1 for text
+    out = capsys.readouterr().out
+    assert "ERROR readable-contrast" in out and "Failed." in out
+
+
+def test_review_markdown_names_the_lineage_findings_and_what_was_not_checked(repo, capsys):
+    assert cli.main(["brand", "new", "acme-kids", "--extends", "acme"]) == 0
+    capsys.readouterr()
+    assert cli.main(["review", "acme-kids", "--colors", "#123456"]) == 1
+    out = capsys.readouterr().out
+    assert out.startswith("# Review of acme-kids v0.1")
+    assert "Reads from: acme-kids v0.1, acme v0.1" in out
+    assert "ERROR use-approved-values" in out
+    assert "## Not checked" in out and "anything in the work itself" in out
+
+
+def test_review_obeys_rules_switched_off_in_brandos_toml(repo, capsys):
+    """The spec's acceptance example: with a rule off, no finding cites it, so the same input now passes."""
+    settings(repo, 'schema_version = 1\n[rules]\noff = ["use-approved-values"]\n')
+    assert cli.main(["review", "acme", "--colors", "#123456", "--format", "json"]) == 0
+    result = json.loads(capsys.readouterr().out)
+    assert result["code_findings"] == [] and "use-approved-values" not in json.dumps(result["judge_now"])
+
+
+@pytest.mark.parametrize("args, message", [
+    (["--pairs", "#E8A33D"], "FOREGROUND:BACKGROUND"),
+    (["--pairs", "#E8A33D:nothex"], "pairs[0]"),
+    (["--pattern", "nope"], "no patterns.yaml"),
+    (["--size", "big"], "width x height"),
+])
+def test_review_refuses_bad_input_with_a_message(repo, capsys, args, message):
+    assert cli.main(["review", "acme", *args]) == 1
+    assert message in capsys.readouterr().err
+
+
+# --- FR-P0-05, FR-P0-03: brandos validate -------------------------------------------------------------------
+
+def test_validate_without_a_brand_reads_company_yaml(repo, capsys):
+    people(repo, [{"id": "chirag", "name": "Chirag", "role": "founder"},
+                  {"id": "priya", "name": "Priya", "role": "designer", "brands": ["acme"]}])
+    assert cli.main(["validate"]) == 0
+    assert "people: 2 in company.yaml" in capsys.readouterr().out
+    people(repo, [{"id": "priya", "name": "Priya", "role": "designer", "brands": ["acme-shoes"]}])
+    assert cli.main(["validate"]) == 1
+    assert "acme-shoes" in capsys.readouterr().out
+    people(repo, [{"id": "priya", "name": "Priya", "role": "boss"}])
+    assert cli.main(["validate"]) == 1
+    out = capsys.readouterr().out
+    assert all(role in out for role in ROLES)
+
+
+def test_validate_with_a_brand_does_not_need_company_yaml(repo, capsys):
+    people(repo, [{"id": "priya", "name": "Priya", "role": "boss"}])
+    assert cli.main(["validate", "acme"]) == 0
+    assert "people" not in capsys.readouterr().out
+
+
+def test_validate_fails_on_an_unknown_rule_id_in_brandos_toml(repo, capsys):
+    """Carry-in from the Wave 1 audit: validate loads the rules, so a typo in rules.off fails loudly."""
+    settings(repo, 'schema_version = 1\n[rules]\noff = ["use-aproved-values"]\n')
+    for argv in (["validate"], ["validate", "acme"]):
+        assert cli.main(argv) == 1
+        assert "use-aproved-values" in capsys.readouterr().out
+
+
+def test_validate_fails_on_a_bad_company_rule(repo, capsys):
+    (repo / "rules" / "ours.yaml").write_text("- id: Not A Slug\n", encoding="utf-8")
+    assert cli.main(["validate"]) == 1
+    assert "ERROR   settings" in capsys.readouterr().out
+
+
+def test_validate_checks_the_palette_with_the_company_thresholds(repo, capsys):
+    """alert on paper is 6.06:1: it passes WCAG AA text (4.5) and fails a company minimum of 7."""
+    assert cli.main(["validate", "acme"]) == 0
+    settings(repo, "schema_version = 1\n[thresholds.contrast]\ntext = 7.0\n")
+    assert cli.main(["validate", "acme"]) == 1
+    assert "readable-contrast" in capsys.readouterr().out
+
+
+def test_validate_names_the_parent_of_a_sub_brand(repo, capsys):
+    assert cli.main(["brand", "new", "acme-kids", "--extends", "acme"]) == 0
+    capsys.readouterr()
+    assert cli.main(["validate", "acme-kids"]) == 0
+    assert "Acme Kids v0.1, extends acme v0.1: core.yaml is valid" in capsys.readouterr().out
+
+
+def test_validate_every_brand_reports_each_broken_one_and_goes_on(repo, capsys):
+    (repo / "brands/broken").mkdir()
+    (repo / "brands/broken/core.yaml").write_text("schema_version: 1\nid: broken\n", encoding="utf-8")
+    assert cli.main(["brand", "new", "zest"]) == 0
+    capsys.readouterr()
+    assert cli.main(["validate"]) == 1
+    out = capsys.readouterr().out
+    assert "ERROR   broken:" in out and "Acme v0.1: core.yaml is valid" in out and "Zest v0.1: core.yaml is valid" in out
+
+
+# --- FR-P0-14: brandos migrate ------------------------------------------------------------------------------
+
+def test_migrate_is_a_no_op_on_current_files(repo, capsys):
+    before = files_in(repo)
+    assert cli.main(["migrate"]) == 0 and cli.main(["migrate", "acme"]) == 0
+    assert "nothing changed" in capsys.readouterr().out and files_in(repo) == before
+
+
+@pytest.mark.parametrize("version, message", [(2, "newer than this Brand OS reads"), (0, "cannot upgrade")])
+def test_migrate_refuses_versions_it_cannot_upgrade_and_changes_nothing(repo, capsys, version, message):
+    data = yaml.safe_load((repo / "company.yaml").read_text(encoding="utf-8"))
+    (repo / "company.yaml").write_text(yaml.safe_dump({**data, "schema_version": version}), encoding="utf-8")
+    before = files_in(repo)
+    assert cli.main(["migrate"]) == 1
+    assert message in capsys.readouterr().err and files_in(repo) == before
+
+
+# --- FR-P0-03 in the studio: an art flag never cites a switched-off rule ------------------------------------
+
+def art_flags(store: Store) -> list[str]:
+    """warli is a living tradition (flag cultural) and the deliverable names no culture."""
+    return Studio(store)._art_flags(None, Submission(sections={"summary": "Art"}, art={"style": "warli"}))
+
+
+def test_studio_art_flags_drop_a_switched_off_tradition_rule(repo):
+    assert any("work-with-tradition-makers" in f for f in art_flags(Store()))
+    settings(repo, 'schema_version = 1\n[rules]\noff = ["work-with-tradition-makers"]\n')
+    assert art_flags(Store()) == []

@@ -1,13 +1,24 @@
-"""Commands for people. Approving, rejecting and rolling back only happen here."""
+"""Commands for people. Approving, rejecting and rolling back only happen here.
+
+The other commands call the same core functions as every connector (BR-P0-02): review() for a design review,
+the store for brand files (BR-P0-04) and scaffold.py for a new company repo. Never import brandos.adapters or
+brandos.server here: without the mcp extra, importing them exits the process.
+"""
 import argparse
 import getpass
+import json
 import os
 import sys
+from pathlib import Path
 
 from pydantic import ValidationError
 
+from . import scaffold
 from .art import Answers, suggest
 from .checks import check_core
+from .models import Config
+from .review import review
+from .service import design_pairs
 from .store import LOCAL, BrandError, Store, errors_text
 from .studio import Studio
 from .studio.dashboard import render
@@ -112,16 +123,45 @@ def _patterns_summary(store: Store, brand: str) -> str:
     return f"{len(found.patterns)} patterns (v{found.version})" if found else "none (patterns.yaml is optional)"
 
 
-def _validate(store: Store, brand: str) -> int:
-    print(f"Brands folder: {store.brands_dir}")
+def _lineage(store: Store, brand: str) -> str:
+    """'Acme Kids v0.1, extends acme v1.0': the brand and every brand it reads from (FR-P0-10)."""
+    chain = store.lineage(brand)
+    return "".join(f", extends {ref.id} v{ref.version}" for ref in chain[1:])
+
+
+def _company_settings(store: Store, with_people: bool) -> tuple[int, Config | None]:
+    """Check brandos.toml (and company.yaml when asked) and load every rule with those settings, so an unknown id
+    in rules.off or a bad company rule fails here (FR-P0-03, FR-P0-04, FR-P0-05). Returns (problems, settings)."""
+    root = store.company_root
+    print(f"Company repo: {root}" if root else "Company repo: none (no brandos.toml found; default settings)")
+    problems, config = 0, None
+    try:
+        config = store.config
+        print(f"  settings: {len(config.rules.off)} rules off, {len(config.rules.folders)} company rule folders")
+        print(f"  rules: {len(store.rules())} rules switched on and {len(store.conflicts())} conflicts loaded")
+    except (ValueError, OSError) as e:
+        problems += 1
+        print(f"  ERROR   settings: {_safe(e)}")
+    if with_people and root:
+        try:
+            company = store.company()
+            print(f"  people: {len(company.people)} in company.yaml" if company else "  people: no company.yaml")
+        except (ValueError, OSError) as e:
+            problems += 1
+            print(f"  ERROR   people: {_safe(e)}")
+    return problems, config
+
+
+def _validate_brand(store: Store, brand: str, config: Config | None) -> int:
+    """Every file of one brand; the number of problems. A core.yaml that cannot be read raises."""
     problems = 0
     core = store.core(brand)
-    print(f"{_safe(core.name)} v{core.version}: core.yaml is valid")
-    for label, load in (("rules", lambda: f"{len(store.rules())} rules and {len(store.conflicts())} conflicts loaded"),
-                        ("art", lambda: _art_summary(store)),
+    print(f"{_safe(core.name)} v{core.version}{_safe(_lineage(store, brand))}: core.yaml is valid")
+    for label, load in (("art", lambda: _art_summary(store)),
                         ("decisions", lambda: f"{len(store.decisions(brand))} decisions recorded"),
                         ("proposals", lambda: f"{len(store.proposals(brand, None))} proposals on file"),
-                        ("patterns", lambda: _patterns_summary(store, brand))):
+                        ("patterns", lambda: _patterns_summary(store, brand)),
+                        ("projects", lambda: f"{len(store.projects(brand))} projects")):
         try:
             print(f"  {label}: {load()}")
         except (ValueError, OSError) as e:
@@ -129,10 +169,88 @@ def _validate(store: Store, brand: str) -> int:
             print(f"  ERROR   {label}: {_safe(e)}")
     if warning := store.edited_by_hand(brand):
         print(f"  WARNING {warning}")
-    findings = check_core(core)
+    if config is None:
+        print("Palette checks: not run, because the company settings did not load.")
+        return problems + 1
+    findings = check_core(core, config)
     print("Palette checks:")
     _show(findings)
-    return int(problems > 0 or any(f.severity == "error" for f in findings))
+    return problems + any(f.severity == "error" for f in findings)
+
+
+def _validate(store: Store, brand: str | None) -> int:
+    """One brand with the company settings, or (no brand) brandos.toml, company.yaml and every brand."""
+    with store.pinned():
+        print(f"Brands folder: {store.brands_dir}")
+        problems, config = _company_settings(store, with_people=brand is None)
+        if brand is not None:
+            return int(_validate_brand(store, brand, config) + problems > 0)
+        for b in store.brands():
+            try:
+                problems += _validate_brand(store, b, config)
+            except (ValueError, OSError) as e:
+                problems += 1
+                print(f"ERROR   {b}: {_safe(e)}")
+        if not store.brands():
+            print("No brands yet.")
+        return int(problems > 0)
+
+
+def _pairs(values: list[str]) -> list:
+    """FG:BG[:use] from the command line, validated like the MCP tool's pairs."""
+    pairs = []
+    for i, value in enumerate(values):
+        parts = value.split(":")
+        if len(parts) not in (2, 3):
+            raise BrandError(f"--pairs item {i + 1} '{value}' must be FOREGROUND:BACKGROUND or FOREGROUND:BACKGROUND:USE")
+        pairs.append(dict(zip(("foreground", "background", "use"), parts)))
+    return design_pairs(pairs)
+
+
+def _review_md(result: dict) -> str:
+    """The review() result as Markdown for a person: the same content as the json format."""
+    lines = [f"# Review of {result['brand']} v{result['version']}"]
+    if len(result["lineage"]) > 1:
+        lines.append("Reads from: " + ", ".join(f"{r['id']} v{r['version']}" for r in result["lineage"]))
+    lines += ["", "## Code checks", "Passed." if result["passed_code_checks"] else "Failed."]
+    lines += [f"- {f['severity'].upper()} {f['rule']}: {f['message']}" for f in result["code_findings"]]
+    if pattern := result["pattern"]:
+        lines += ["", f"## Pattern: {pattern['name']} ({pattern['id']})"]
+        for key in ("must", "free", "avoid"):
+            lines += [f"- {key}: {item}" for item in pattern.get(key, [])]
+        for key in ("approved", "discouraged"):
+            lines += [f"- {key} reference: {r.get('path') or r['ref']}" + (f" ({r['note']})" if r.get("note") else "")
+                      + ("" if r.get("found", True) else f" - not found{': ' + r['problem'] if r.get('problem') else ''}")
+                      for r in pattern.get(key, [])]
+    elif result.get("patterns_to_consider"):
+        lines += ["", "## Patterns to consider"]
+        lines += [f"- {p['id']}: {p['name']}" for p in result["patterns_to_consider"]]
+    lines += ["", "## Judge now"]
+    lines += [f"- {r['id']} ({r['level']}): {r['check']}" for r in result["judge_now"]] or ["- none"]
+    lines += ["", "## For people"]
+    lines += [f"- {r['id']} ({r['level']}): {r['check']}" for r in result["for_people"]["first"]]
+    if also := result["for_people"]["also"]:
+        lines.append("- also: " + ", ".join(also))
+    lines += ["", "## Not checked"] + [f"- {item}" for item in result["not_checked"]]
+    lines += ["", "## How to report"] + [f"{i}. {step}" for i, step in enumerate(result["how_to_report"], 1)]
+    return "\n".join(_safe(line) for line in lines)
+
+
+def _review(store: Store, args) -> int:
+    """The same result as MCP review_design (BR-P0-02, FR-P0-13). Exit 1 when a code check found an error."""
+    result = review(store, args.brand, pattern=args.pattern, colors=args.colors, pairs=_pairs(args.pairs),
+                    fonts=args.fonts, size=args.size)
+    print(json.dumps(result, indent=2, ensure_ascii=False) if args.format == "json" else _review_md(result))
+    return int(not result["passed_code_checks"])
+
+
+def _migrate(store: Store, brand: str | None) -> int:
+    changed = store.migrate(brand)
+    for path in changed:
+        print(f"Upgraded {path}; the old file is kept in history/")
+    if not changed:
+        print("Every file is current; nothing changed.")
+    return 0
 
 
 def _studio(store: Store, args) -> int:
@@ -191,7 +309,7 @@ def _studio(store: Store, args) -> int:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="brandos", description="Review and approve brand changes")
     sub = parser.add_subparsers(dest="command", required=True)
-    for name, text in (("validate", "check every file of a brand"), ("proposals", "list open proposals"),
+    for name, text in (("proposals", "list open proposals"),
                        ("approve", "review and approve a proposal"), ("reject", "reject a proposal"),
                        ("history", "list saved versions"), ("rollback", "restore a saved version as a new version")):
         cmd = sub.add_parser(name, help=text)
@@ -215,6 +333,28 @@ def main(argv: list[str] | None = None) -> int:
     new = sub.add_parser("new", help="start a new brand in .brand-os/brands (or BRANDOS_BRANDS)")
     new.add_argument("brand")
     new.add_argument("name")
+    for name, text in (("validate", "check brandos.toml, company.yaml and every brand, or one brand's files"),
+                       ("migrate", "upgrade old brand files and company.yaml to this version's format")):
+        cmd = sub.add_parser(name, help=text)
+        cmd.add_argument("brand", nargs="?", help="only this brand (default: every brand and the company files)")
+    init = sub.add_parser("init", help="start a company brand repo in this empty folder")
+    init.add_argument("brand", help="the first brand's id, such as acme")
+    init.add_argument("--name", help="the company's and brand's name (default: from the id)")
+    brand = sub.add_parser("brand", help="add a brand to this company repo")
+    brand_sub = brand.add_subparsers(dest="brand_command", required=True)
+    brand_new = brand_sub.add_parser("new", help="add a brand, or a sub-brand with --extends")
+    brand_new.add_argument("brand")
+    brand_new.add_argument("--extends", metavar="PARENT", help="make a sub-brand that uses every value of PARENT")
+    brand_new.add_argument("--name", help="the brand's name (default: from the id)")
+    rv = sub.add_parser("review", help="check values read from a design and list the rules to judge")
+    rv.add_argument("brand")
+    rv.add_argument("--pattern", metavar="ID", help="the pattern the work follows")
+    rv.add_argument("--colors", nargs="+", default=[], metavar="HEX", help="colors read from the design")
+    rv.add_argument("--fonts", nargs="+", default=[], metavar="NAME", help="fonts read from the design")
+    rv.add_argument("--pairs", nargs="+", default=[], metavar="FG:BG[:use]",
+                    help="text and background colors, such as #1F5C4A:#FAF6EE:text (use: text, large_text or ui)")
+    rv.add_argument("--size", metavar="WxH", help="the size in pixels, such as 1080x1080")
+    rv.add_argument("--format", choices=("md", "json"), default="md", help="md for people (default), json for tools")
     args = parser.parse_args(argv)
 
     try:
@@ -225,8 +365,28 @@ def main(argv: list[str] | None = None) -> int:
             print(f"Created {path}\nIt holds the sample's invented values. Replace every value and reason, "
                   f"then run: {_cli_name()} validate {args.brand}")
             return 0
+        if args.command == "init":
+            target = Path.cwd()
+            name = args.name or scaffold.default_name(args.brand)
+            made = scaffold.init(target, args.brand, name)
+            print(f"Created a brand repo for {_safe(name)} in {target}:")
+            for path in made:
+                print(f"  {path.relative_to(target).as_posix()}")
+            print(f"Next: fill in company.yaml, replace the sample values in brands/{args.brand}/core.yaml, "
+                  f"then run: {_cli_name()} validate")
+            return 0
 
         store = Store()
+        if args.command == "brand":
+            path = scaffold.new_brand(store, args.brand, args.name or scaffold.default_name(args.brand), args.extends)
+            what = f"It uses every value of {args.extends} and holds only what differs." if args.extends else \
+                "It holds the sample's invented values. Replace every value and reason."
+            print(f"Created {path}\n{what} Then run: {_cli_name()} validate {args.brand}")
+            return 0
+        if args.command == "review":
+            return _review(store, args)
+        if args.command == "migrate":
+            return _migrate(store, args.brand)
         if args.command == "art":
             return _art(store)
         if args.command == "studio":

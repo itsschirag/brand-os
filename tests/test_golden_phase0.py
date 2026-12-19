@@ -133,7 +133,6 @@ def test_review_uses_resolved_view_and_company_settings(acme):
     assert result["lineage"] == [{"id": "acme-kids", "version": "0.1"}, {"id": "acme", "version": "1.0"}]
 
 
-@pending("B", "C", "D")
 def test_cli_review_matches_the_library(acme, capsys):
     """FR-P0-13, BR-P0-02."""
     store = Store()
@@ -142,7 +141,6 @@ def test_cli_review_matches_the_library(acme, capsys):
     assert json.loads(capsys.readouterr().out) == expected
 
 
-@pending("B", "C", "D")
 def test_validate_names_cycles_and_bad_roles(acme, capsys):
     """FR-P0-05, FR-P0-08 and the spec's acceptance examples."""
     inside(Store(), acme)

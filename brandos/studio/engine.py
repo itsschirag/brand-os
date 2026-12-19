@@ -378,11 +378,12 @@ class Studio:
         catalog, _ = self.store.art()
         forms = {f.id: f for f in catalog.mediums + catalog.styles}
         culture = {v.strip().lower() for k, v in sub.decisions.items() if k in ("culture", "region")}
+        tradition_rule_on = "work-with-tradition-makers" not in self.store.config.rules.off  # FR-P0-03: off rules are cited nowhere
         out = []
         for kind, fid in sub.art.items():
             if fid not in forms:
                 out.append(f"art {kind} '{fid}' is not in art/forms.yaml")
-            elif "cultural" in forms[fid].flags and not set(forms[fid].region) & culture:
+            elif tradition_rule_on and "cultural" in forms[fid].flags and not set(forms[fid].region) & culture:
                 out.append(f"cultural: {kind} '{fid}' is a living tradition and the deliverable names no matching culture "
                            "(decision 'culture'); work-with-tradition-makers applies")
         return out
