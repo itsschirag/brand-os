@@ -3,7 +3,9 @@
 Owned by lane B. Reads only: company.yaml is written by store.py (BR-P0-04). This module must not import store.py
 at module level (store.py imports it); import inside a function if a store helper such as _read is needed.
 """
+import math
 import tomllib
+import weakref
 from collections.abc import Iterable
 from pathlib import Path
 from typing import get_args
@@ -12,11 +14,15 @@ from pydantic import BaseModel, ValidationError
 
 from .errors import BrandError
 from .layout import COMPANY_FILE, CONFIG_FILE
-from .models import Company, Config, Finding, Rule
+from .models import Company, Config, ContrastLimits, Finding, Rule
 
 # brandos.toml by resolved path -> (file stamp, Config). Store.config is read many times per review(); the file is
 # parsed again only when its stamp changes (ADR-005: one brandos.toml read per review()).
-_cache: dict[Path, tuple[tuple[int, int, int], Config]] = {}
+_cache: dict[Path, tuple[tuple[int, int, int, int], Config]] = {}
+# id of a Config that load_config returned -> the brandos.toml it came from, so later errors give the full path.
+_origin: dict[int, Path] = {}
+# CEO decision 2026-12-19 (ADR-005): contrast may be raised, never set below WCAG 2.2 AA (today's defaults).
+WCAG_MINIMUM = ContrastLimits()
 
 
 def _read_toml(path: Path) -> dict:
@@ -62,7 +68,8 @@ def _problems(path: Path, model: type[BaseModel], e: ValidationError, name=lambd
 def load_config(root: Path | None) -> Config:
     """brandos.toml at the company root as a Config (FR-P0-03). No root or no file: Config(), today's defaults.
 
-    Unknown keys or bad values are a BrandError naming the file and the key. Cached by file stamp (mtime, size,
+    Unknown keys or bad values are a BrandError naming the file and the key; values are validated strictly, and a
+    contrast below WCAG 2.2 AA is refused (CEO decision, ADR-005). Cached by file stamp (mtime, ctime, size,
     inode), so repeated reads within one review() parse the file once; an edited file is read again.
     """
     if root is None:
@@ -73,17 +80,60 @@ def load_config(root: Path | None) -> Config:
     except FileNotFoundError:
         _cache.pop(path, None)
         return Config()
-    stamp = (st.st_mtime_ns, st.st_size, st.st_ino)
+    # ctime too: a same-size rewrite with the old mtime put back (os.utime) still changes ctime.
+    stamp = (st.st_mtime_ns, st.st_ctime_ns, st.st_size, st.st_ino)
     hit = _cache.get(path)
     if hit and hit[0] == stamp:
-        return hit[1].model_copy(deep=True)  # callers may not change the cached settings
+        return _remember(hit[1].model_copy(deep=True), path)  # callers may not change the cached settings
     data = _read_toml(path)
+    if problems := list(_loose_values(data)) or _below_policy(data):
+        raise BrandError(f"{path}: " + "; ".join(problems))
     try:
-        config = Config.model_validate(data)
+        config = Config.model_validate(data, strict=True)  # no true for 1.0 and no "7" for 7.0
     except ValidationError as e:
         raise BrandError(_problems(path, Config, e)) from None
     _cache[path] = (stamp, config)
-    return config.model_copy(deep=True)
+    return _remember(config.model_copy(deep=True), path)
+
+
+def _remember(config: Config, path: Path) -> Config:
+    _origin[id(config)] = path
+    weakref.finalize(config, _origin.pop, id(config), None)
+    return config
+
+
+def _loose_values(data, key: str = ""):
+    """Values no brandos.toml key accepts, which strict validation alone lets through or words badly: true/false
+    (Literal[1] accepts true) and nan or inf (reported as out of range)."""
+    if isinstance(data, dict):
+        for k, v in data.items():
+            yield from _loose_values(v, f"{key}.{k}" if key else str(k))
+    elif isinstance(data, list):
+        for i, v in enumerate(data):
+            yield from _loose_values(v, f"{key}[{i}]")
+    elif isinstance(data, bool):
+        yield f"{key}: true or false is not allowed here"
+    elif isinstance(data, float) and not math.isfinite(data):
+        yield f"{key}: must be a finite number, not {data}"
+
+
+def _below_policy(data: dict) -> list[str]:
+    """CEO decision (ADR-005): contrast never below WCAG 2.2 AA; distances greater than 0. Checked on the raw
+    numbers before the schema, so a low value names the policy minimum rather than the schema's floor of 1."""
+    def number(table, key):
+        value = table.get(key) if isinstance(table, dict) else None
+        return value if isinstance(value, int | float) and not isinstance(value, bool) else None
+
+    thresholds, problems = data.get("thresholds"), []
+    contrast = thresholds.get("contrast") if isinstance(thresholds, dict) else None
+    for use, minimum in WCAG_MINIMUM.model_dump().items():
+        if (value := number(contrast, use)) is not None and value < minimum:
+            problems.append(f"thresholds.contrast.{use} is {value}; it may be raised but not set below "
+                            f"the WCAG 2.2 AA minimum {minimum}")
+    for key in ("cvd_distance", "rival_distance"):
+        if (value := number(thresholds, key)) is not None and value <= 0:
+            problems.append(f"thresholds.{key} is {value}; it must be greater than 0")
+    return problems
 
 
 def company_rule_files(root: Path | None, config: Config) -> list[Path]:
@@ -121,7 +171,8 @@ def company_rule_files(root: Path | None, config: Config) -> list[Path]:
 def check_rule_ids(config: Config, known: set[str]) -> None:
     """BrandError naming every id in config.rules.off that is not a loaded rule (FR-P0-03)."""
     if unknown := [i for i in dict.fromkeys(config.rules.off) if i not in known]:
-        raise BrandError(f"{CONFIG_FILE}: rules.off names unknown rule ids: {', '.join(unknown)}")
+        where = _origin.get(id(config), CONFIG_FILE)
+        raise BrandError(f"{where}: rules.off names unknown rule ids: {', '.join(unknown)}")
 
 
 def active_rules(rules: list[Rule], config: Config) -> list[Rule]:

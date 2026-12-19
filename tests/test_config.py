@@ -5,6 +5,8 @@ or written. The company root is given explicitly (Store(company=...)), so these 
 """
 import ast
 import inspect
+import os
+import time
 import re
 from pathlib import Path
 
@@ -96,9 +98,21 @@ def test_bad_toml_names_the_file_and_the_line(root):
     ('[thresholds.contrast]\nbody = 4.5\n', "unknown key 'thresholds.contrast.body'", "allowed: text, large_text, ui"),
     ('colour = "green"\n', "unknown key 'colour'", "allowed: schema_version, rules, thresholds, reviewer"),
     ('[thresholds]\ncvd_distance = "far"\n', "thresholds.cvd_distance:", "valid number"),
-    ('[thresholds.contrast]\ntext = 0.5\n', "thresholds.contrast.text:", "greater than or equal to 1"),
     ('[reviewer]\nai = "claude"\n', "reviewer.ai:", "'none'"),
     ('schema_version = 2\n', "schema_version:", "1"),
+    # strict: no coercion, so true never reads as 1.0 (switching contrast errors off) and "7" is not 7.0
+    ('[thresholds.contrast]\ntext = true\n', "thresholds.contrast.text:", "true or false is not allowed"),
+    ('[thresholds.contrast]\ntext = "7"\n', "thresholds.contrast.text:", "valid number"),
+    ('schema_version = true\n', "schema_version:", "true or false is not allowed"),
+    ('[thresholds]\ncvd_distance = nan\n', "thresholds.cvd_distance:", "must be a finite number, not nan"),
+    ('[thresholds.contrast]\nui = inf\n', "thresholds.contrast.ui:", "must be a finite number, not inf"),
+    # CEO decision (ADR-005): contrast may be raised, never set below WCAG 2.2 AA; distances greater than 0
+    ('[thresholds.contrast]\ntext = 4.4\n', "thresholds.contrast.text is 4.4", "not set below the WCAG 2.2 AA minimum 4.5"),
+    ('[thresholds.contrast]\ntext = 0.5\n', "thresholds.contrast.text is 0.5", "minimum 4.5"),
+    ('[thresholds.contrast]\nlarge_text = 2.9\n', "thresholds.contrast.large_text is 2.9", "minimum 3.0"),
+    ('[thresholds.contrast]\nui = 1\n', "thresholds.contrast.ui is 1", "minimum 3.0"),
+    ('[thresholds]\ncvd_distance = 0\n', "thresholds.cvd_distance is 0", "must be greater than 0"),
+    ('[thresholds]\nrival_distance = -1.5\n', "thresholds.rival_distance is -1.5", "must be greater than 0"),
 ])
 def test_unknown_or_bad_keys_name_the_file_and_the_key(root, text, key, hint):
     path = settings(root, text)
@@ -107,10 +121,18 @@ def test_unknown_or_bad_keys_name_the_file_and_the_key(root, text, key, hint):
     assert str(path.resolve()) in str(e.value) and key in str(e.value) and hint in str(e.value)
 
 
+def test_values_at_the_policy_limits_are_accepted(root):
+    settings(root, "[thresholds]\ncvd_distance = 0.1\nrival_distance = 100\n"
+                   "[thresholds.contrast]\ntext = 4.5\nlarge_text = 3\nui = 21\n")
+    t = config.load_config(root).thresholds
+    assert (t.contrast.text, t.contrast.large_text, t.contrast.ui, t.cvd_distance) == (4.5, 3.0, 21.0, 0.1)
+
+
 def test_an_unknown_rule_id_in_off_is_an_error_naming_it(root):
-    settings(root, '[rules]\noff = ["readable-contrast", "no-such-rule"]\n')
-    with pytest.raises(BrandError, match="rules.off names unknown rule ids: no-such-rule$"):
+    path = settings(root, '[rules]\noff = ["readable-contrast", "no-such-rule"]\n')
+    with pytest.raises(BrandError, match="rules.off names unknown rule ids: no-such-rule$") as e:
         Store(company=root).rules()
+    assert str(e.value).startswith(f"{path.resolve()}: ")
 
 
 def test_a_switched_off_rule_is_not_offered(root):
@@ -121,8 +143,11 @@ def test_a_switched_off_rule_is_not_offered(root):
 
 def test_the_cached_settings_cannot_be_changed_by_a_caller(root):
     settings(root, '[rules]\noff = ["open-color-space"]\n')
-    config.load_config(root).rules.off.append("readable-contrast")
-    assert config.load_config(root).rules.off == ["open-color-space"]
+    config.load_config(root).rules.off.append("readable-contrast")    # the read that fills the cache
+    config.load_config(root).rules.off.append("not-color-alone")      # a cache hit
+    config.load_config(root).thresholds.contrast.text = 21.0          # another cache hit
+    again = config.load_config(root)
+    assert again.rules.off == ["open-color-space"] and again.thresholds.contrast.text == 4.5
 
 
 def test_an_edited_brandos_toml_is_read_again(root):
@@ -132,6 +157,23 @@ def test_an_edited_brandos_toml_is_read_again(root):
     assert config.load_config(root).rules.off == ["open-color-space"]
     (root / "brandos.toml").unlink()
     assert config.load_config(root) == Config()
+
+
+def test_a_same_size_rewrite_with_the_old_mtime_is_read_again(root):
+    """The cache stamp holds ctime: restoring mtime with os.utime after an in-place rewrite still changes ctime."""
+    path = settings(root, '[rules]\noff = ["open-color-space"]\n')
+    assert config.load_config(root).rules.off == ["open-color-space"]
+    before = path.stat()
+    with path.open("r+", encoding="utf-8") as f:  # in place: same inode
+        f.write('[rules]\noff = ["not-color-alone"] \n')
+    for _ in range(100):  # ctime moves on with every utime; wait out a coarse clock tick if needed
+        os.utime(path, ns=(before.st_atime_ns, before.st_mtime_ns))
+        if path.stat().st_ctime_ns != before.st_ctime_ns:
+            break
+        time.sleep(0.01)
+    after = path.stat()
+    assert (after.st_size, after.st_mtime_ns, after.st_ino) == (before.st_size, before.st_mtime_ns, before.st_ino)
+    assert config.load_config(root).rules.off == ["not-color-alone"]
 
 
 def test_brandos_toml_is_read_once_per_review(root, monkeypatch):
@@ -231,7 +273,7 @@ def test_a_raised_contrast_threshold_turns_a_passing_pair_into_an_error(root, co
 
 
 def test_the_cvd_and_rival_distances_come_from_the_settings(core):
-    loose = Config.model_validate({"thresholds": {"cvd_distance": 0, "rival_distance": 0}})
+    loose = Config.model_validate({"thresholds": {"cvd_distance": 0.01, "rival_distance": 0.01}})
     strict = Config.model_validate({"thresholds": {"cvd_distance": 100, "rival_distance": 100}})
     assert not {f.rule for f in check_core(core, loose)} & {"not-color-alone", "open-color-space"}
     rules = [f.rule for f in check_core(core, strict)]
@@ -250,6 +292,20 @@ def test_the_studio_palette_flags_use_the_company_thresholds(root):
     settings(root, "[thresholds.contrast]\ntext = 7.0\n")
     assert studio_flags(Store(company=root), colors, [("lead", "paper")]) == [
         "accessibility: lead on paper has contrast 6.06:1, needs 7.0:1 (readable-contrast)"]
+
+
+def test_the_studio_palette_flags_use_the_company_cvd_distance(root):
+    """Closest per pair over every vision type: lead/alert 6.4 (under today's 8), alert/glow 26.3, lead/glow 29.6."""
+    colors = {"lead": ("#1F5C4A", "lead"), "alert": ("#B3261E", "functional"), "glow": ("#E8A33D", "support"),
+              "paper": ("#FAF6EE", "neutral")}
+    alike = "(not-color-alone)"
+    flagged = lambda: sorted(f.split(": ")[1].split(" look")[0] for f in studio_flags(Store(company=root), colors,
+                                                                                       [("lead", "paper")]) if alike in f)
+    assert flagged() == ["lead and alert"]
+    settings(root, "[thresholds]\ncvd_distance = 6.0\n")
+    assert flagged() == []
+    settings(root, "[thresholds]\ncvd_distance = 30.0\n")
+    assert flagged() == ["alert and glow", "lead and alert", "lead and glow"]
 
 
 # --- negative space: every rule a check can cite can be switched off ---------------------------------------
