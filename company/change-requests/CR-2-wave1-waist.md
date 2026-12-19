@@ -1,7 +1,7 @@
 # CR-2: wave1-waist
 
 _Requesting agent/task: architect / wave1-waist. Date: 2026-12-19._
-_Status: PROPOSED_
+_Status: APPROVED_
 
 ## Frozen surface affected
 - `brandos/models.py` (registry entry `brandos/models.py`)
@@ -77,4 +77,4 @@ Lanes define their models locally (B in config.py, C in inherit.py) and the CEO 
 Wave 1 exit; expect drift in role and section names and a later CR to reconcile.
 
 ---
-_CEO decision and remarks:_
+_CEO decision and remarks:_ Approved 2026-12-19 by the CEO. Additive; Core.extends excluded from dumps, pinned by test. Registry delta applied.

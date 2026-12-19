@@ -49,6 +49,38 @@
     {
       "pattern": ".claude-plugin/**",
       "why": "Published plugin and marketplace manifest."
+    },
+    {
+      "pattern": "brandos/errors.py",
+      "why": "BrandError, raised by every core module and re-exported by brandos.store; a rename breaks every lane (ADR-001)."
+    },
+    {
+      "pattern": "tests/test_waist.py",
+      "why": "Wave 1 narrow-waist contract: schema, seam signatures, negative space. Integrator-owned; lanes change it only by CR."
+    },
+    {
+      "pattern": "tests/test_golden_phase0.py",
+      "why": "Integrator-owned golden path for Phase 0; only the CEO merges changes (GATES.md composition rule)."
+    },
+    {
+      "pattern": "tests/test_brandos.py",
+      "why": "BR-P0-03: existing tests pass unchanged through Wave 1."
+    },
+    {
+      "pattern": "tests/test_fixes.py",
+      "why": "BR-P0-03: existing tests pass unchanged through Wave 1."
+    },
+    {
+      "pattern": "tests/test_studio.py",
+      "why": "BR-P0-03: existing tests pass unchanged through Wave 1."
+    },
+    {
+      "pattern": "company/checks/no_mcp_import.py",
+      "why": "Gate for the core/adapter wall (FR-P0-01/02, ADR-001); editing it moves the wall."
+    },
+    {
+      "pattern": "company/checks/single_writer.py",
+      "why": "Gate and allow-table for the single writer (BR-P0-04, ADR-006); editing it moves the wall."
     }
   ],
   "always": [
