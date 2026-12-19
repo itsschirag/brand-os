@@ -116,7 +116,6 @@ def with_rivals(store: Store) -> None:
 
 # --- FR-BB-01: steps and dialogues -------------------------------------------------------------------------
 
-@pending("B")
 def test_dialogues_load_and_cite_real_rules(repo):
     _, store = repo
     known = {r.id for r in store.rules()}
@@ -125,7 +124,6 @@ def test_dialogues_load_and_cite_real_rules(repo):
         assert d.step == step and set(d.rules) <= known, step
 
 
-@pending("B")
 def test_dialogue_answers_match_contracts(repo):
     """The colours and type questions are the suggesters' inputs, so an agent passes answers straight through."""
     _, store = repo
@@ -133,15 +131,13 @@ def test_dialogue_answers_match_contracts(repo):
     assert {q.id for q in store.builder_dialogue("type").questions} == set(TypeAnswers.model_fields)
 
 
-@pending("A", "B")
 def test_a_new_brand_starts_at_strategy(repo):
     _, store = repo
     found = state(store)
     assert [s.step for s in found.steps] == list(STEP_ORDER)
-    assert {s.status for s in found.steps} == {"not_started"} and found.next == "strategy"
-    # init named the brand Acme, not the sample's Moorlamp: a differing name is not an approved name step. Only a
-    # decision on `name` approves it (steps.builder_steps, CR-7 Amendment 1).
-    assert store.core("acme").name != Store(brands=st.ROOT / "brands").core("sample").name
+    # a person typed the name at `brandos init`, so the name step is approved from the start (CR-10, decision D3)
+    assert {s.step: s.status for s in found.steps}["name"] == "approved"
+    assert {s.status for s in found.steps if s.step != "name"} == {"not_started"} and found.next == "strategy"
 
 
 # --- FR-BB-02, FR-BB-09: strategy as one change set ----------------------------------------------------------
@@ -151,27 +147,27 @@ DRAFT = StrategyDraft(audience="Small cafes that roast their own beans",
                       promise="Every batch is logged without typing", proof="The scale writes the log itself")
 
 
-@pending("A", "B")
 def test_strategy_step_is_one_approved_change_set(repo):
     root, store = repo
     check = strategy.check_strategy(DRAFT)
     assert check.passed and "keep-the-promise" in check.judge
     before = len(store.decisions("acme"))
+    major = int(store.core("acme").version.split(".")[0])
     cs = approved(store, "acme", strategy.strategy_changes(store.core("acme"), DRAFT))
     core = store.core("acme")
     assert (core.strategy["audience"].value, core.strategy["positioning"].value, core.strategy["promise"].value) == (
         DRAFT.audience, DRAFT.positioning, DRAFT.promise)
     decisions = store.decisions("acme")
     assert len(decisions) == before + 1 and decisions[-1].proposal == cs.id and decisions[-1].path == CHANGE_SET_PATH
-    assert decisions[-1].changes and all(c.old is not None for c in decisions[-1].changes)
-    assert core.version == "2.0"  # the sample's strategy is locked: a major version (ADR-008)
+    # an add (strategy.proof) has no old value; every set, remove and replace records one (CR-10, decision D1)
+    assert decisions[-1].changes and all(c.old is not None for c in decisions[-1].changes if c.op != "add")
+    assert core.version == f"{major + 1}.0"  # the sample's strategy is locked: a major version (ADR-008)
     found = state(store)
     assert found.steps[0].status == "approved" and found.next == "rivals"
 
 
 # --- FR-BB-11 to 13: rivals ---------------------------------------------------------------------------------
 
-@pending("A")
 def test_rivals_are_person_records_and_feed_the_colour_check(repo, tmp_path):
     root, store = repo
     with_rivals(store)
@@ -195,7 +191,6 @@ def test_rivals_are_person_records_and_feed_the_colour_check(repo, tmp_path):
 
 # --- FR-BB-03: name -----------------------------------------------------------------------------------------
 
-@pending("A", "B")
 def test_name_step(repo):
     _, store = repo
     report = names.check_names(["Moorlamp", "Rivala", "X9"], [c.name for c in store.core("acme").competitors],
@@ -204,11 +199,11 @@ def test_name_step(repo):
     assert by["Moorlamp"].passed and not by["Rivala"].passed and not by["X9"].passed
     assert all(contracts.PERSON_NAME_CHECK in n.person for n in report.names)
     version = store.core("acme").version
-    assert {s.step: s.status for s in state(store).steps}["name"] == "not_started"
+    assert {s.step: s.status for s in state(store).steps}["name"] == "approved"  # typed at init (CR-10, D3)
     approved(store, "acme", [{"op": "set", "path": "name", "value": "Moorlamp"}])
     core = store.core("acme")
     assert core.name == "Moorlamp" and core.version == f"{int(version.split('.')[0]) + 1}.0"  # OQ-BB-05
-    # the name now equals the template's, yet the step is approved: by the decision on `name`, not by the value
+    # the name now equals the template's, and the step is still approved: by the decision on `name`
     assert {s.step: s.status for s in state(store).steps}["name"] == "approved"
 
 
@@ -218,7 +213,6 @@ GUIDE = VoiceGuide(tone=["plain", "warm"], use=["fix", "log"], avoid=["revolutio
                    examples=["Your scale keeps the log.", "Every batch, written down.", "Weigh it once."])
 
 
-@pending("A", "B")
 def test_voice_step(repo):
     _, store = repo
     assert voice.check_voice(GUIDE).passed
@@ -230,7 +224,6 @@ def test_voice_step(repo):
 
 # --- FR-BB-05, FR-BB-09: palette as a change set, one decision, rollback ----------------------------------
 
-@pending("A", "C")
 def test_palette_change_set_replaces_the_palette_and_rolls_back(repo):
     _, store = repo
     with_rivals(store)
@@ -254,7 +247,6 @@ def test_palette_change_set_replaces_the_palette_and_rolls_back(repo):
     assert restored.colors == old.colors and restored.pairs == old.pairs
 
 
-@pending("A")
 def test_a_change_set_with_an_unknown_pair_colour_saves_nothing(repo):
     root, store = repo
     folder = root / "brands" / "acme"
@@ -266,7 +258,6 @@ def test_a_change_set_with_an_unknown_pair_colour_saves_nothing(repo):
     assert _tree(folder) == before
 
 
-@pending("A")
 def test_a_sub_brand_change_set_writes_only_the_child(repo):
     """ADR-004, ADR-008: an override, an added key and a replaced list land in the child's file; nothing else."""
     root, store = repo
@@ -285,7 +276,6 @@ def test_a_sub_brand_change_set_writes_only_the_child(repo):
         store.propose_changes("acme-kids", [{"op": "remove", "path": "colors.alert"}], "Drop alert", [], "golden-agent")
 
 
-@pending("A")
 def test_single_path_proposals_still_work_beside_change_sets(repo):
     """BR-BB-05: a single path proposes, approves and records as before; a later change set on its path makes it
     stale (ADR-008 rule 8)."""
@@ -300,7 +290,6 @@ def test_single_path_proposals_still_work_beside_change_sets(repo):
         store.approve("acme", stale.id, "golden-person")
 
 
-@pending("A")
 def test_a_value_changed_away_and_back_still_makes_older_proposals_stale(repo):
     """ADR-008 rule 8: staleness is judged by later decisions, not by comparing values. glow goes A -> B -> A; a
     proposal (single path or change set) made while it was A is stale although the value is A again."""
@@ -326,7 +315,6 @@ CATALOG = FontCatalog.model_validate({"schema_version": 1, "fonts": [
      "checked_by": "golden"} for name, cat in (("Serif", "serif"), ("Sans", "sans"), ("Slab", "slab"), ("Mono", "mono"))]})
 
 
-@pending("A", "C")
 def test_type_step(repo):
     _, store = repo
     found = fonts.suggest_type(store.core("acme"), TypeAnswers(feel=["warm"]), CATALOG)
@@ -341,7 +329,6 @@ def test_type_step(repo):
 
 # --- art: the existing dialogue, recorded as a change set ---------------------------------------------------
 
-@pending("A")
 def test_art_step(repo):
     _, store = repo
     catalog, _ = store.art()
@@ -366,7 +353,6 @@ def _svg(fill: str) -> bytes:
     return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10" fill="{fill}"/></svg>'.encode()
 
 
-@pending("A", "D")
 def test_logo_step(repo, tmp_path):
     root, store = repo
     with_rivals(store)
@@ -393,7 +379,6 @@ def test_logo_step(repo, tmp_path):
 
 # --- FR-BB-08, FR-BB-10: starter patterns, then the book ----------------------------------------------------
 
-@pending("A", "D")
 def test_starter_patterns_then_the_book(repo):
     root, store = repo
     core = store.core("acme")
@@ -413,7 +398,6 @@ def test_starter_patterns_then_the_book(repo):
     assert pending_set.id in html  # pending proposals are listed, apart from the approved values
 
 
-@pending("D")
 def test_the_book_escapes_brand_text(repo):
     _, store = repo
     core = store.core("acme")
@@ -422,7 +406,6 @@ def test_the_book_escapes_brand_text(repo):
     assert "<script>alert(1)</script>" not in html and "&lt;script&gt;" in html
 
 
-@pending("D")
 def test_validate_warnings_name_unmatched_rivals(repo):
     _, store = repo
     core = store.core("acme")  # competitors Rival A, B, C from the sample
