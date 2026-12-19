@@ -1,10 +1,13 @@
 """Rival reference sets (FR-BB-11). Lane D. The store reads and writes the records (ADR-009)."""
+import unicodedata
+
 from ..models import Core, Rival
 
 
 def _key(name: str) -> str:
-    """Names match case-insensitively and ignore spacing: 'Rival  a' is the competitor 'Rival A'."""
-    return " ".join(name.split()).casefold()
+    """Names match case-insensitively and ignore spacing, after NFKC: 'Rival  a' is the competitor 'Rival A', and a
+    decomposed 'e' plus accent, a fullwidth letter or a no-break space match their plain forms."""
+    return " ".join(unicodedata.normalize("NFKC", name).split()).casefold()
 
 
 def rival_warnings(core: Core, rivals: list[Rival]) -> list[str]:
