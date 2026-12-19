@@ -1,12 +1,19 @@
 # RESUME - maintained by the company. Where we are and what happens next.
 
-## Where we are (2026-12-19, adopted by /company-init)
-- Brand OS: Python MCP server + CLI + studio engine, ~4k LOC, 8 commits on `main`, no CI.
-- Gates (all blocking): `models`, `tests` (`.venv/bin/python -m pytest -q`, 109 pass), `agents-sync`
-  (`company/checks/agents_in_sync.py`). Ladder is GREEN.
-- 11 frozen surfaces registered (brand records, rules evidence/audit, MCP tool surface, schemas, generated agents,
-  plugin manifest). Changes need a CR in `company/change-requests/`.
-- No open specs or briefs. Next: `/company` with the owner's next request.
+## Where we are (2026-12-19)
+- Owner's complete plan saved as `docs/PLAN.md`. Order: Wave 0 (patterns) -> Wave 1 (Phase 0) -> Wave 2 (Brand
+  Builder, Phase 0.5) -> Wave 3 (test set) -> Wave 4 (projects, submissions).
+- **Wave 0 shipped** (ad53d61, self-built, auditor SHIP; 2 low findings fixed, 2 noted): patterns, check_pattern,
+  review_design, get_patterns. 24 MCP tools, 169 rules, 127 tests, version 0.2.0 in pyproject and plugin.json.
+- Gates (all blocking): `models`, `tests` (`.venv/bin/python -m pytest -q`), `agents-sync`. Ladder GREEN.
+- **Next: Wave 1** (`company/specs/spec-wave1-phase0.md`, DRAFT, program). Architect pass first: adapter boundary,
+  brandos.toml/company.yaml models, extends resolver, ownership map, lanes. Then SPEC-READY and lanes.
+- Owner decisions taken as defaults (veto any time): sub-brand inheritance resolved at read time; projects folder
+  reserved now, project commands in Phase 2; roles recorded not enforced; nothing new approves.
+
+## Audit notes left open (wave0, low)
+- review_design fails loudly when patterns.yaml is invalid even if no pattern is named (intentional).
+- not_checked wording changed from the branch ("so they were not checked").
 
 ## Spawn facts
 - Run Python via `.venv/bin/python`; system python3 lacks `mcp`.

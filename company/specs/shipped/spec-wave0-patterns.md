@@ -1,6 +1,6 @@
 # SPEC: Wave 0 - land brand patterns and review_design on main
 _Type: feature. Author: CEO, with the owner. Date: 2026-12-19._
-_Status: SPEC-READY_
+_Status: SHIPPED (ad53d61)_
 
 ## Part 1 - Product requirements
 ### Problem
