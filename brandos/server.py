@@ -8,12 +8,14 @@ from mcp.server.mcpserver.exceptions import ToolError
 from .art import Answers, Level, suggest
 from .checks import check_core, check_design as run_design_checks
 from .models import DesignPair
+from .review import review
 from .store import Store
 
 INSTRUCTIONS = """Brand OS holds a brand's approved decisions, rules and design values.
 Read the brand with get_brand and get_rules before creating anything for it.
 Use your own connections (Figma, Canva and so on) to do the work, taking exact values from get_tokens.
-Afterwards read the real values back from that tool and pass them to check_design.
+Before designing a recurring piece (a post, a page, an ad), call get_patterns and follow the matching pattern.
+Afterwards read the real values back from that tool and pass them to check_design, or to review_design for a full review.
 To change the brand, call propose_change. Only a person can approve, in a terminal.
 To choose the brand's art, ask the questions from get_art_dialogue, then call suggest_art and offer the person 2 or 3 options."""
 
@@ -92,6 +94,28 @@ def check_design(brand: str, colors: list[str] = [], pairs: list[DesignPair] = [
     core = store.core(brand)
     report = _report(run_design_checks(core, store.retired_colors(brand), colors, pairs, fonts))
     return {**report, "version": core.version, "not_checked": "layout, imagery, wording and anything you did not pass in"}
+
+
+@tool
+def get_patterns(brand: str, task: str | None = None, channel: str | None = None, engine: Engine | None = None) -> dict[str, Any]:
+    """Get the brand's patterns: how it looks for recurring jobs such as a social post or a product page, with what is fixed, what is free and approved examples."""
+    found = store.patterns(brand)
+    if not found:
+        return {"patterns": [], "message": f"brand '{brand}' has no patterns yet; a person writes them in patterns.yaml"}
+    keep = [p for p in found.patterns if (not task or task in p.tasks) and (not channel or channel in p.channels)
+            and (not engine or p.engine == engine)]
+    return {"version": found.version, "patterns": [p.model_dump() for p in keep],
+            "available": [{"id": p.id, "tasks": p.tasks, "channels": p.channels} for p in found.patterns] if not keep else []}
+
+
+@tool
+def review_design(brand: str, pattern: str | None = None, colors: list[str] = [], pairs: list[DesignPair] = [],
+                  fonts: list[str] = [], size: str | None = None, engine: Engine | None = None,
+                  stage: Stage | None = None) -> dict[str, Any]:
+    """Review finished work. Give values read from the real design and the pattern it follows. Returns code findings,
+    the rules you must judge by looking at the work, approved references to compare with, and how to report.
+    It gives no score and approves nothing: a person decides."""
+    return review(store, brand, pattern, colors, pairs, fonts, size, engine, stage)
 
 
 @tool

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1080" viewBox="0 0 1080 1080">
+  <title>Invented example: discouraged repair tip post for Moorlamp (glow background, three steps, guilt headline)</title>
+  <rect width="1080" height="1080" fill="#E8A33D"/>
+  <text x="80" y="160" font-family="Fraunces" font-size="72" font-weight="600" fill="#1C1B19">Stop filling landfill!</text>
+  <g font-family="Inter" font-size="36" fill="#1C1B19">
+    <text x="80" y="320">1. Unplug and remove the shade</text>
+    <text x="80" y="420">2. Swap the bulb holder</text>
+    <text x="80" y="520">3. Rewire the switch</text>
+  </g>
+  <g fill="none" stroke="#1C1B19" stroke-width="8">
+    <rect x="620" y="600" width="140" height="140" rx="16"/>
+    <circle cx="860" cy="670" r="70"/>
+    <rect x="620" y="780" width="320" height="60" rx="12"/>
+  </g>
+  <text x="80" y="1000" font-family="Fraunces" font-size="44" font-weight="600" fill="#1F5C4A">Moorlamp</text>
+</svg>

@@ -2,7 +2,7 @@
 from itertools import combinations
 
 from .color import CVD, contrast, distance, normalize
-from .models import Core, DesignPair, Finding
+from .models import Core, DesignPair, Finding, Pattern
 
 MIN_CONTRAST = {"text": 4.5, "large_text": 3.0, "ui": 3.0}  # WCAG 2.2 AA
 # House heuristics on the 0-100 OKLab scale. Tune them against real brands.
@@ -64,4 +64,25 @@ def check_design(core: Core, retired: dict[str, str], colors: list[str], pairs: 
     for font in dict.fromkeys(fonts):
         if font.strip().casefold() not in allowed:
             out.append(Finding(severity="warning", rule="use-approved-values", message=f"font '{font}' is not in the brand"))
+    return out
+
+
+def check_pattern(core: Core, pattern: Pattern, colors: list[str], pairs: list[DesignPair], fonts: list[str],
+                  size: str | None = None) -> list[Finding]:
+    """Flag brand values that the pattern does not use. Values outside the brand are left to check_design."""
+    out: list[Finding] = []
+    keys = {c.value: k for k, c in core.colors.items()}
+    used = dict.fromkeys([normalize(c) for c in colors] + [v for p in pairs for v in (p.foreground, p.background)])
+    for value in used:
+        if (key := keys.get(value)) and key not in pattern.colors:
+            out.append(Finding(severity="warning", rule="follow-the-pattern",
+                message=f"'{key}' {value} is a brand color but not one '{pattern.id}' uses ({', '.join(pattern.colors)})"))
+    font_keys = {t.value.casefold(): k for k, t in core.type.items()}
+    for font in dict.fromkeys(fonts):
+        if (key := font_keys.get(font.strip().casefold())) and key not in pattern.fonts:
+            out.append(Finding(severity="warning", rule="follow-the-pattern",
+                message=f"font '{font}' is in the brand but not one '{pattern.id}' uses ({', '.join(pattern.fonts)})"))
+    if size and pattern.sizes and size.replace(" ", "").lower() not in pattern.sizes:
+        out.append(Finding(severity="warning", rule="follow-the-pattern",
+            message=f"size {size} is not one of '{pattern.id}' sizes ({', '.join(pattern.sizes)})"))
     return out

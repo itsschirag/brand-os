@@ -10,6 +10,8 @@ Use = Literal["text", "large_text", "ui"]
 Hex = Annotated[str, AfterValidator(normalize)]
 Text = Annotated[str, Field(min_length=1)]
 Slug = Annotated[str, Field(pattern=r"^[a-z][a-z0-9_-]*$")]
+Engine = Literal["brand", "ui", "advertising", "product"]
+Size = Annotated[str, Field(pattern=r"^\d+x\d+$")]
 
 
 class Strict(BaseModel):
@@ -72,7 +74,7 @@ class Rule(Strict):
     level: Literal["must_pass", "scored", "advisory"]
     judge: Literal["code", "ai", "human"]
     stages: list[Literal["discover", "define", "express", "launch", "grow", "mature"]] = Field(min_length=1)
-    engines: list[Literal["brand", "ui", "advertising", "product"]] = Field(min_length=1)
+    engines: list[Engine] = Field(min_length=1)
     rule: Text
     check: Text
     why: Text | None = None
@@ -118,3 +120,35 @@ class Decision(Strict):
     decided_by: Text
     date: Text
     version: Text
+
+
+class Reference(Strict):
+    """A piece of finished work: a path inside the brand folder, or a link."""
+    ref: Text
+    note: Text
+
+
+class Pattern(Strict):
+    """How the brand looks for one recurring job, such as a social post or a product page."""
+    id: Slug
+    name: Text
+    engine: Engine
+    tasks: list[Slug] = Field(min_length=1)
+    channels: list[Slug] = Field(min_length=1)
+    sizes: list[Size] = []
+    status: Status
+    reason: Text
+    colors: list[Slug] = Field(min_length=1)   # keys in core.colors
+    fonts: list[Slug] = Field(min_length=1)    # keys in core.type
+    must: list[Text] = []                      # fixed: every piece does this
+    free: list[Text] = []                      # where makers may choose
+    avoid: list[Text] = []
+    approved: list[Reference] = []
+    discouraged: list[Reference] = []
+    rules: list[Slug] = []                     # rules that matter most for this pattern
+
+
+class Patterns(Strict):
+    schema_version: Literal[1]
+    version: str = Field(pattern=r"^\d+\.\d+$")
+    patterns: list[Pattern]

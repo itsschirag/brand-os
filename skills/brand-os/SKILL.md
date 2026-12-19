@@ -1,6 +1,6 @@
 ---
 name: brand-os
-description: How to work with Brand OS, the brand's approved decisions, rules and art direction. Use before creating or checking any design, copy, UI, ad or artwork for a brand, when choosing a brand's art, or when changing a brand value.
+description: How to work with Brand OS, the brand's approved decisions, rules and art direction. Use before creating, checking or reviewing any design, copy, UI, ad or artwork for a brand, when choosing a brand's art, or when changing a brand value.
 ---
 
 # Working with Brand OS
@@ -9,8 +9,11 @@ Brand OS holds approved brand decisions. You, the agent, connect it to other too
 
 1. Call `get_brand` and `get_rules` before creating anything for a brand.
 2. Take exact values from `get_tokens`. Never invent or round a brand value.
+   For a recurring piece (a post, a page, an ad), call `get_patterns` and follow the matching pattern.
 3. Apply them with whatever connection you have: Figma, Canva, code or another tool. If you have none, say so.
 4. Read the real values back from that tool and pass them to `check_design`. Do not check from memory.
+   For a full review, call `review_design` with those values and the pattern, then follow its `how_to_report`.
+   Compare the work with the approved examples yourself, give no overall score, and leave the decision to a person.
 5. Report errors, warnings and what was not checked. Rules judged by `human` need a person.
 6. When two rules conflict, show the trade-off and let the user choose. Each rule's `applies_when` says where it fits.
 
@@ -38,6 +41,7 @@ but the person writes them into `core.yaml` and runs `brandos validate <id>`.
 
 - Use `propose_change` with a reason. Locked items also need real evidence; never make it up.
 - Only a person approves, by running the `approve` command from `next_step` in their own terminal.
-  Do not run `approve` or `reject` yourself, and do not edit `core.yaml`, `decisions.yaml`, `history/`
-  or `proposals/` to get around this.
+  Do not run `approve` or `reject` yourself, and do not edit `core.yaml`, `patterns.yaml`, `decisions.yaml`,
+  `history/` or `proposals/` to get around this.
+- Patterns are written by a person. If one looks wrong or missing, suggest the change to the person.
 - After approval, call `get_tokens` again, update the connected tools, then run `check_design`.

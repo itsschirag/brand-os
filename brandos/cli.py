@@ -86,7 +86,9 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "validate":
             core, rules = store.core(args.brand), store.rules()
             findings = check_core(core)
-            print(f"{core.name} v{core.version}: files are valid, {len(rules)} rules loaded")
+            patterns = store.patterns(args.brand)
+            shown = f", {len(patterns.patterns)} patterns" if patterns else ""
+            print(f"{core.name} v{core.version}: files are valid, {len(rules)} rules loaded{shown}")
             _show(findings)
             return int(any(f.severity == "error" for f in findings))
 
