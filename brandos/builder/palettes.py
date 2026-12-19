@@ -85,7 +85,12 @@ def suggest_palettes(core: Core, answers: PaletteAnswers, config: Config, count:
 
 def palette_changes(core: Core, palette: Palette) -> list[Change]:
     """The change list that makes the brand's colours exactly the palette: set kept keys, add new ones, remove the
-    rest, replace pairs (FR-BB-05, FR-BB-09). An unchanged value or an unchanged pairs list makes no change."""
+    rest, replace pairs (FR-BB-05, FR-BB-09). An unchanged value or an unchanged pairs list makes no change.
+
+    Sub-brand mode (core.extends set, the resolved view): only set and add. The pinned signature gives no way to see
+    which keys the child's own record holds, and a child cannot remove a key only its parent holds (OQ-P0-08), so no
+    key is removed; colours outside the palette stay, and suggest_palettes checks the palette with them in place.
+    Pairs are replaced only when they differ from the resolved pairs (the child's own list, or the parent's)."""
     changes: list[Change] = []
     for c in palette.colors:
         old = core.colors.get(c.key)
@@ -97,7 +102,8 @@ def palette_changes(core: Core, palette: Palette) -> list[Change]:
         elif old.value != c.value:
             changes.append(SetValue(op="set", path=f"colors.{c.key}", value=c.value))
     kept = {c.key for c in palette.colors}
-    changes += [RemoveItem(op="remove", path=f"colors.{key}") for key in core.colors if key not in kept]
+    if core.extends is None:
+        changes += [RemoveItem(op="remove", path=f"colors.{key}") for key in core.colors if key not in kept]
     if palette.pairs != core.pairs:
         changes.append(ReplacePairs(op="replace", path="pairs", value=palette.pairs))
     return changes
@@ -184,8 +190,11 @@ def _closest(a: str, b: str) -> tuple[float, str]:
 
 
 def _core_findings(core: Core, palette: Palette, config: Config) -> list:
-    """check_core's findings on the brand with the palette applied, as palette_changes applies it."""
+    """check_core's findings on the brand with the palette applied, as palette_changes applies it: a sub-brand keeps
+    the colours outside the palette."""
     colors = {c.key: Color(value=c.value, role=c.role, status="flexible", reason=c.why) for c in palette.colors}
+    if core.extends is not None:
+        colors = {**{k: c for k, c in core.colors.items() if k not in colors}, **colors}
     return check_core(core.model_copy(update={"colors": colors, "pairs": palette.pairs}), config)
 
 

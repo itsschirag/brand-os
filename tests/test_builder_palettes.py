@@ -302,3 +302,62 @@ def test_avoided_hues_hold_on_the_stored_colour_without_the_margin(rivals_core, 
             for c in p.colors:
                 if c.role in ("lead", "support") and palettes._lch(c.value)[1] >= palettes.GREY:
                     assert not palettes._inside(_hue(c.value), arcs), (seed, c.key, c.value)
+
+
+# --- sub-brand mode ----------------------------------------------------------------------------------------
+
+@pytest.fixture
+def kids(tmp_path, monkeypatch):
+    """`brandos init acme` plus a sub-brand acme-kids in a temp repo, with the spec's rivals on the parent."""
+    from brandos import scaffold
+    from brandos.store import Store
+
+    for name in ("BRANDOS_BRANDS", "BRANDOS_PROJECT", "BRANDOS_CLI"):
+        monkeypatch.delenv(name, raising=False)
+    root = tmp_path / "acme-brand"
+    (root / ".git").mkdir(parents=True)
+    monkeypatch.chdir(tmp_path)
+    scaffold.init(root, "acme", "Acme")
+    store = Store(company=root)
+    parent = root / "brands" / "acme" / "core.yaml"
+    data = yaml.safe_load(parent.read_text(encoding="utf-8"))
+    parent.write_text(yaml.safe_dump({**data, "competitors": RIVALS}, sort_keys=False), encoding="utf-8")
+    scaffold.new_brand(store, "acme-kids", "Acme Kids", "acme")
+    return root / "brands" / "acme-kids" / "core.yaml", store
+
+
+def _own(path: Path, **sections) -> None:
+    data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    path.write_text(yaml.safe_dump({**data, **sections}, sort_keys=False), encoding="utf-8")
+
+
+def test_a_sub_brand_palette_never_removes_and_keeps_inherited_pairs(kids):
+    _, store = kids
+    core = store.core("acme-kids")
+    assert core.extends == "acme"
+    for seed in range(5):
+        for p in palettes.suggest_palettes(core, PaletteAnswers(seed=seed), Config()).palettes:
+            changes = palettes.palette_changes(core, p)
+            assert not [c for c in changes if isinstance(c, RemoveItem)]
+            assert {c.op for c in changes} <= {"set", "add"}  # the sample layout equals the parent's pairs
+            assert check_core(apply(core, changes), Config()) == []
+
+
+def test_a_sub_brand_keeps_its_own_extra_colour_and_replaces_its_own_pairs(kids):
+    """The child owns 'spark' (a second support) and its own pairs. The palette leaves spark in place, so it is
+    checked with spark there; the child's pairs differ from the palette's and are replaced."""
+    path, store = kids
+    _own(path, colors={"spark": {"value": "#FFD23F", "role": "support", "status": "flexible", "reason": "Play"}},
+         pairs=[{"foreground": "ink", "background": "spark", "use": "text"}])
+    core = store.core("acme-kids")
+    assert "spark" in core.colors and len(core.pairs) == 1
+    found = palettes.suggest_palettes(core, PaletteAnswers(seed=2), Config())
+    assert found.palettes
+    for p in found.palettes:
+        assert "spark" not in colours(p)
+        changes = palettes.palette_changes(core, p)
+        assert not [c for c in changes if isinstance(c, RemoveItem)]
+        assert isinstance(changes[-1], ReplacePairs) and changes[-1].value == p.pairs
+        changed = apply(core, changes)
+        assert changed.colors["spark"].value == "#FFD23F"
+        assert check_core(changed, Config()) == []
