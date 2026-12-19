@@ -3,6 +3,42 @@
 Every notable change to Brand OS. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 Brand OS uses [semantic versioning](https://semver.org/). How to upgrade: [docs/upgrade.md](docs/upgrade.md).
 
+## [0.4.0] - unreleased
+
+Phase 0.5: the Brand Builder, and rival reference sets.
+
+### Upgrade first
+
+A change set or a decision with `changes` cannot be read by Brand OS 0.3.0: it refuses the file. Upgrade every
+reader of the brand repo to 0.4.0 (CI's `brandos validate`, each person's `brandos`, the plugin) before anyone calls
+`propose_changes`. See [Upgrade](docs/upgrade.md#from-030-to-040).
+
+### Added
+
+- The Brand Builder: a new brand goes step by step from the sample values to an approved brand: strategy, rivals,
+  name, voice, colours, type, art, logo, patterns and a brand book. See [Build a brand](docs/build-a-brand.md).
+- 12 MCP tools (36 in all): `get_builder_steps`, `get_builder_dialogue`, `check_strategy`, `check_names`,
+  `check_voice`, `suggest_palettes`, `suggest_type`, `get_logo_brief`, `check_logo`, `get_starter_patterns`,
+  `get_rivals` and `propose_changes`. Only `propose_changes` writes, and only a proposal. Suggestions and
+  brand checks return the changes to propose and which of them need their own evidence.
+- Change sets: several changes proposed, approved, rejected and rolled back as one decision. `brandos approve` and
+  `brandos reject` show every change with its old and new value, reason and evidence; `brandos proposals` shows a
+  set as one line.
+- `brandos builder steps | dialogue | strategy | names | voice | colors | type | logo-brief | logo-check | starter`,
+  with `--format md|json`. The json is the MCP tool's result.
+- Rivals in `brands/<id>/rivals/<rival-id>/`, with examples of their real work: `brandos rival add` and
+  `brandos rival example`. A sub-brand reads its parent's rivals until it has its own.
+- Logo files in `brands/<id>/logo/`: `brandos logo add` and `brandos logo size`.
+- `brandos patterns start <id>` writes starter patterns while the brand has none.
+- `brandos book <id> [--out FILE]`: the brand book as one HTML page with no network links.
+- The `brand-builder` skill for agents, and "Building a brand" in AGENTS.md.
+
+### Changed
+
+- `brandos validate` warns when rival folders and `competitors` disagree, and checks the logo once a brand has one.
+  A logo error fails it.
+- Person commands (`rival`, `logo`, `patterns start`) need a terminal and the typed brand id, like `approve`.
+
 ## [0.3.0] - unreleased
 
 Phase 0: a company can install Brand OS as a dependency and keep its brands in its own repo.

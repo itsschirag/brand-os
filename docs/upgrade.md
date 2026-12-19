@@ -78,12 +78,24 @@ Every file is current; nothing changed.
 ## Steps
 
 1. Read the [CHANGELOG](../CHANGELOG.md) from your version up to the new one.
-2. Install the new version, such as `pip install 'brandos==0.3.0'`, and change the pin in
+2. Install the new version, such as `pip install 'brandos==0.4.0'`, and change the pin in
    `.github/workflows/brand.yml` to match. Brand OS is not on PyPI yet: until it is, install from a copy of the
    repository at that version, with `pip install ./brand-os` (or `pip install './brand-os[mcp]'` for the server).
 3. Run `brandos migrate`.
 4. Run `brandos validate`.
 5. Commit the changed files and anything new in `history/`.
+
+## From 0.3.0 to 0.4.0
+
+- Upgrade everyone and CI before the first change set. 0.4.0 writes change sets (`propose_changes`) and decisions
+  with `changes`. 0.3.0 refuses both, by key name, so a person or a CI job still on 0.3.0 cannot read the repo once
+  one exists. Change the pin in `.github/workflows/brand.yml`, update the plugin, then start using the builder.
+- Your files keep `schema_version: 1`; `brandos migrate` changes nothing.
+- New folders a person may add: `brands/<id>/rivals/` and `brands/<id>/logo/`. Commit them like `core.yaml`.
+- `brandos validate` now also warns about rivals and checks the logo once there is one; a logo error fails it.
+- New commands: `brandos builder steps` and the other builder commands, `brandos rival add`, `brandos rival example`,
+  `brandos logo add`, `brandos logo size`, `brandos patterns start` and `brandos book`.
+  Nothing you used before was removed.
 
 ## From 0.2.0 to 0.3.0
 

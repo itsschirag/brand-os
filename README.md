@@ -5,7 +5,7 @@
 <p align="center">
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-1F5C4A"></a>
   <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-1F5C4A">
-  <img alt="MCP server" src="https://img.shields.io/badge/MCP-24%20tools-E8A33D">
+  <img alt="MCP server" src="https://img.shields.io/badge/MCP-36%20tools-E8A33D">
   <img alt="Claude Code plugin" src="https://img.shields.io/badge/Claude%20Code-plugin-E8A33D">
 </p>
 
@@ -160,6 +160,24 @@ Brand OS looks for brands in this order:
 | `get_art_catalog` | Returns the art mediums or styles, optionally by group. |
 | `suggest_art` | Ranks medium and style pairings from the answers, with reasons, watch-outs and the rules that apply. |
 
+The Brand Builder adds 12 tools that walk a new brand from the sample values to an approved brand (see
+[Build a brand](docs/build-a-brand.md)):
+
+| Tool | What it does |
+|---|---|
+| `get_builder_steps` | Lists the steps (strategy, rivals, name, voice, colours, type, art, logo, patterns, book) with their status, how to do each, and the next one. |
+| `get_builder_dialogue` | Returns the questions for one step, in plain words, with why each is asked. |
+| `check_strategy` | Checks a draft audience, positioning and promise; returns the rules left to judge. |
+| `check_names` | Checks name options against the house naming rules and the brand's rivals. Trademark, domain and language checks always need a person. |
+| `check_voice` | Checks a voice guide: tone, words to use and avoid, example lines. |
+| `suggest_palettes` | Suggests palettes that already pass contrast, colour-blind and rival checks, with the numbers. |
+| `suggest_type` | Suggests display and body pairs from open-licence fonts, each with its licence note. |
+| `get_logo_brief` | Writes a logo brief for a designer or AI tool from the approved brand. |
+| `check_logo` | Checks the logo files: SVG or PNG, brand colours only, the three versions, sizes set. |
+| `get_starter_patterns` | Drafts patterns for a social post, a website hero and a business card. A person writes them. |
+| `get_rivals` | Returns the rivals and examples of their work, as evidence, never a template. |
+| `propose_changes` | Suggests several changes approved or rejected together, such as a whole palette. |
+
 The [studio](#the-studio-a-team-of-specialist-agents) adds 11 more tools: `studio_start`, `studio_next`,
 `studio_claim`, `studio_context`, `studio_submit`, `studio_review`, `studio_respond`, `studio_status`,
 `studio_resolve`, `studio_report` and `studio_propose`. Each checks that the calling agent's role allows it.
@@ -177,11 +195,16 @@ For people, in a terminal. Approving and rejecting only happen here.
 | `brandos review <id> [--colors HEX ...] [--format md\|json]` | Checks values read from a design and lists the rules to judge, like `review_design`. Every flag is in [Use the whole thing](docs/use-the-whole-thing.md#review-a-design). |
 | `brandos migrate [<id>]` | Upgrades older files to the current format. See [Upgrade](docs/upgrade.md). |
 | `brandos proposals <id>` | Lists open proposals. |
-| `brandos approve <id> <proposal>` | Shows the change and its checks, then asks you to type the id to approve. |
+| `brandos approve <id> <proposal>` | Shows the change (every change of a change set) and its checks, then asks you to type the id to approve. |
 | `brandos reject <id> <proposal>` | Rejects a proposal; the rejection is recorded. |
 | `brandos history <id>` | Lists saved versions. |
 | `brandos rollback <id> <version>` | Restores a saved version as a new, higher version, after you type the version to confirm. |
 | `brandos art` | Asks the art questions and prints ranked suggestions. |
+| `brandos builder steps <id>` | Shows the Brand Builder's steps and the next one. `brandos builder dialogue`, `strategy`, `names`, `voice`, `colors`, `type`, `logo-brief`, `logo-check` and `starter` give the MCP tools' checks and suggestions. See [Build a brand](docs/build-a-brand.md). |
+| `brandos rival add <id> <rival-id> --name NAME --lead-color HEX` | Adds a rival; `brandos rival example` adds an example of its work. You type the brand id to confirm. |
+| `brandos logo add <id> <version-id> --kind KIND --file F` | Adds a logo version; `brandos logo size <id> --min-px 24 --clear-space 0.25` sets its sizes. You type the brand id to confirm. |
+| `brandos patterns start <id>` | Writes the starter patterns while the brand has none. You type the brand id to confirm. |
+| `brandos book <id> [--out FILE]` | Makes the brand book: one self-contained HTML page of the approved brand. |
 | `brandos studio list` | Lists studio runs. |
 | `brandos studio status <run>` | Shows a run's tasks, open disagreements, items waiting for you, and token use. |
 | `brandos studio report <run> [--html FILE]` | Prints the four separate results and can write the HTML dashboard. |
