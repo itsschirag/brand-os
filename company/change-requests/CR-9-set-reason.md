@@ -1,7 +1,7 @@
 # CR-9: set-reason
 
 _Requesting agent/task: developer, bb-lane-c. Date: 2026-12-19._
-_Status: PROPOSED_
+_Status: APPROVED (CEO, 2026-12-19)_
 
 ## Frozen surface affected
 `brandos/models.py` (`SetValue`), registry entry for models.py; read by `brandos/store.py` (lane A, ADR-008 applier).
@@ -42,3 +42,16 @@ test "no set colour keeps its old reason" is not written.
 
 ---
 _CEO decision and remarks:_
+APPROVED (CEO, 2026-12-19). The models.py change is exactly the one `reason` field on `SetValue` plus its validator
+refusing a reason on path `name`. There is no `old_reason` field: a set's old reason is not stored on the change.
+Rollback restores whole cores from history, so old reasons come back that way.
+
+## Applied (bb-lane-a, 2026-12-19)
+- `brandos/models.py`: `SetValue.reason: Text | None = None` after `value`; `model_validator` `_no_reason_on_name`
+  refuses a reason on path `name`. No other model change; no `old_reason`.
+- `brandos/store.py` (`_apply_changes`, set branch): a set with a reason writes it to the item's `reason`; status
+  and role are kept; a set without one keeps the item's current reason (a sub-brand's first override still takes
+  the set's reason, ADR-008 rule 1). A set to the current value is allowed only when it carries a new reason.
+- `tests/test_bb_waist.py`: no pin added. `SetValue`'s field list is not pinned there, and the round-trip, fixture
+  and replay tests pass unchanged (default None; change sets are written with `exclude_none`).
+- Tests: `tests/test_changesets.py` (`test_cr9_*`).

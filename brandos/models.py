@@ -409,12 +409,20 @@ SetPath = Annotated[str, AfterValidator(_set_path)]
 
 class SetValue(Strict):
     """Change one value: an item's value at 'section.key', exactly as propose_change does (the item keeps its status
-    and role), or the brand's name at 'name'. A locked item needs evidence on this change (OQ-BB-04)."""
+    and role), or the brand's name at 'name'. A locked item needs evidence on this change (OQ-BB-04). `reason`, when
+    given, replaces the item's reason (CR-9); the old reason is not stored, a rollback restores it from history."""
     op: Literal["set"]
     path: SetPath
     value: Text
+    reason: Text | None = None  # the item's new reason; None keeps the current one. Not allowed on path 'name' (CR-9)
     old: Text | None = None  # the value when proposed, filled by the store and compared again at approval
     evidence: Evidence = []
+
+    @model_validator(mode="after")
+    def _no_reason_on_name(self):
+        if self.reason is not None and self.path == NAME_PATH:
+            raise ValueError("the name has no reason to set")
+        return self
 
 
 class AddItem(Strict):
