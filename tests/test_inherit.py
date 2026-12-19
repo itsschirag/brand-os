@@ -28,8 +28,8 @@ def hermetic(monkeypatch, tmp_path):
 
 
 def put(brands: Path, brand: str, data: dict, file: str = "core.yaml") -> Path:
-    (brands / brand).mkdir(parents=True, exist_ok=True)
     path = brands / brand / file
+    path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(yaml.safe_dump(data, sort_keys=False), encoding="utf-8")
     return path
 
@@ -176,6 +176,49 @@ def test_rollback_on_a_sub_brand_restores_the_childs_own_record(store, brands):
     copy = yaml.safe_load((brands / "acme-kids" / "history" / "core-0.2.yaml").read_text(encoding="utf-8"))
     assert_partial(copy, "colors", "voice")                                      # history holds the child's own record
     assert store.edited_by_hand("acme-kids") is None
+
+
+def test_a_hand_edit_to_a_parent_warns_on_the_child(store, brands):
+    """Audit MEDIUM: a parent edited outside an approval changes the child's resolved view, so the child warns and
+    names the parent; the child's own hand edit is named first."""
+    assert store.edited_by_hand("acme-kids") is None
+    p = store.propose("acme", "voice.avoid", "Blame", "Clearer", [], "test")
+    store.approve("acme", p.id, "tester")
+    assert store.edited_by_hand("acme-kids") is None
+    path = brands / "acme" / "core.yaml"
+    path.write_text(path.read_text(encoding="utf-8").replace("Blame", "Shame"), encoding="utf-8")
+    warning = store.edited_by_hand("acme-kids")
+    assert warning.startswith("acme's core.yaml was changed outside an approval since version 1.1")
+    assert warning.endswith("acme-kids inherits from it")
+    assert store.edited_by_hand("acme").startswith("core.yaml was changed outside an approval since version 1.1")
+    p = store.propose("acme-kids", "voice.tone", "Playful", "Kids", [], "test")
+    store.approve("acme-kids", p.id, "tester")
+    kids = brands / "acme-kids" / "core.yaml"
+    kids.write_text(kids.read_text(encoding="utf-8").replace("Playful", "Silly"), encoding="utf-8")
+    assert store.edited_by_hand("acme-kids").startswith("core.yaml was changed outside an approval since version 0.2")
+
+
+def saved_version(brands: Path, brand: str, version: str, data: dict) -> None:
+    """A history copy, as an older approval would have left it (temp folder only)."""
+    put(brands, brand, {**data, "version": version}, f"history/core-{version}.yaml")
+
+
+@pytest.mark.parametrize("parent,match", [("m3", "more than 3"), ("loop", "cycle: acme-kids -> loop -> acme-kids")])
+def test_rollback_checks_the_restored_parent_chain_before_anything_is_written(store, brands, parent, match):
+    """Audit LOW: a history copy whose extends differs from today's is checked for depth and cycles first, so a
+    rollback cannot write a brand that cannot be read."""
+    store.new("m1", "M1", extends="acme")
+    store.new("m2", "M2", extends="m1")
+    store.new("m3", "M3", extends="m2")                                     # m3 has 3 ancestors, none of them acme-kids
+    store.new("loop", "Loop", extends="acme-kids")                          # loop -> acme-kids today
+    saved_version(brands, "acme-kids", "0.0", {**KIDS_FILE, "extends": parent})
+    before = {f: f.read_bytes() for f in (brands / "acme-kids").rglob("*") if f.is_file()}
+    with pytest.raises(BrandError, match=match):
+        store.rollback_preview("acme-kids", "0.0")
+    with pytest.raises(BrandError, match=match):
+        store.rollback("acme-kids", "0.0", "tester", "back")
+    after = {f: f.read_bytes() for f in (brands / "acme-kids").rglob("*") if f.is_file() and f.name != ".brandos.lock"}
+    assert after == before and store.decisions("acme-kids") == []
 
 
 def test_parent_changes_flow_down_to_the_child(store, brands):

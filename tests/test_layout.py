@@ -11,7 +11,7 @@ import yaml
 import brandos.config
 import brandos.store as st
 from brandos import layout
-from brandos.models import Company, Config, Person, RuleSettings
+from brandos.models import Company, Person
 from brandos.review import review
 from brandos.store import BrandError, Store
 
@@ -87,6 +87,20 @@ def test_the_walk_never_looks_above_home(tmp_path, monkeypatch):
     assert layout.find_company_root() == home                              # $HOME itself is checked
     monkeypatch.chdir(tmp_path)                                             # starting above home checks nothing
     assert layout.find_company_root() is None
+
+
+def test_discovery_follows_the_real_path_of_a_linked_folder(tmp_path, monkeypatch):
+    """Recorded behaviour (ADR-003): the walk starts from the real folder, so a link inside a company repo that points
+    outside it finds no root, and a link from outside into a repo finds the repo."""
+    repo = company_repo(tmp_path / "repo")
+    outside = below(tmp_path, "outside")
+    (repo / "linked-out").symlink_to(outside, target_is_directory=True)
+    (tmp_path / "linked-in").symlink_to(below(repo, "work"), target_is_directory=True)
+    monkeypatch.chdir(repo / "linked-out")
+    assert layout.find_company_root() is None
+    assert layout.find_company_root(repo / "linked-out") is None
+    monkeypatch.chdir(tmp_path / "linked-in")
+    assert layout.find_company_root() == repo
 
 
 # --- BRANDOS_CONFIG (FR-P0-06) -----------------------------------------------------------------------------
@@ -185,21 +199,10 @@ def test_a_company_rule_clashing_with_a_built_in_one_names_both_files(tmp_path, 
         Store(company=repo).rules()
 
 
-def switch_off(monkeypatch, *ids: str) -> list:
-    """brandos.toml with these rules off (lane B's loader is stubbed here), counting each load."""
-    loads = []
-
-    def load(root):
-        loads.append(root)
-        return Config(rules=RuleSettings(off=list(ids)))
-    monkeypatch.setattr(brandos.config, "load_config", load)
-    return loads
-
-
-def strict_ids(config, known):
-    """Lane B's contract for check_rule_ids, stood in so the store's wiring is tested before lane B lands."""
-    if unknown := set(config.rules.off) - known:
-        raise BrandError(f"brandos.toml: rules.off names unknown rules: {', '.join(sorted(unknown))}")
+def switch_off(repo: Path, *ids: str) -> None:
+    """Write the company's brandos.toml with these rules off."""
+    (repo / "brandos.toml").write_text(f"schema_version = 1\n[rules]\noff = {list(ids)!r}\n".replace("'", '"'),
+                                       encoding="utf-8")
 
 
 def mentions(store: Store, rule: str) -> tuple[bool, bool]:
@@ -207,17 +210,18 @@ def mentions(store: Store, rule: str) -> tuple[bool, bool]:
             any(side.rule == rule for c in store.conflicts() for side in c.sides))
 
 
-def test_a_rule_that_is_off_is_named_by_no_other_rule_or_conflict(monkeypatch):
+def test_a_rule_that_is_off_is_named_by_no_other_rule_or_conflict(tmp_path):
     """Lane B audit item 4: get_rules output never names an off rule through conflicts_with or a conflict topic."""
-    store = Store(brands=PROJECT / "brands")
+    repo = company_repo(tmp_path / "repo")
+    store = Store(company=repo)
     assert mentions(store, "one-sentence-position") == (True, True)          # the built-in rules do name it
-    switch_off(monkeypatch, "one-sentence-position")
+    switch_off(repo, "one-sentence-position")
     assert mentions(store, "one-sentence-position") == (False, False)
     assert not any(side.rule == "one-sentence-position" for c in store.conflicts({"stand-apart"}) for side in c.sides)
     assert mentions(store, "stand-apart")[0]                                  # other conflicts stay
 
 
-def test_an_unknown_off_rule_is_an_error_on_every_check_path(tmp_path, monkeypatch):
+def test_an_unknown_off_rule_is_an_error_on_every_check_path(tmp_path):
     """Lane B audit item 5, FR-P0-03: a typo in rules.off fails propose, preview, rollback_preview and review,
     not only get_rules, naming the id and brandos.toml."""
     repo = company_repo(tmp_path / "repo")
@@ -225,24 +229,28 @@ def test_an_unknown_off_rule_is_an_error_on_every_check_path(tmp_path, monkeypat
     p = store.propose("acme", "voice.tone", "Plain", "Shorter", [], "test")
     store.approve("acme", p.id, "tester")                                     # a temp repo; gives a saved version
     open_one = store.propose("acme", "voice.avoid", "Blame", "Clearer", [], "test")
-    monkeypatch.setattr(brandos.config, "check_rule_ids", strict_ids)
-    switch_off(monkeypatch, "use-approved-values")                            # a real id: everything works
+    switch_off(repo, "use-approved-values")                                   # a real id: everything works
     store.preview("acme", open_one.id)
-    switch_off(monkeypatch, "use-aproved-values")
+    switch_off(repo, "use-aproved-values")
     for step in (lambda: store.propose("acme", "voice.tone", "Warm", "x", [], "test"),
                  lambda: store.preview("acme", open_one.id),
                  lambda: store.rollback_preview("acme", "1.0"),
                  lambda: review(store, "acme", colors=["#1F5C4A"]),
                  lambda: store.rules()):
-        with pytest.raises(BrandError, match="brandos.toml.*use-aproved-values"):
+        with pytest.raises(BrandError, match="brandos.toml.*unknown rule ids: use-aproved-values"):
             step()
 
 
 def test_one_review_loads_brandos_toml_once(tmp_path, monkeypatch):
+    """ADR-005: one review() asks config.py for the settings once, however many checks read them."""
     repo = company_repo(tmp_path / "repo")
-    loads = switch_off(monkeypatch, "use-approved-values")
-    review(Store(company=repo), "acme", colors=["#123456"])
+    switch_off(repo, "use-approved-values")
+    loads = []
+    real = brandos.config.load_config
+    monkeypatch.setattr(brandos.config, "load_config", lambda root: loads.append(root) or real(root))
+    result = review(Store(company=repo), "acme", colors=["#123456"])
     assert len(loads) == 1
+    assert not [f for f in result["code_findings"] if f["rule"] == "use-approved-values"]  # the file was really read
 
 
 # --- projects (FR-P0-07) ---------------------------------------------------------------------------------------
@@ -297,6 +305,24 @@ def test_migrate_refuses_a_newer_schema_version_and_changes_nothing(tmp_path, fi
     with pytest.raises(BrandError, match="schema_version 2, newer than this Brand OS"):
         Store(company=repo).migrate()
     assert {p: p.read_bytes() for p in repo.rglob("*.yaml")} == before
+
+
+def test_migrate_validates_every_file_before_writing_any(tmp_path, monkeypatch):
+    """Audit LOW: two brands at schema 0, the second invalid after its step: migrate raises and the first file is
+    unchanged with no history copy."""
+    repo = company_repo(tmp_path / "repo")
+    acme = repo / "brands" / "acme" / "core.yaml"
+    acme.write_text(acme.read_text(encoding="utf-8").replace("schema_version: 1", "schema_version: 0"), encoding="utf-8")
+    (repo / "brands" / "zeta").mkdir()
+    (repo / "brands" / "zeta" / "core.yaml").write_text(yaml.safe_dump(
+        {"schema_version": 0, "id": "zeta", "name": "Zeta", "version": "1.0"}), encoding="utf-8")  # no strategy
+    before = acme.read_bytes()
+    monkeypatch.setattr(st, "MIGRATIONS", {0: lambda data: data})
+    with pytest.raises(BrandError, match="zeta"):
+        Store(company=repo).migrate()
+    assert acme.read_bytes() == before and not (repo / "brands" / "acme" / "history").exists()
+    (repo / "brands" / "zeta" / "core.yaml").unlink()
+    assert Store(company=repo).migrate() == [acme]                          # with zeta gone, acme upgrades
 
 
 def test_reading_a_newer_core_names_the_upgrade(tmp_path):

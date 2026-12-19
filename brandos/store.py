@@ -6,7 +6,7 @@ import re
 import tempfile
 import threading
 from collections.abc import Callable, Iterator
-from contextlib import contextmanager, nullcontext
+from contextlib import ExitStack, contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Literal
@@ -264,23 +264,22 @@ SCHEMAS: dict[str, Callable] = {"core.yaml": _record, "patterns.yaml": lambda d,
                                 COMPANY_FILE: lambda d, label: _validated(Company, d, label)}
 
 
-def _upgrade(path: Path, history: Path) -> bool:
-    """Bring one file to SCHEMA_VERSION, keeping the old text in history/. False when it is already current."""
+def _upgraded(path: Path) -> tuple[str, str, int] | None:
+    """One file brought to SCHEMA_VERSION in memory and validated: (old text, new text, old version), or None when
+    it is already current. Nothing is written."""
     text = path.read_text(encoding="utf-8")
     data = _read(path)
     old = version = _schema_of(path, data)
+    if old == SCHEMA_VERSION:
+        return None
     while version < SCHEMA_VERSION:
         if version not in MIGRATIONS:
             raise BrandError(f"{path} has schema_version {version}, which this Brand OS cannot upgrade")
         data = {**MIGRATIONS[version](data), "schema_version": version + 1}
         version += 1
-    if old == SCHEMA_VERSION:
-        return False
     record = SCHEMAS[path.name](data, str(path))
-    _keep_copy(history, f"schema-{old}-{path.stem}", text)  # not core-*: history() lists those as versions
     new = _core_text(record) if path.name == "core.yaml" else _dump(record.model_dump(exclude_defaults=path.name == COMPANY_FILE))
-    _write(path, None, new)
-    return True
+    return text, new, old
 
 
 # --- rule data shapes that only the store checks -------------------------------------------
@@ -478,31 +477,35 @@ class Store:
     def migrate(self, brand: str | None = None) -> list[Path]:
         """Upgrade the brand's files (or every brand's, and company.yaml) to SCHEMA_VERSION in place, keeping a copy
         of each changed file in history/. Returns the files changed; empty when current. A newer schema_version
-        than this program knows is a BrandError (FR-P0-14). Every file is checked before any is changed."""
-        with self.pinned():
+        than this program knows is a BrandError (FR-P0-14). Every step runs and every result is validated for every
+        file before the first write, with every brand locked, so a failure changes nothing."""
+        with self.pinned(), ExitStack() as locks:
             folders = [self._dir(b) for b in ([brand] if brand is not None else self.brands())]
-            company = self.company_root / COMPANY_FILE if brand is None and self.company_root else None
-            groups = [(f, [f / "core.yaml", f / "patterns.yaml"]) for f in folders]
-            if company:
-                groups.append((company.parent, [company]))
-            for _, files in groups:
-                for path in files:
-                    if path.is_file():
-                        _schema_of(path, _read(path))
-            changed = []
-            for folder, files in groups:
-                with _locked(folder) if folder in folders else nullcontext():  # no lock file at the company root
-                    changed += [path for path in files if path.is_file() and _upgrade(path, folder / "history")]
-            return changed
+            files = [(f / name, f / "history") for f in folders for name in ("core.yaml", "patterns.yaml")]
+            if brand is None and (root := self.company_root):
+                files.append((root / COMPANY_FILE, root / "history"))  # no lock file at the company root
+            for folder in sorted(folders):  # one order for every caller, so two migrations cannot deadlock
+                locks.enter_context(_locked(folder))
+            plans = [(path, history, plan) for path, history in files if path.is_file() and (plan := _upgraded(path))]
+            for path, history, (old_text, new_text, old) in plans:
+                _keep_copy(history, f"schema-{old}-{path.stem}", old_text)  # not core-*: history() lists those
+                _write(path, None, new_text)
+            return [path for path, _, _ in plans]
 
     def edited_by_hand(self, brand: str) -> str | None:
-        """A warning if core.yaml differs from what the last decision wrote."""
-        last = next((d for d in reversed(self.decisions(brand)) if d.core_sha256), None)
-        if not last:
-            return None
-        text = (self._dir(brand) / "core.yaml").read_text(encoding="utf-8")
-        if _sha(text) != last.core_sha256:
-            return f"core.yaml was changed outside an approval since version {last.version} ({last.date})"
+        """A warning if core.yaml differs from what the last decision wrote. A sub-brand reads its parents too, so the
+        first brand in its lineage whose file was edited by hand is named (FR-P0-08)."""
+        for ref in self.lineage(brand):
+            last = next((d for d in reversed(self.decisions(ref.id)) if d.core_sha256), None)
+            if not last:
+                continue
+            text = (self._dir(ref.id) / "core.yaml").read_text(encoding="utf-8")
+            if _sha(text) == last.core_sha256:
+                continue
+            since = f"outside an approval since version {last.version} ({last.date})"
+            if ref.id == brand:
+                return f"core.yaml was changed {since}"
+            return f"{ref.id}'s core.yaml was changed {since}; {brand} inherits from it"
         return None
 
     # --- rules
@@ -853,6 +856,8 @@ class Store:
         if version not in self.history(brand):
             raise BrandError(f"no saved version '{version}'; available: {', '.join(self.history(brand)) or 'none'}")
         target = _record(_read(folder / "history" / f"core-{version}.yaml"), f"history version {version}")
+        if isinstance(target, SubBrand):  # its parent may differ from today's: depth and cycles first, before anything else
+            parent_chain(brand, lambda b: target.extends if b == brand else self.own(b).extends)
         seen = [current.version, *(d.version for d in self.decisions(brand)), *self.history(brand)]
         target.version = f"{max(int(v.split('.')[0]) for v in seen) + 1}.0"  # always move forward
         target_view = self._resolve(target)
