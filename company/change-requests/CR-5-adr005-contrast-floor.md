@@ -1,7 +1,7 @@
 # CR-5: adr005-contrast-floor
 
 _Requesting agent/task: wave1-lane-b developer, on the CEO's audit instruction. Date: 2026-12-19._
-_Status: PROPOSED_
+_Status: APPROVED_
 
 ## Frozen surface affected
 `company/adr/ADR-005-config-seam.md` (accepted ADR; edits are hook-blocked by `guard_frozen.py`).
@@ -39,3 +39,4 @@ not mention it.
 
 ---
 _CEO decision and remarks:_
+Approved 2026-12-19 by the CEO; applied to ADR-005 as written.
