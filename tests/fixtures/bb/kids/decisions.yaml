@@ -1,0 +1,12 @@
+- proposal: p0001
+  outcome: approved
+  path: colors.glow
+  old_value: '#E8A33D'
+  new_value: '#F2C14E'
+  reason: Brighter for kids
+  evidence: []
+  proposed_by: fixture-agent
+  decided_by: fixture-person
+  date: '2026-12-19T15:44:19.061121+00:00'
+  version: '0.2'
+  core_sha256: 5deb796a98324ffa412d53e5196ad541f8b1122ae342d9765ee38e16743003eb

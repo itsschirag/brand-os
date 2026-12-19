@@ -1,0 +1,11 @@
+schema_version: 1
+id: kids
+name: Kids
+version: '0.2'
+extends: sample
+colors:
+  glow:
+    value: '#F2C14E'
+    status: flexible
+    reason: Brighter for kids
+    role: support

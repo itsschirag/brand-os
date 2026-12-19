@@ -23,14 +23,15 @@ brandos-studio = "brandos.studio.agent_cli:main"
 # The program's data ships inside the wheel under brandos/_data, so an install without -e finds it (FR-P0-02).
 # home.program_home() looks there after BRANDOS_HOME and the source checkout. // OQ-P0-09 assumption
 packages = [
-    "brandos", "brandos.adapters", "brandos.studio",
+    "brandos", "brandos.adapters", "brandos.studio", "brandos.builder",
     "brandos._data.rules", "brandos._data.rules.evidence", "brandos._data.rules.conflicts",
-    "brandos._data.art", "brandos._data.studio", "brandos._data.brands.sample", "brandos._data.brands.sample.references",
+    "brandos._data.art", "brandos._data.builder", "brandos._data.studio", "brandos._data.brands.sample", "brandos._data.brands.sample.references",
 ]
 
 [tool.setuptools.package-dir]
 "brandos._data.rules" = "rules"
 "brandos._data.art" = "art"
+"brandos._data.builder" = "builder"
 "brandos._data.studio" = "studio"
 "brandos._data.brands.sample" = "brands/sample"
 
@@ -39,6 +40,7 @@ packages = [
 "brandos._data.rules.evidence" = ["*.yaml"]
 "brandos._data.rules.conflicts" = ["*.yaml"]
 "brandos._data.art" = ["*.yaml"]
+"brandos._data.builder" = ["*.yaml"]
 "brandos._data.studio" = ["*.yaml"]
 "brandos._data.brands.sample" = ["*.yaml"]
 "brandos._data.brands.sample.references" = ["*"]

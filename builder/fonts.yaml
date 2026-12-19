@@ -1,0 +1,16 @@
+# Open-licence font families the type step suggests from (FR-BB-06, ADR-010). Shape: brandos.models.FontCatalog.
+# Add a family ONLY after reading its licence at license_source yourself, and record when (checked) and who
+# (checked_by). Never copy a licence from memory or another list. Brand OS never says a font is clear to use: every
+# suggestion tells the person to confirm the licence at its source (BR-BB-03).
+#
+# One entry looks like this (field names only; fill every value from the source you read):
+#   - family: <family name as published>
+#     category: serif | sans | slab | mono | display | script | handwriting
+#     voice: [<voice tags, such as warm, technical>]
+#     scripts: [<writing systems covered, such as latin>]
+#     license: <SPDX id from models.FontLicense>
+#     license_source: https://<the page holding the licence text>
+#     checked: YYYY-MM-DD
+#     checked_by: <who read it>
+schema_version: 1
+fonts: []

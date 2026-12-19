@@ -1,0 +1,14 @@
+id: p0002
+path: colors.ink
+old_value: '#1C1B19'
+new_value: '#000000'
+reason: Pure black
+evidence: []
+proposed_by: fixture-agent
+created: '2026-12-19T15:44:19.044886+00:00'
+base_version: '1.1'
+status: rejected
+findings:
+- severity: warning
+  rule: not-color-alone
+  message: lead and alert look alike with protanopia (distance 6.4); add a label, icon or shape

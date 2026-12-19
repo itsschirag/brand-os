@@ -26,14 +26,20 @@ from .models import (
     MAX_EXTENDS_DEPTH,
     SCHEMA_VERSION,
     BrandRef,
+    Change,
+    ChangeSet,
     Company,
     Config,
     Core,
     Decision,
     Finding,
+    Logo,
+    LogoVersion,
     Pattern,
     Patterns,
     Proposal,
+    Rival,
+    RivalExample,
     Rule,
     Slug,
     Strict,
@@ -890,3 +896,50 @@ class Store:
                     reason=reason, decided_by=decided_by, date=_now(), version=target.version, core_sha256=_sha(text)))
                 _write(folder / "core.yaml", None, text)
                 return target_view
+
+    # --- Phase 0.5 seams (ADR-007 to ADR-009). Lane A fills the bodies; signatures are pinned by
+    # tests/test_bb_waist.py. The person-only writers below are named only here and in cli.py.
+
+    def propose_changes(self, brand: str, changes: list[Change | dict], reason: str, evidence: list[str],
+                        proposed_by: str) -> ChangeSet:
+        """Record several changes as one proposal, decided as one (FR-BB-09, ADR-007, ADR-008). The changes are
+        applied in memory to own(brand), validated whole and checked with check_core before the set is saved; a
+        schema or Core failure saves nothing. A locked change needs its own evidence (OQ-BB-04). Shares the p<n> id
+        sequence with propose(). approve, preview and reject take a change set's id like any proposal's."""
+        raise NotImplementedError("lane A: FR-BB-09")
+
+    def rivals(self, brand: str) -> list[Rival]:
+        """The brand's rival records, sorted by id: its own rivals/ folder when it has one, else the nearest parent's
+        (whole folder, FR-BB-12, ADR-009). Each record's folder name equals its id."""
+        raise NotImplementedError("lane A: FR-BB-12")
+
+    def add_rival(self, brand: str, rival: Rival) -> Path:
+        """Person only (FR-BB-13): create rivals/<rival.id>/rival.yaml in the brand's own folder; refuse an existing
+        id. Returns the file written."""
+        raise NotImplementedError("lane A: FR-BB-13")
+
+    def add_rival_example(self, brand: str, rival: str, example: RivalExample, source: Path | None = None) -> Rival:
+        """Person only (FR-BB-13): add an example to the brand's own rival. A file example copies `source` into the
+        rival folder as example.file (never overwriting, at most MAX_ASSET_BYTES); a link example takes no source.
+        Returns the updated record."""
+        raise NotImplementedError("lane A: FR-BB-13")
+
+    def logo(self, brand: str) -> tuple[Path, Logo] | None:
+        """The logo folder and its logo.yaml: the brand's own logo/ when it has one, else the nearest parent's
+        (// OQ-BB-08 assumption); None when no brand in the chain has one (FR-BB-07, ADR-009)."""
+        raise NotImplementedError("lane A: FR-BB-07")
+
+    def add_logo_version(self, brand: str, version: LogoVersion, source: Path) -> Logo:
+        """Person only (FR-BB-07): copy `source` into the brand's own logo/ as version.file (never overwriting, at
+        most MAX_ASSET_BYTES) and add the version to logo.yaml, creating it when missing. Its colors and background
+        must be keys of the resolved core's colors."""
+        raise NotImplementedError("lane A: FR-BB-07")
+
+    def set_logo_size(self, brand: str, min_size_px: int, clear_space: float) -> Logo:
+        """Person only (FR-BB-07): set the minimum size and clear space in the brand's own logo.yaml."""
+        raise NotImplementedError("lane A: FR-BB-07")
+
+    def start_patterns(self, brand: str, patterns: Patterns) -> Path:
+        """Person only (FR-BB-08): write the brand's own patterns.yaml from a starter draft, only when it has none
+        or holds no patterns (brandos init writes an empty one). Validated against the resolved core first."""
+        raise NotImplementedError("lane A: FR-BB-08")

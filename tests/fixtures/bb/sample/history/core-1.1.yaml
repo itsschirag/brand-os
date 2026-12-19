@@ -1,0 +1,85 @@
+schema_version: 1
+id: sample
+name: Moorlamp
+version: '1.1'
+strategy:
+  audience:
+    value: Renters who want good lighting they can keep for years
+    status: locked
+    reason: Often move home and replace cheap lamps
+  positioning:
+    value: The home lamp designed to be repaired
+    status: locked
+    reason: Invented rivals sell on style or price
+  promise:
+    value: Every part can be replaced at home
+    status: locked
+    reason: Makes the positioning provable
+voice:
+  tone:
+    value: Plain, warm and practical
+    status: flexible
+    reason: Repair should feel easy
+  avoid:
+    value: Guilt about waste
+    status: flexible
+    reason: Encouragement suits the promise better
+colors:
+  lead:
+    value: '#1F5C4A'
+    status: locked
+    reason: Calm and lasting; no listed rival leads with green
+    role: lead
+  glow:
+    value: '#E9A43E'
+    status: flexible
+    reason: Suggests lamplight
+    role: support
+  ink:
+    value: '#1C1B19'
+    status: flexible
+    reason: Softer than pure black
+    role: neutral
+  paper:
+    value: '#FAF6EE'
+    status: flexible
+    reason: Warm background
+    role: neutral
+  alert:
+    value: '#B3261E'
+    status: flexible
+    reason: Reserved for errors
+    role: functional
+type:
+  display:
+    value: Fraunces
+    status: flexible
+    reason: Characterful headings
+  body:
+    value: Inter
+    status: flexible
+    reason: Clear at small sizes
+pairs:
+- foreground: ink
+  background: paper
+  use: text
+- foreground: lead
+  background: paper
+  use: text
+- foreground: paper
+  background: lead
+  use: text
+- foreground: ink
+  background: glow
+  use: text
+- foreground: alert
+  background: paper
+  use: text
+competitors:
+- name: Rival A
+  lead_color: '#1D3F8F'
+- name: Rival B
+  lead_color: '#D9482B'
+- name: Rival C
+  lead_color: '#222222'
+art: {}

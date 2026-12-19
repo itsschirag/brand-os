@@ -4,9 +4,11 @@ brandos.toml and company.yaml. Unknown or malformed data is rejected.
 This module is the one schema (ADR-002). It holds shapes and closed vocabularies only: no file access.
 """
 import re
-from typing import Annotated, Literal
+from datetime import date
+from typing import Annotated, Literal, get_args
+from urllib.parse import urlsplit
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field, model_validator
+from pydantic import AfterValidator, BaseModel, ConfigDict, Discriminator, Field, Tag, model_validator
 
 from .color import normalize
 
@@ -206,6 +208,8 @@ class Decision(Strict):
     date: Line
     version: Line  # the brand version after the decision (unchanged for a rejection)
     core_sha256: str | None = None  # hash of core.yaml as written, to notice later hand edits
+    # A change set's changes with their old values; absent (None, so never dumped) for a single path (ADR-007).
+    changes: "list[Change] | None" = None
 
 
 class Reference(Strict):
@@ -305,4 +309,330 @@ class Company(Strict):
             if p.id in seen:
                 raise ValueError(f"people has the id '{p.id}' twice")
             seen.add(p.id)
+        return self
+
+
+# --- Phase 0.5: shared field types (ADR-009) --------------------------------------------------------------
+
+def _http_url(value: str) -> str:
+    """An http or https link with a host. Anything else (file:, javascript:, data:, a bare path) is refused."""
+    if _UNSAFE.search(value) or any(c.isspace() for c in value):
+        raise ValueError("must be a link without spaces or control characters")
+    parts = urlsplit(value)
+    if parts.scheme not in ("http", "https") or not parts.hostname:
+        raise ValueError("must be an http:// or https:// link with a host")
+    return value
+
+
+def _day(value: str) -> str:
+    try:
+        date.fromisoformat(value)
+    except ValueError:
+        raise ValueError("must be a real date written YYYY-MM-DD") from None
+    return value
+
+
+Url = Annotated[str, Field(min_length=10, max_length=2000), AfterValidator(_http_url)]
+Day = Annotated[str, Field(pattern=r"^\d{4}-\d{2}-\d{2}$"), AfterValidator(_day)]
+_FILE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,119}$")
+
+
+def FileName(types: tuple[str, ...]):  # noqa: N802 - a type factory, used like a type
+    """A plain file name inside the record's own folder: no folder part, no '..', no leading dot, and one of the
+    given extensions (lower case). The store copies a person's file in under this name (ADR-009)."""
+    def check(value: str) -> str:
+        if not _FILE.fullmatch(value) or ".." in value:
+            raise ValueError("must be a plain file name (letters, digits, '.', '_' and '-', no folders)")
+        if value.rsplit(".", 1)[-1] not in types or "." not in value:
+            raise ValueError(f"must end in one of: {', '.join('.' + t for t in types)}")
+        return value
+    return Annotated[str, AfterValidator(check)]
+
+
+# --- Phase 0.5: change sets (FR-BB-09, ADR-007, ADR-008) --------------------------------------------------
+
+ITEM_SECTIONS = ("strategy", "voice", "colors", "type", "art")  # sections whose keys a change sets, adds or removes
+NAME_PATH = "name"            # the brand's name: settable only in a change set (FR-BB-03)
+CHANGE_SET_PATH = "+"         # Decision.path and ChangeSet.path of a change set; its paths are in `changes`
+MAX_CHANGES = 60              # most changes in one set: a full palette, pairs and type fit comfortably
+_ITEM_PATH = re.compile(rf"^({'|'.join(ITEM_SECTIONS)})\.[a-z][a-z0-9_-]*$")
+Evidence = Annotated[list[Line], Field(max_length=20)]
+
+
+def _item_path(value: str) -> str:
+    if not _ITEM_PATH.fullmatch(value) or len(value) > 120:
+        raise ValueError(f"'{value}' is not an item path such as colors.lead; sections: {', '.join(ITEM_SECTIONS)}")
+    return value
+
+
+def _set_path(value: str) -> str:
+    return value if value == NAME_PATH else _item_path(value)
+
+
+ItemPath = Annotated[str, AfterValidator(_item_path)]
+SetPath = Annotated[str, AfterValidator(_set_path)]
+
+
+class SetValue(Strict):
+    """Change one value: an item's value at 'section.key', exactly as propose_change does (the item keeps its status
+    and role), or the brand's name at 'name'. A locked item needs evidence on this change (OQ-BB-04)."""
+    op: Literal["set"]
+    path: SetPath
+    value: Text
+    old: Text | None = None  # the value when proposed, filled by the store and compared again at approval
+    evidence: Evidence = []
+
+
+class AddItem(Strict):
+    """Add a key the resolved brand does not have: a Color under colors, an Item in any other section."""
+    op: Literal["add"]
+    path: ItemPath
+    item: Color | Item
+    evidence: Evidence = []
+
+    @model_validator(mode="after")
+    def _color_under_colors(self):
+        if self.path.startswith("colors.") != isinstance(self.item, Color):
+            raise ValueError("a color (with a role) is added under colors, an item without a role anywhere else")
+        return self
+
+
+class RemoveItem(Strict):
+    """Remove a key from the brand's own record. A sub-brand cannot remove a key only its parent holds (OQ-P0-08)."""
+    op: Literal["remove"]
+    path: ItemPath
+    old: Color | Item | None = None  # the removed item, filled by the store
+    evidence: Evidence = []
+
+
+class ReplacePairs(Strict):
+    """Replace the brand's pairs list whole (on a sub-brand: the child's own list, which replaces the parent's)."""
+    op: Literal["replace"]
+    path: Literal["pairs"]
+    value: list[Pair] = Field(min_length=1)
+    old: list[Pair] | None = None
+
+
+class ReplaceCompetitors(Strict):
+    """Replace the brand's competitors list whole (the colour check's source, FR-BB-11)."""
+    op: Literal["replace"]
+    path: Literal["competitors"]
+    value: list[Competitor] = Field(max_length=50)
+    old: list[Competitor] | None = None
+
+
+def _change_tag(value) -> str | None:
+    get = value.get if isinstance(value, dict) else lambda k: getattr(value, k, None)
+    op = get("op")
+    return f"replace-{get('path')}" if op == "replace" else op
+
+
+Change = Annotated[
+    Annotated[SetValue, Tag("set")] | Annotated[AddItem, Tag("add")] | Annotated[RemoveItem, Tag("remove")]
+    | Annotated[ReplacePairs, Tag("replace-pairs")] | Annotated[ReplaceCompetitors, Tag("replace-competitors")],
+    Discriminator(_change_tag, custom_error_type="change",
+                  custom_error_message="a change needs op set, add or remove, or op replace with path pairs or competitors"),
+]
+
+
+def change_summary(changes: list) -> str:
+    """One line naming every change, such as '3 changes: set colors.lead, remove colors.glow, replace pairs'.
+    Decision.new_value of a change set (ADR-007); cut to fit a Line."""
+    head = f"{len(changes)} change{'' if len(changes) == 1 else 's'}: "
+    text = head + ", ".join(f"{c.op} {c.path}" for c in changes)
+    return text if len(text) <= 500 else text[:496] + " ..."
+
+
+class ChangeSet(Strict):
+    """Several changes proposed, approved, rejected and rolled back as one decision (FR-BB-09, ADR-007, ADR-008).
+
+    Stored in proposals/ as p<n>.yaml in the same id sequence as Proposal and told apart by `kind`: a proposal file
+    with a `kind` key is a ChangeSet, any other a Proposal. Written with model_dump(exclude_none=True). The
+    properties path, old_value and new_value let readers that only know Proposal show it as one line.
+    """
+    kind: Literal["change_set"]
+    id: Slug
+    changes: list[Change] = Field(min_length=1, max_length=MAX_CHANGES)
+    reason: Line
+    evidence: Evidence = []  # context for the person; a locked change needs its own (OQ-BB-04)
+    proposed_by: Line
+    created: Line
+    base_version: Line  # the brand version the set was made against
+    status: Literal["open", "approved", "rejected"] = "open"
+    findings: list[Finding] = []
+
+    @model_validator(mode="after")
+    def _one_change_per_path(self):
+        seen: set[str] = set()
+        for c in self.changes:
+            if c.path in seen:
+                raise ValueError(f"'{c.path}' is changed twice; one change per path")
+            seen.add(c.path)
+        return self
+
+    @property
+    def path(self) -> str:
+        return CHANGE_SET_PATH
+
+    @property
+    def old_value(self) -> str:
+        return self.base_version
+
+    @property
+    def new_value(self) -> str:
+        return change_summary(self.changes)
+
+
+AnyProposal = Proposal | ChangeSet  # what Store.proposals() returns from Phase 0.5 on
+Decision.model_rebuild()
+
+
+# --- Phase 0.5: rival reference sets (FR-BB-11, FR-BB-12, ADR-009) ----------------------------------------
+
+RIVAL_FILE_TYPES = ("png", "jpg", "jpeg", "webp", "gif", "svg", "pdf")
+LOGO_FILE_TYPES = ("svg", "png")
+MAX_ASSET_BYTES = 20 * 1024 * 1024  # the largest file the store copies into a brand folder
+ExampleKind = Literal["ad", "page", "post", "packaging", "other"]
+
+
+class RivalExample(Strict):
+    """One piece of a rival's real work: a file kept beside rival.yaml, or a link (http/https only). Evidence for
+    review, never a template (BR-BB-04). Added by a person (OQ-BB-03)."""
+    file: FileName(RIVAL_FILE_TYPES) | None = None
+    link: Url | None = None
+    kind: ExampleKind
+    source: Url      # where the person found it
+    seen: Day        # when they saw it there
+    added_by: Line
+    note: Line | None = None
+
+    @model_validator(mode="after")
+    def _file_or_link(self):
+        if (self.file is None) == (self.link is None):
+            raise ValueError("an example is either a file or a link")
+        return self
+
+
+class Rival(Strict):
+    """brands/<id>/rivals/<rival-id>/rival.yaml (FR-BB-11). core.competitors stays the colour check's source."""
+    schema_version: Literal[1]
+    id: Slug
+    name: Line
+    lead_color: Hex
+    site: Url | None = None
+    positioning: Text | None = None  # in the rival's own words
+    notes: Text | None = None
+    examples: list[RivalExample] = []
+
+    @model_validator(mode="after")
+    def _unique_files(self):
+        files = [e.file for e in self.examples if e.file]
+        if len(files) != len(set(files)):
+            raise ValueError("two examples name the same file")
+        return self
+
+
+# --- Phase 0.5: logo (FR-BB-07, ADR-009) -------------------------------------------------------------------
+
+LogoKind = Literal["full-color", "one-color", "reversed"]
+REQUIRED_LOGO_KINDS: tuple[str, ...] = get_args(LogoKind)  # each needs at least one version (check_logo)
+
+
+class LogoVersion(Strict):
+    """One logo file in brands/<id>/logo/."""
+    id: Slug
+    kind: LogoKind
+    file: FileName(LOGO_FILE_TYPES)
+    colors: list[Slug] = []           # keys in core.colors this version uses
+    background: Slug | None = None    # key in core.colors it is shown on
+    note: Line | None = None
+
+
+class Logo(Strict):
+    """brands/<id>/logo/logo.yaml. Sizes stay unset until a person sets them; check_logo reports what is missing."""
+    schema_version: Literal[1]
+    versions: list[LogoVersion] = []
+    min_size_px: int | None = Field(default=None, ge=8, le=4096)
+    clear_space: float | None = Field(default=None, gt=0, le=2)  # a fraction of the logo's height
+
+    @model_validator(mode="after")
+    def _unique(self):
+        for what in ("id", "file"):
+            values = [getattr(v, what) for v in self.versions]
+            if len(values) != len(set(values)):
+                raise ValueError(f"two logo versions have the same {what}")
+        return self
+
+
+# --- Phase 0.5: builder program data (FR-BB-01, FR-BB-06, ADR-010) ----------------------------------------
+
+Step = Literal["strategy", "rivals", "name", "voice", "colors", "type", "art", "logo", "patterns", "book"]
+STEP_ORDER: tuple[str, ...] = get_args(Step)  # the order the builder runs (FR-BB-01)
+DIALOGUE_STEPS: tuple[str, ...] = ("strategy", "name", "voice", "colors", "type", "logo")  # builder/<step>.yaml
+QuestionKind = Literal["text", "one", "many", "color", "list"]
+
+
+class BuilderQuestion(Strict):
+    id: Slug
+    ask: Text                     # in plain words
+    why: Text
+    kind: QuestionKind            # one/many: pick from options; text, color (a hex), list (several lines): free
+    options: dict[Slug, Line] = {}
+    multi: int | None = Field(default=None, ge=2, le=10)  # most answers for kind many
+    fills: Line | None = None     # the core path the answer fills, such as strategy.audience: prefill and confirm
+
+    @model_validator(mode="after")
+    def _options_when_closed(self):
+        if (self.kind in ("one", "many")) != bool(self.options):
+            raise ValueError("options are given exactly when kind is one or many")
+        if self.multi is not None and self.kind != "many":
+            raise ValueError("multi is only for kind many")
+        return self
+
+
+class BuilderDialogue(Strict):
+    """builder/<step>.yaml: the questions for one builder step and the rule ids the step applies (FR-BB-01)."""
+    schema_version: Literal[1]
+    step: Step
+    rules: list[Slug] = Field(min_length=1)
+    questions: list[BuilderQuestion] = Field(min_length=1)
+    after: Text                   # what the agent does with the answers
+
+    @model_validator(mode="after")
+    def _valid(self):
+        if self.step not in DIALOGUE_STEPS:
+            raise ValueError(f"step '{self.step}' has no builder dialogue; dialogues: {', '.join(DIALOGUE_STEPS)}")
+        ids = [q.id for q in self.questions]
+        if len(ids) != len(set(ids)):
+            raise ValueError("two questions have the same id")
+        return self
+
+
+FontCategory = Literal["serif", "sans", "slab", "mono", "display", "script", "handwriting"]
+# SPDX ids accepted as open font licences. Adding one is a CR (ADR-010).
+FontLicense = Literal["OFL-1.1", "OFL-1.1-RFN", "OFL-1.1-no-RFN", "Apache-2.0", "MIT", "CC0-1.0"]
+
+
+class Font(Strict):
+    """One family in builder/fonts.yaml. Listed only when a developer read its licence at license_source on
+    `checked` (FR-BB-06, ADR-010). Brand OS never says a font is clear to use (BR-BB-03)."""
+    family: Line
+    category: FontCategory
+    voice: list[Slug] = Field(min_length=1)    # voice tags it suits, such as warm or technical
+    scripts: list[Slug] = Field(min_length=1)  # writing systems covered, such as latin or cyrillic
+    license: FontLicense
+    license_source: Url
+    checked: Day
+    checked_by: Line
+
+
+class FontCatalog(Strict):
+    schema_version: Literal[1]
+    fonts: list[Font] = []
+
+    @model_validator(mode="after")
+    def _unique_families(self):
+        names = [f.family.casefold() for f in self.fonts]
+        if len(names) != len(set(names)):
+            raise ValueError("a font family is listed twice")
         return self

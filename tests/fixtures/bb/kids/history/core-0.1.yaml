@@ -1,0 +1,5 @@
+schema_version: 1
+id: kids
+name: Kids
+version: '0.1'
+extends: sample
