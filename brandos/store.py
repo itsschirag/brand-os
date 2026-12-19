@@ -1,4 +1,5 @@
-"""Reads and writes brand files. The only code that can change a Core."""
+"""Reads and writes brand files. The only code that can change a Core, and the only writer of brand files and
+company.yaml (BR-P0-04, ADR-006). Owned by lane C in Wave 1; the seams below were landed by the architect."""
 import hashlib
 import os
 import re
@@ -11,17 +12,21 @@ from typing import Any, Literal
 import yaml
 from pydantic import BaseModel, Field, ValidationError
 
+from . import config as settings
 from .art import Catalog, Dialogue
 from .checks import check_core
 from .color import normalize
-from .models import Core, Decision, Finding, Patterns, Proposal, Rule, Slug, Strict, Text
+from .errors import BrandError
+from .home import program_home
+from .layout import BRANDS, find_company_root
+from .models import BrandRef, Company, Config, Core, Decision, Finding, Patterns, Proposal, Rule, Slug, Strict, SubBrand, Text
 
 try:
     import fcntl
 except ImportError:  # Windows: no advisory locks; single-user use only
     fcntl = None  # type: ignore[assignment]
 
-ROOT = Path(os.environ.get("BRANDOS_HOME") or Path(__file__).resolve().parent.parent)
+ROOT = program_home()
 LOCAL = Path(".brand-os") / "brands"  # a project's own brands
 SECTIONS = ("strategy", "voice", "colors", "type", "art")
 ART_KEYS = ("medium", "style", "system")  # art entries a proposal may add
@@ -30,10 +35,6 @@ SLUG = re.compile(r"[a-z][a-z0-9_-]*")
 _old_umask = os.umask(0o022)
 os.umask(_old_umask)
 NEW_FILE_MODE = 0o666 & ~_old_umask
-
-
-class BrandError(ValueError):
-    """A problem the caller can fix; the message is safe to show."""
 
 
 def find_local(start: Path | None = None) -> Path | None:
@@ -46,10 +47,13 @@ def find_local(start: Path | None = None) -> Path | None:
 
 
 def brands_dir(root: Path = ROOT) -> Path:
-    """Where brands live, in order: BRANDOS_BRANDS; the nearest .brand-os/brands from the current folder upward;
-    ./.brand-os/brands when BRANDOS_PROJECT is set (the plugin); otherwise the bundled brands/ folder."""
+    """Where brands live, in order: BRANDOS_BRANDS; <company root>/brands when a company root is found (FR-P0-06);
+    the nearest .brand-os/brands from the current folder upward; ./.brand-os/brands when BRANDOS_PROJECT is set
+    (the plugin); otherwise the bundled brands/ folder."""
     if env := os.environ.get("BRANDOS_BRANDS"):
         return Path(env)
+    if company := find_company_root():
+        return company / BRANDS
     if found := find_local():
         return found
     if os.environ.get("BRANDOS_PROJECT"):
@@ -215,15 +219,45 @@ class Conflict(Strict):
 
 
 class Store:
-    def __init__(self, root: Path = ROOT, brands: Path | None = None):
+    def __init__(self, root: Path = ROOT, brands: Path | None = None, company: Path | None = None):
+        """root: the program's data (rules, art, template). brands: an explicit brands folder. company: an explicit
+        company root (the folder holding brandos.toml); otherwise it is discovered (FR-P0-06, ADR-003)."""
         self.root = Path(root)
         self._brands = Path(brands) if brands else None
+        self._company = Path(company) if company else None
         self._rules_cache: tuple | None = None
 
     @property
     def brands_dir(self) -> Path:
         """Resolved on every use, so brands created after start-up are found."""
-        return self._brands or brands_dir(self.root)
+        if self._brands:
+            return self._brands
+        if self._company:
+            return self._company / BRANDS
+        return brands_dir(self.root)
+
+    # --- company level (seams: ADR-003, ADR-005)
+    @property
+    def company_root(self) -> Path | None:
+        """The company repo root, or None outside a company repo (FR-P0-06)."""
+        return self._company or find_company_root()
+
+    @property
+    def config(self) -> Config:
+        """The company's brandos.toml, or Config() when there is none (FR-P0-03, BR-P0-03). Every check reads its
+        thresholds and switched-off rules from here, however it is reached (BR-P0-02, ADR-005)."""
+        return settings.load_config(self.company_root)
+
+    def company(self) -> Company | None:
+        """company.yaml validated against this store's brands, or None when there is none (FR-P0-05)."""
+        return settings.load_company(self.company_root, self.brands())
+
+    def new_company(self, root: Path, company: Company) -> Path:
+        """Create <root>/company.yaml; refuse when it exists (FR-P0-11, BR-P0-04). Used by brandos init.
+
+        STUB (lane C).
+        """
+        raise NotImplementedError("Store.new_company: lane C")
 
     # --- brands
     def _dir(self, brand: str) -> Path:
@@ -238,8 +272,14 @@ class Store:
         return sorted(p.parent.name for p in self.brands_dir.glob("*/core.yaml")
                       if SLUG.fullmatch(p.parent.name) and p.is_file())
 
-    def new(self, brand: str, name: str) -> Path:
-        """Start a brand from the sample's shape. A person must then replace every value."""
+    def new(self, brand: str, name: str, extends: str | None = None) -> Path:
+        """Start a brand from the sample's shape. A person must then replace every value.
+
+        With extends: a sub-brand file holding only schema_version, id, name, version and extends (FR-P0-12);
+        the parent must exist. STUB (lane C) for extends.
+        """
+        if extends is not None:
+            raise NotImplementedError("Store.new(extends=...): lane C")
         if not SLUG.fullmatch(brand):
             raise BrandError(f"'{brand}' is not a valid brand id (lower case letters, digits, - and _)")
         template = self.root / "brands" / "sample" / "core.yaml"
@@ -261,6 +301,39 @@ class Store:
             raise BrandError(f"{path} has id '{core.id}' but is in folder '{brand}'")
         return core
 
+    def own(self, brand: str) -> Core | SubBrand:
+        """The brand's core.yaml exactly as stored: a Core for a main brand, a SubBrand for a sub-brand. Every write
+        path starts from this, never from core(), so a resolved view is never written (FR-P0-08, ADR-004).
+
+        STUB (lane C).
+        """
+        raise NotImplementedError("Store.own: lane C")
+
+    def lineage(self, brand: str) -> list[BrandRef]:
+        """The brand and each ancestor with the version read, child first (FR-P0-10). Every adapter output for a
+        brand names these. A main brand gives one entry.
+
+        Lane C adds the ancestors of a sub-brand.
+        """
+        core = self.core(brand)
+        return [BrandRef(id=core.id, version=core.version)]
+
+    def projects(self, brand: str) -> list[str]:
+        """Project ids: folders under <brand>/projects/ whose names are valid slugs, sorted (FR-P0-07).
+
+        STUB (lane C).
+        """
+        raise NotImplementedError("Store.projects: lane C")
+
+    def migrate(self, brand: str | None = None) -> list[Path]:
+        """Upgrade the brand's files (or every brand's, and company.yaml) to SCHEMA_VERSION in place, keeping a copy
+        of each changed file in history/. Returns the files changed; empty when current. A newer schema_version
+        than this program knows is a BrandError (FR-P0-14).
+
+        STUB (lane C).
+        """
+        raise NotImplementedError("Store.migrate: lane C")
+
     def edited_by_hand(self, brand: str) -> str | None:
         """A warning if core.yaml differs from what the last decision wrote."""
         last = next((d for d in reversed(self.decisions(brand)) if d.core_sha256), None)
@@ -280,6 +353,7 @@ class Store:
         files = sorted(folder.glob("*.yaml"))
         if not files:
             raise BrandError(f"no rule files in {folder}")
+        files += settings.company_rule_files(self.company_root, self.config)  # FR-P0-04
         return files, sorted((folder / "evidence").glob("*.yaml")), folder / "conflicts" / "conflicts.yaml"
 
     def _load_rules(self) -> tuple[list[Rule], list[Conflict]]:
@@ -345,8 +419,11 @@ class Store:
         return rules, conflicts
 
     def rules(self, stage: str | None = None, engine: str | None = None) -> list[Rule]:
+        """Switched-on rules (FR-P0-03), filtered by stage and engine."""
         rules, _ = self._load_rules()
-        return [r for r in rules if (not stage or stage in r.stages) and (not engine or engine in r.engines)]
+        config = self.config
+        settings.check_rule_ids(config, {r.id for r in rules})
+        return [r for r in settings.active_rules(rules, config) if (not stage or stage in r.stages) and (not engine or engine in r.engines)]
 
     def conflicts(self, rule_ids: set[str] | None = None) -> list[Conflict]:
         """Rated disagreements between rules, optionally only those touching the given rules."""
@@ -365,7 +442,7 @@ class Store:
         if not path.exists():
             return None
         found = _validated(Patterns, _read(path), str(path))
-        core, rule_ids = self.core(brand), {r.id for r in self.rules()}
+        core, rule_ids = self.core(brand), {r.id for r in self._load_rules()[0]}  # a pattern may name a rule that is off
         ids = [p.id for p in found.patterns]
         if len(ids) != len(set(ids)):
             raise BrandError("patterns.yaml has duplicate pattern ids")
@@ -445,7 +522,7 @@ class Store:
             raise BrandError(f"{path} is locked, so the proposal needs evidence")
         fields: dict[str, Any] = {"path": path, "old_value": old, "new_value": new_value, "reason": reason.strip(),
                                   "evidence": evidence, "proposed_by": proposed_by, "created": _now(),
-                                  "base_version": core.version, "findings": check_core(changed)}
+                                  "base_version": core.version, "findings": check_core(changed, self.config)}
         _validated(Proposal, {"id": "p0000", **fields}, "proposal")
         with _locked(folder):
             taken = [int(m.group(1)) for f in self._proposal_files(brand) if (m := re.fullmatch(r"p(\d+)", f.stem))]
@@ -479,7 +556,7 @@ class Store:
         if current != p.old_value or later:
             raise BrandError(f"{p.path} has changed since {p.id} was made; reject it and propose it again")
         changed.version = self._next_version(core, status)
-        return p, changed, status, check_core(changed)
+        return p, changed, status, check_core(changed, self.config)
 
     @staticmethod
     def _next_version(core: Core, status: str) -> str:
@@ -556,7 +633,7 @@ class Store:
         target = _validated(Core, _read(folder / "history" / f"core-{version}.yaml"), f"history version {version}")
         seen = [current.version, *(d.version for d in self.decisions(brand)), *self.history(brand)]
         target.version = f"{max(int(v.split('.')[0]) for v in seen) + 1}.0"  # always move forward
-        return current, target, check_core(target)
+        return current, target, check_core(target, self.config)
 
     def rollback(self, brand: str, version: str, decided_by: str, reason: str) -> Core:
         """Restore a saved version as a new, higher version. Open proposals made before it become stale."""

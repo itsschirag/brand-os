@@ -2,12 +2,15 @@
 from itertools import combinations
 
 from .color import CVD, contrast, distance, normalize
-from .models import Core, DesignPair, Finding, Pattern
+from .models import Config, Core, DesignPair, Finding, Pattern
 
 MIN_CONTRAST = {"text": 4.5, "large_text": 3.0, "ui": 3.0}  # WCAG 2.2 AA
 # House heuristics on the 0-100 OKLab scale. Tune them against real brands.
 MIN_COMPETITOR_DISTANCE = 10.0
 MIN_CVD_DISTANCE = 8.0
+# Every check takes the company Config (ADR-005). None means Config(), today's values above. Lane B makes the
+# thresholds come from config.thresholds and drops findings citing a rule that is off (FR-P0-03); until then the
+# config argument is accepted and not yet used.
 
 
 def _contrast(fg: str, bg: str, use: str, label: str) -> list[Finding]:
@@ -18,7 +21,7 @@ def _contrast(fg: str, bg: str, use: str, label: str) -> list[Finding]:
     return [Finding(severity="error", rule="readable-contrast", message=f"{label}: contrast {shown:.2f}:1, needs {need}:1 for {use}")]
 
 
-def check_core(core: Core) -> list[Finding]:
+def check_core(core: Core, config: Config | None = None) -> list[Finding]:
     """Check a brand's own palette."""
     out: list[Finding] = []
     for p in core.pairs:
@@ -47,7 +50,8 @@ def font_family(value: str) -> str:
     return value.split(",", maxsplit=1)[0].strip().strip("'\"").strip()
 
 
-def check_design(core: Core, retired: dict[str, str], colors: list[str], pairs: list[DesignPair], fonts: list[str]) -> list[Finding]:
+def check_design(core: Core, retired: dict[str, str], colors: list[str], pairs: list[DesignPair], fonts: list[str],
+                 config: Config | None = None) -> list[Finding]:
     """Compare values found in a piece of work with the approved Core. Values outside the brand fail."""
     bad = []
     for i, c in enumerate(colors):
@@ -86,7 +90,7 @@ def check_design(core: Core, retired: dict[str, str], colors: list[str], pairs: 
 
 
 def check_pattern(core: Core, pattern: Pattern, colors: list[str], pairs: list[DesignPair], fonts: list[str],
-                  size: str | None = None) -> list[Finding]:
+                  size: str | None = None, config: Config | None = None) -> list[Finding]:
     """Flag brand values that the pattern does not use. Values outside the brand are left to check_design."""
     out: list[Finding] = []
     # Two brand keys may share one value (display and body both Inter): the value fits if ANY of its keys is listed.

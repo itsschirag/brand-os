@@ -1,4 +1,8 @@
-"""The shape of a Brand Core. Unknown or malformed data is rejected."""
+"""The shape of every file Brand OS reads: brand cores, sub-brands, patterns, proposals, decisions, rules,
+brandos.toml and company.yaml. Unknown or malformed data is rejected.
+
+This module is the one schema (ADR-002). It holds shapes and closed vocabularies only: no file access.
+"""
 import re
 from typing import Annotated, Literal
 
@@ -6,7 +10,11 @@ from pydantic import AfterValidator, BaseModel, ConfigDict, Field, model_validat
 
 from .color import normalize
 
+SCHEMA_VERSION = 1  # the file format version this program writes (FR-P0-14)
 Status = Literal["locked", "flexible", "experimental"]
+# Inheritance strictness, weakest first: a sub-brand item takes the strictest status in its chain (FR-P0-09, ADR-004).
+STATUS_ORDER: tuple[Status, ...] = ("experimental", "flexible", "locked")
+MAX_EXTENDS_DEPTH = 3  # most ancestors a sub-brand may have (FR-P0-08). // OQ-P0-06 assumption
 Use = Literal["text", "large_text", "ui"]
 
 # Control characters (C0, DEL, C1 including NEL), and Unicode line separators and bidi overrides,
@@ -65,10 +73,17 @@ class Competitor(Strict):
 
 
 class Core(Strict):
+    """A complete brand: the core.yaml of a main brand, or the resolved read-time view of a sub-brand.
+
+    `extends` is set only on a resolved sub-brand view and is never written to disk (exclude=True), so dumping a
+    Core can never turn a main brand into a sub-brand, or add `extends: null` to an existing file (BR-P0-03).
+    A resolved view must never be written back: store write paths start from Store.own() (FR-P0-08, ADR-004).
+    """
     schema_version: Literal[1]
     id: Slug
     name: Text
     version: str = Field(pattern=r"^\d+\.\d+$")
+    extends: Slug | None = Field(default=None, exclude=True)
     strategy: dict[Slug, Item]
     voice: dict[Slug, Item]
     colors: dict[Slug, Color]
@@ -89,6 +104,40 @@ class Core(Strict):
                 if ref not in self.colors:
                     raise ValueError(f"pairs refers to unknown color '{ref}'")
         return self
+
+
+class SubBrand(Strict):
+    """The core.yaml of a sub-brand on disk: its parent and only what differs from it (FR-P0-08, ADR-004).
+
+    Dict sections overlay the parent per key, the child's item replacing the parent's item whole. List sections
+    (pairs, competitors) replace the parent's list when set and inherit it when absent. // OQ-P0-04, OQ-P0-08 assumption
+    A file with an `extends` key is read as a SubBrand, any other core.yaml as a Core. The resolved view is a Core.
+    Write it with model_dump(exclude_defaults=True) so absent sections stay absent.
+    """
+    schema_version: Literal[1]
+    id: Slug
+    name: Text
+    version: str = Field(pattern=r"^\d+\.\d+$")
+    extends: Slug
+    strategy: dict[Slug, Item] = {}
+    voice: dict[Slug, Item] = {}
+    colors: dict[Slug, Color] = {}
+    type: dict[Slug, Item] = {}
+    art: dict[Slug, Item] = {}
+    pairs: list[Pair] | None = None
+    competitors: list[Competitor] | None = None
+
+    @model_validator(mode="after")
+    def _not_itself(self):
+        if self.extends == self.id:
+            raise ValueError(f"brand '{self.id}' cannot extend itself")
+        return self
+
+
+class BrandRef(Strict):
+    """One brand in a resolved view's lineage: which brand and which of its versions was read (FR-P0-10)."""
+    id: Slug
+    version: str = Field(pattern=r"^\d+\.\d+$")
 
 
 class Rule(Strict):
@@ -180,3 +229,71 @@ class Patterns(Strict):
     schema_version: Literal[1]
     version: str = Field(pattern=r"^\d+\.\d+$")
     patterns: list[Pattern]
+
+
+# --- company level: brandos.toml and company.yaml (FR-P0-03, FR-P0-05, ADR-002) -----------------------------
+
+class ContrastLimits(Strict):
+    """Minimum contrast ratio per use. Defaults are WCAG 2.2 AA, the same values as checks.MIN_CONTRAST."""
+    text: float = Field(default=4.5, ge=1, le=21)
+    large_text: float = Field(default=3.0, ge=1, le=21)
+    ui: float = Field(default=3.0, ge=1, le=21)
+
+
+class Thresholds(Strict):
+    """Check thresholds on the 0-100 OKLab scale. Defaults equal checks.MIN_CVD_DISTANCE and MIN_COMPETITOR_DISTANCE."""
+    contrast: ContrastLimits = ContrastLimits()
+    cvd_distance: float = Field(default=8.0, ge=0, le=100)
+    rival_distance: float = Field(default=10.0, ge=0, le=100)
+
+
+class RuleSettings(Strict):
+    """[rules] in brandos.toml: rule ids turned off, and the company's own rule folders, relative to the company root."""
+    off: list[Slug] = []
+    folders: list[Line] = []
+
+
+class Reviewer(Strict):
+    """[reviewer] in brandos.toml. Only 'none' exists in this wave (FR-P0-03)."""
+    ai: Literal["none"] = "none"
+
+
+class Config(Strict):
+    """brandos.toml at the company root (FR-P0-03). Unknown keys are errors. Config() is today's behaviour exactly,
+    which is what a missing file means (BR-P0-03). Unknown rule ids in rules.off are checked by config.py against
+    the loaded rules, since the schema cannot see them."""
+    schema_version: Literal[1] = 1
+    rules: RuleSettings = RuleSettings()
+    thresholds: Thresholds = Thresholds()
+    reviewer: Reviewer = Reviewer()
+
+
+# Recorded, not enforced, in this wave (FR-P0-05). // OQ-P0-03 assumption
+Role = Literal["founder", "creative-director", "brand-manager", "designer", "agency", "ai-agent"]
+PersonType = Literal["in-house", "freelance", "agency"]
+
+
+class Person(Strict):
+    """One person in company.yaml. Brand ids are checked against the brands folder by config.py (FR-P0-05)."""
+    id: Slug
+    name: Line
+    role: Role
+    type: PersonType | None = None
+    brands: list[Slug] = []
+    projects: list[Slug] = []
+
+
+class Company(Strict):
+    """company.yaml at the company root (FR-P0-05). Written only by store.py (BR-P0-04, ADR-006)."""
+    schema_version: Literal[1]
+    name: Line
+    people: list[Person] = []
+
+    @model_validator(mode="after")
+    def _unique_people(self):
+        seen: set[str] = set()
+        for p in self.people:
+            if p.id in seen:
+                raise ValueError(f"people has the id '{p.id}' twice")
+            seen.add(p.id)
+        return self

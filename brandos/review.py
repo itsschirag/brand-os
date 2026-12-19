@@ -70,9 +70,10 @@ def review(store: Store, brand: str, pattern: str | None = None, colors: list[st
     engine = engine or (chosen.engine if chosen else None)
 
     colors, pairs, fonts = list(colors), list(pairs), list(fonts)
-    findings = check_design(core, store.retired_colors(brand), colors, pairs, fonts)
+    config = store.config  # one settings object for every check in this review (ADR-005)
+    findings = check_design(core, store.retired_colors(brand), colors, pairs, fonts, config)
     if chosen:
-        findings += check_pattern(core, chosen, colors, pairs, fonts, size)
+        findings += check_pattern(core, chosen, colors, pairs, fonts, size, config)
 
     named = set(chosen.rules) if chosen else set()
     rules = [r for r in store.rules(stage, engine)
