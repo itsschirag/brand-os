@@ -1,2 +1,3 @@
 {"version": 2, "tasks": [
+  {"task": "wave2-lane-d", "type": "program-workstream", "brief": "company/briefs/brief-wave2-lane-d.md", "execution": "delegated", "execution_why": "one lane, one developer; CEO verifies and audits", "test_scope": true}
 ]}
