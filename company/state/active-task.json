@@ -1,4 +1,13 @@
 {
   "version": 2,
-  "tasks": []
+  "tasks": [
+    {
+      "task": "bb-lane-e",
+      "type": "program-workstream",
+      "brief": "company/briefs/brief-bb-lane-e.md",
+      "execution": "delegated",
+      "execution_why": "Wave 2: one surface lane over the merged builder",
+      "test_scope": true
+    }
+  ]
 }
