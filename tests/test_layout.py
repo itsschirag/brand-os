@@ -11,7 +11,7 @@ import yaml
 import brandos.config
 import brandos.store as st
 from brandos import layout
-from brandos.models import Company, Person
+from brandos.models import Company, Config, Person, RuleSettings
 from brandos.review import review
 from brandos.store import BrandError, Store
 
@@ -181,8 +181,68 @@ def test_a_company_rule_clashing_with_a_built_in_one_names_both_files(tmp_path, 
     builtin = PROJECT / "rules" / "design.yaml"
     (below(repo, "rules") / "design.yaml").write_text(builtin.read_text(encoding="utf-8"), encoding="utf-8")
     monkeypatch.setattr(brandos.config, "company_rule_files", lambda root, config: [root / "rules" / "design.yaml"])
-    with pytest.raises(BrandError, match="in built-in rules/design.yaml and company rules/design.yaml"):
+    with pytest.raises(BrandError, match=r"in rules/design.yaml \(built-in\) and repo/rules/design.yaml"):
         Store(company=repo).rules()
+
+
+def switch_off(monkeypatch, *ids: str) -> list:
+    """brandos.toml with these rules off (lane B's loader is stubbed here), counting each load."""
+    loads = []
+
+    def load(root):
+        loads.append(root)
+        return Config(rules=RuleSettings(off=list(ids)))
+    monkeypatch.setattr(brandos.config, "load_config", load)
+    return loads
+
+
+def strict_ids(config, known):
+    """Lane B's contract for check_rule_ids, stood in so the store's wiring is tested before lane B lands."""
+    if unknown := set(config.rules.off) - known:
+        raise BrandError(f"brandos.toml: rules.off names unknown rules: {', '.join(sorted(unknown))}")
+
+
+def mentions(store: Store, rule: str) -> tuple[bool, bool]:
+    return (any(rule in r.conflicts_with for r in store.rules()),
+            any(side.rule == rule for c in store.conflicts() for side in c.sides))
+
+
+def test_a_rule_that_is_off_is_named_by_no_other_rule_or_conflict(monkeypatch):
+    """Lane B audit item 4: get_rules output never names an off rule through conflicts_with or a conflict topic."""
+    store = Store(brands=PROJECT / "brands")
+    assert mentions(store, "one-sentence-position") == (True, True)          # the built-in rules do name it
+    switch_off(monkeypatch, "one-sentence-position")
+    assert mentions(store, "one-sentence-position") == (False, False)
+    assert not any(side.rule == "one-sentence-position" for c in store.conflicts({"stand-apart"}) for side in c.sides)
+    assert mentions(store, "stand-apart")[0]                                  # other conflicts stay
+
+
+def test_an_unknown_off_rule_is_an_error_on_every_check_path(tmp_path, monkeypatch):
+    """Lane B audit item 5, FR-P0-03: a typo in rules.off fails propose, preview, rollback_preview and review,
+    not only get_rules, naming the id and brandos.toml."""
+    repo = company_repo(tmp_path / "repo")
+    store = Store(company=repo)
+    p = store.propose("acme", "voice.tone", "Plain", "Shorter", [], "test")
+    store.approve("acme", p.id, "tester")                                     # a temp repo; gives a saved version
+    open_one = store.propose("acme", "voice.avoid", "Blame", "Clearer", [], "test")
+    monkeypatch.setattr(brandos.config, "check_rule_ids", strict_ids)
+    switch_off(monkeypatch, "use-approved-values")                            # a real id: everything works
+    store.preview("acme", open_one.id)
+    switch_off(monkeypatch, "use-aproved-values")
+    for step in (lambda: store.propose("acme", "voice.tone", "Warm", "x", [], "test"),
+                 lambda: store.preview("acme", open_one.id),
+                 lambda: store.rollback_preview("acme", "1.0"),
+                 lambda: review(store, "acme", colors=["#1F5C4A"]),
+                 lambda: store.rules()):
+        with pytest.raises(BrandError, match="brandos.toml.*use-aproved-values"):
+            step()
+
+
+def test_one_review_loads_brandos_toml_once(tmp_path, monkeypatch):
+    repo = company_repo(tmp_path / "repo")
+    loads = switch_off(monkeypatch, "use-approved-values")
+    review(Store(company=repo), "acme", colors=["#123456"])
+    assert len(loads) == 1
 
 
 # --- projects (FR-P0-07) ---------------------------------------------------------------------------------------

@@ -342,7 +342,7 @@ class Store:
         try:
             yield
         finally:
-            self._pin.where = None
+            self._pin.where = self._pin.config = None
 
     @property
     def brands_dir(self) -> Path:
@@ -358,8 +358,23 @@ class Store:
     @property
     def config(self) -> Config:
         """The company's brandos.toml, or Config() when there is none (FR-P0-03, BR-P0-03). Every check reads its
-        thresholds and switched-off rules from here, however it is reached (BR-P0-02, ADR-005)."""
-        return settings.load_config(self.company_root)
+        thresholds and switched-off rules from here, however it is reached (BR-P0-02, ADR-005).
+
+        Every id in rules.off must be a loaded rule (built-in or company), checked here so a typo is an error on
+        every path that reads settings, not only get_rules (FR-P0-03)."""
+        config = self._settings()
+        if config.rules.off:  # nothing to check otherwise, so a store without settings never needs the rules
+            settings.check_rule_ids(config, {r.id for r in self._load_rules(config)[0]})
+        return config
+
+    def _settings(self) -> Config:
+        """brandos.toml as loaded, before its rule ids are checked. Inside pinned() it is loaded once (ADR-005)."""
+        if (config := getattr(self._pin, "config", None)) is not None:
+            return config
+        config = settings.load_config(self.company_root)
+        if getattr(self._pin, "where", None):
+            self._pin.config = config
+        return config
 
     def company(self) -> Company | None:
         """company.yaml validated against this store's brands, or None when there is none (FR-P0-05)."""
@@ -491,7 +506,7 @@ class Store:
         return None
 
     # --- rules
-    def _rule_files(self) -> tuple[list[Path], list[Path], Path]:
+    def _rule_files(self, config: Config) -> tuple[list[Path], list[Path], Path]:
         folder = self.root / "rules"
         if not folder.is_dir():
             raise BrandError(f"no rules folder at {folder}; set BRANDOS_HOME to the Brand OS folder "
@@ -499,21 +514,22 @@ class Store:
         files = sorted(folder.glob("*.yaml"))
         if not files:
             raise BrandError(f"no rule files in {folder}")
-        files += settings.company_rule_files(self.company_root, self.config)  # FR-P0-04
+        files += settings.company_rule_files(self.company_root, config)  # FR-P0-04
         return files, sorted((folder / "evidence").glob("*.yaml")), folder / "conflicts" / "conflicts.yaml"
 
     def _rule_label(self, file: Path) -> str:
-        """A rule file as a person finds it: built-in ones under the program's rules/, the company's under its root,
-        so a company design.yaml clashing with the built-in design.yaml names both (FR-P0-04)."""
+        """A rule file as a person finds it: built-in ones as rules/<file> (built-in), the company's as a path from
+        the company folder, so a company design.yaml clashing with the built-in one names both (FR-P0-04)."""
         path, builtin = file.resolve(), (self.root / "rules").resolve()
         if path.is_relative_to(builtin):
-            return f"built-in rules/{path.relative_to(builtin).as_posix()}"
+            return f"rules/{path.relative_to(builtin).as_posix()} (built-in)"
         if (root := self.company_root) and path.is_relative_to(root.resolve()):
-            return f"company {path.relative_to(root.resolve()).as_posix()}"
+            return f"{root.resolve().name}/{path.relative_to(root.resolve()).as_posix()}"
         return str(path)
 
-    def _load_rules(self) -> tuple[list[Rule], list[Conflict]]:
-        files, note_files, conflicts_file = self._rule_files()
+    def _load_rules(self, config: Config | None = None) -> tuple[list[Rule], list[Conflict]]:
+        """Every rule and conflict, switched on or off; config is passed when the caller already holds it."""
+        files, note_files, conflicts_file = self._rule_files(config or self._settings())
         everything = [*files, *note_files] + ([conflicts_file] if conflicts_file.exists() else [])
         key = tuple((str(f), f.stat().st_mtime_ns, f.stat().st_size) for f in everything)
         if self._rules_cache and self._rules_cache[0] == key:
@@ -576,15 +592,21 @@ class Store:
         return rules, conflicts
 
     def rules(self, stage: str | None = None, engine: str | None = None) -> list[Rule]:
-        """Switched-on rules (FR-P0-03), filtered by stage and engine."""
-        rules, _ = self._load_rules()
+        """Switched-on rules (FR-P0-03), filtered by stage and engine. A rule that is off is also left out of every
+        other rule's conflicts_with, so no output names it."""
         config = self.config
-        settings.check_rule_ids(config, {r.id for r in rules})
-        return [r for r in settings.active_rules(rules, config) if (not stage or stage in r.stages) and (not engine or engine in r.engines)]
+        off = set(config.rules.off)
+        rules = [r if not off & set(r.conflicts_with) else
+                 r.model_copy(update={"conflicts_with": [c for c in r.conflicts_with if c not in off]})
+                 for r in settings.active_rules(self._load_rules(config)[0], config)]
+        return [r for r in rules if (not stage or stage in r.stages) and (not engine or engine in r.engines)]
 
     def conflicts(self, rule_ids: set[str] | None = None) -> list[Conflict]:
-        """Rated disagreements between rules, optionally only those touching the given rules."""
-        _, conflicts = self._load_rules()
+        """Rated disagreements between rules, optionally only those touching the given rules. A disagreement that
+        names a rule that is off is left out (FR-P0-03)."""
+        config = self.config
+        off = set(config.rules.off)
+        conflicts = [c for c in self._load_rules(config)[1] if not any(s.rule in off for s in c.sides)]
         if rule_ids is None:
             return conflicts
         return [c for c in conflicts if any(s.rule in rule_ids for s in c.sides)]
