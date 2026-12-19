@@ -1,2 +1,3 @@
 {"version": 2, "tasks": [
+  {"task": "bb-waist", "type": "program-workstream", "brief": "company/briefs/brief-bb-waist.md", "execution": "delegated", "execution_why": "program: architect lands the waist before lanes", "test_scope": true}
 ]}
