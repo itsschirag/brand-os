@@ -20,9 +20,17 @@ approval resume must not apply a set twice or apply a different set; single-path
 the changed record is validated as its own type (`Core` or `SubBrand`), resolved (`_resolve`), validated as a
 `Core` and checked with `check_core(view, store.config)`. Rules, in order:
 
-1. `set` on `section.key` reuses `_with_value` (the single-path rule): the old value and status come from the
-   resolved view; a sub-brand overriding an inherited item gets a copy with the new value, the resolved status and
-   the set's reason. `set` on `name` changes the record's own `name`.
+0. The changes are applied in list order to a plain dict, `own(brand).model_dump()`, and the result is validated
+   once, at the end. Nothing is validated in between: a palette swap passes through states no `Core` accepts (a
+   removed colour still named by the old pairs, or a new pair naming a colour added later in the list), and no
+   ordering of the ops avoids that (found by the Wave 0 scratch run). Because a path appears once per set, every
+   old value and status is read from the resolved view taken BEFORE the first change.
+1. `set` on `section.key` follows the single-path rule of `_with_value` without its per-call validation (lane A
+   splits it into a dict-level helper that both paths use, so single-path output stays byte-identical): the old
+   value and status come from the resolved view; a sub-brand overriding an inherited item gets a copy with the new
+   value, the resolved status and the set's reason; a key that does not exist is refused (use `add`), except
+   `art.medium`, `art.style` and `art.system`, which `set` adds as `flexible` exactly as `propose()` does. `art.medium`
+   and `art.style` values must be catalogue ids, as in `propose()`. `set` on `name` changes the record's own `name`.
 2. `add` puts a new key in the record's own section; the key must not exist in the resolved view.
 3. `remove` deletes a key from the record's own section; a key that only a parent holds is refused naming
    OQ-P0-08 (a child cannot remove a parent's key). Removing a child's override restores inheritance.
@@ -57,6 +65,12 @@ the changed record is validated as its own type (`Core` or `SubBrand`), resolved
 - The person still approves at the terminal with the same command (`brandos approve <brand> p0007`); no MCP tool
   reaches `approve`, `reject` or `rollback` (negative-space tests in `tests/test_waist.py` and
   `tests/test_bb_waist.py`).
+- Wave 0 evidence: a throwaway kernel written only against the waist (models plus existing store helpers) passed
+  the four lane-A golden tests and the spec's palette-swap example (new, removed and kept keys, new pairs, one
+  decision, earlier decision bytes unchanged, rollback restoring the old palette). Its first version validated after
+  each change and failed the palette swap, which is why rule 0 exists.
+- A new brand from `brandos init` carries the sample's locked strategy and lead colour, so the first strategy and
+  palette sets need evidence on those changes; the agent cites the person's dialogue answers (OQ-BB-09).
 - Cost: a set is all or nothing; a person who wants half of it rejects it and asks for a smaller one.
 
 ## Scope
