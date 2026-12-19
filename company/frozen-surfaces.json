@@ -7,6 +7,10 @@
       "why": "Approved brand record. AGENTS.md policy: only a person changes it, via brandos approve in their own terminal."
     },
     {
+      "pattern": "brands/*/patterns.yaml",
+      "why": "Person-written brand patterns; agents read them via get_patterns and suggest changes, never edit them (AGENTS.md)."
+    },
+    {
       "pattern": "brands/*/decisions.yaml",
       "why": "Append-only decision log written by store.py under the per-brand lock; human-approval only."
     },

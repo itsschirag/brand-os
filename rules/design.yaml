@@ -1174,6 +1174,17 @@
   check: "check_design fails on colors and fonts that are not in the brand: a retired color names its current replacement, another off-brand color names the nearest approved color, and an off-brand font lists the approved fonts. It checks only the colors, pairs and fonts passed in."
   evidence: house_rule
   informed_by: "Brand OS"
+- id: follow-the-pattern
+  kind: design
+  level: scored
+  judge: code
+  stages: [express, launch, grow, mature]
+  engines: [brand, ui, advertising, product]
+  rule: "When work follows a brand pattern, use that pattern's colors, fonts and sizes."
+  check: "Colors, fonts and sizes read from the work are among those the pattern lists. Brand values outside the pattern are warnings for a person to accept or fix."
+  why: "Pieces made for the same job look like one set only if they draw from the same smaller palette."
+  evidence: house_rule
+  informed_by: "Brand OS"
 - id: not-color-alone
   kind: design
   level: scored

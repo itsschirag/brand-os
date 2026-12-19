@@ -14,7 +14,7 @@ from pydantic import BaseModel, Field, ValidationError
 from .art import Catalog, Dialogue
 from .checks import check_core
 from .color import normalize
-from .models import Core, Decision, Finding, Proposal, Rule, Slug, Strict, Text
+from .models import Core, Decision, Finding, Patterns, Proposal, Rule, Slug, Strict, Text
 
 try:
     import fcntl
@@ -354,6 +354,26 @@ class Store:
         if rule_ids is None:
             return conflicts
         return [c for c in conflicts if any(s.rule in rule_ids for s in c.sides)]
+
+    def folder(self, brand: str) -> Path:
+        """The brand's own folder, for files it references."""
+        return self._dir(brand)
+
+    def patterns(self, brand: str) -> Patterns | None:
+        """The brand's patterns, or None if it has no patterns.yaml. A person writes this file."""
+        path = self._dir(brand) / "patterns.yaml"
+        if not path.exists():
+            return None
+        found = _validated(Patterns, _read(path), str(path))
+        core, rule_ids = self.core(brand), {r.id for r in self.rules()}
+        ids = [p.id for p in found.patterns]
+        if len(ids) != len(set(ids)):
+            raise BrandError("patterns.yaml has duplicate pattern ids")
+        for p in found.patterns:
+            for kind, used, known in (("colors", p.colors, core.colors), ("fonts", p.fonts, core.type), ("rules", p.rules, rule_ids)):
+                if unknown := set(used) - set(known):
+                    raise BrandError(f"pattern '{p.id}' {kind} not in the brand: {', '.join(sorted(unknown))}")
+        return found
 
     def art(self):
         """The art catalog and dialogue."""

@@ -33,6 +33,8 @@ Hex = Annotated[str, AfterValidator(normalize)]
 Text = Annotated[str, Field(min_length=1, max_length=4000), AfterValidator(_text)]
 Line = Annotated[str, Field(min_length=1, max_length=500), AfterValidator(_line)]  # agent-supplied, shown to approvers
 Slug = Annotated[str, Field(pattern=r"^[a-z][a-z0-9_-]*$", max_length=80)]
+Engine = Literal["brand", "ui", "advertising", "product"]
+Size = Annotated[str, Field(pattern=r"^\d+x\d+$", max_length=20)]
 
 
 class Strict(BaseModel):
@@ -95,7 +97,7 @@ class Rule(Strict):
     level: Literal["must_pass", "scored", "advisory"]
     judge: Literal["code", "ai", "human"]
     stages: list[Literal["discover", "define", "express", "launch", "grow", "mature"]] = Field(min_length=1)
-    engines: list[Literal["brand", "ui", "advertising", "product"]] = Field(min_length=1)
+    engines: list[Engine] = Field(min_length=1)
     rule: Text
     check: Text
     why: Text | None = None
@@ -146,3 +148,35 @@ class Decision(Strict):
     date: Line
     version: Line  # the brand version after the decision (unchanged for a rejection)
     core_sha256: str | None = None  # hash of core.yaml as written, to notice later hand edits
+
+
+class Reference(Strict):
+    """A piece of finished work: a path inside the brand folder, or a link."""
+    ref: Line
+    note: Line
+
+
+class Pattern(Strict):
+    """How the brand looks for one recurring job, such as a social post or a product page."""
+    id: Slug
+    name: Line
+    engine: Engine
+    tasks: list[Slug] = Field(min_length=1)
+    channels: list[Slug] = Field(min_length=1)
+    sizes: list[Size] = []
+    status: Status
+    reason: Text
+    colors: list[Slug] = Field(min_length=1)   # keys in core.colors
+    fonts: list[Slug] = Field(min_length=1)    # keys in core.type
+    must: list[Text] = []                      # fixed: every piece does this
+    free: list[Text] = []                      # where makers may choose
+    avoid: list[Text] = []
+    approved: list[Reference] = []
+    discouraged: list[Reference] = []
+    rules: list[Slug] = []                     # rules that matter most for this pattern
+
+
+class Patterns(Strict):
+    schema_version: Literal[1]
+    version: str = Field(pattern=r"^\d+\.\d+$")
+    patterns: list[Pattern]

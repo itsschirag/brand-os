@@ -107,6 +107,11 @@ def _art_summary(store: Store) -> str:
     return f"{len(catalog.mediums)} mediums and {len(catalog.styles)} styles loaded"
 
 
+def _patterns_summary(store: Store, brand: str) -> str:
+    found = store.patterns(brand)
+    return f"{len(found.patterns)} patterns (v{found.version})" if found else "none (patterns.yaml is optional)"
+
+
 def _validate(store: Store, brand: str) -> int:
     print(f"Brands folder: {store.brands_dir}")
     problems = 0
@@ -115,7 +120,8 @@ def _validate(store: Store, brand: str) -> int:
     for label, load in (("rules", lambda: f"{len(store.rules())} rules and {len(store.conflicts())} conflicts loaded"),
                         ("art", lambda: _art_summary(store)),
                         ("decisions", lambda: f"{len(store.decisions(brand))} decisions recorded"),
-                        ("proposals", lambda: f"{len(store.proposals(brand, None))} proposals on file")):
+                        ("proposals", lambda: f"{len(store.proposals(brand, None))} proposals on file"),
+                        ("patterns", lambda: _patterns_summary(store, brand))):
         try:
             print(f"  {label}: {load()}")
         except (ValueError, OSError) as e:

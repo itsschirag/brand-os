@@ -1,0 +1,53 @@
+# Invented patterns for the invented sample brand, for testing only.
+# A person writes this file. Agents read it with get_patterns and review against it with review_design.
+schema_version: 1
+version: "1.0"
+patterns:
+  - id: repair-tip-post
+    name: Repair tip post
+    engine: advertising
+    tasks: [repair-tip, how-to]
+    channels: [instagram, linkedin]
+    sizes: [1080x1080, 1080x1350]
+    status: flexible
+    reason: Our most frequent post, and the plainest proof that every part can be replaced at home
+    colors: [lead, paper, ink, glow]
+    fonts: [display, body]
+    must:
+      - Show one real part being replaced, with the hand or tool in frame
+      - The headline names the part and how long the swap takes, set in display type
+      - Wordmark bottom left, on paper or lead
+    free:
+      - Photograph or technical drawing
+      - Lead or paper as the main background
+      - Glow as one small highlight on the part being swapped
+    avoid:
+      - Glow as a large background
+      - More than one repair step in one post
+      - Waste or landfill imagery; the voice avoids guilt
+    approved:
+      - {ref: references/repair-tip-approved.svg, note: "Switch swap: one step, timed headline, glow only on the part"}
+    discouraged:
+      - {ref: references/repair-tip-discouraged.svg, note: "Glow background, three steps and a guilt headline"}
+    rules: [one-lead-message, one-focal-point, repeat-with-variety]
+
+  - id: product-page-hero
+    name: Product page hero
+    engine: ui
+    tasks: [product-page]
+    channels: [web]
+    sizes: [1440x800, 390x700]
+    status: locked
+    reason: Shoppers meet every lamp here first, so one shape builds recognition
+    colors: [lead, paper, ink, glow]
+    fonts: [display, body]
+    must:
+      - The lamp is shown whole on a paper background
+      - One main button, in lead
+      - The promise line sits under the headline
+    free:
+      - Which lamp, and the angle it is shown from
+      - Headline wording, within the voice
+    avoid:
+      - Discount badges, and alert red for anything but errors
+    rules: [one-main-button, never-hide-for-style]

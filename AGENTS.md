@@ -4,8 +4,11 @@ Brand OS holds approved brand decisions. You, the agent, connect it to other too
 
 1. Call `get_brand`, then `get_rules` for the stage or engine you are working on, before creating anything for a brand. Ask for full detail with `ids` only for the rules you apply.
 2. Take exact values from `get_tokens`. Never invent or round a brand value.
+   For a recurring piece (a post, a page, an ad), call `get_patterns` and follow the matching pattern.
 3. Apply them with whatever connection you have: Figma, Canva, code or another tool. If you have none, say so.
 4. Read the real values back from that tool and pass them to `check_design`. Do not check from memory.
+   For a full review, call `review_design` with those values and the pattern, then follow its `how_to_report`.
+   Compare the work with the approved examples yourself, give no overall score, and leave the decision to a person.
 5. Report errors, warnings and what was not checked. Rules judged by `human` need a person.
 6. When two rules conflict, `get_rules` returns the rated trade-off: show it and let the user choose. Each rule's `applies_when` says where it fits.
 
@@ -28,6 +31,7 @@ that answers the question, never resolve disagreements yourself, and turn decisi
 
 - Use `propose_change` with a reason. Locked items also need real evidence; never make it up.
 - By policy, only a person approves, rejects or rolls back, by running `brandos` in their own terminal. Never run
-  those commands yourself, and never edit `core.yaml`, `decisions.yaml`, `history/` or `proposals/` to get around
-  this. The terminal step prevents accidents; it cannot stop an agent with shell access, so it relies on you.
+  those commands yourself, and never edit `core.yaml`, `patterns.yaml`, `decisions.yaml`, `history/` or `proposals/`
+  to get around this. The terminal step prevents accidents; it cannot stop an agent with shell access, so it relies on you.
+- Patterns are written by a person. If one looks wrong or missing, suggest the change to the person.
 - After approval, call `get_tokens` again, update the connected tools, then run `check_design`.

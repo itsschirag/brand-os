@@ -13,19 +13,21 @@ from .art import Answers, suggest
 from .checks import check_core
 from .checks import check_design as run_design_checks
 from .models import DesignPair, Use
+from .review import review
 from .store import Store, errors_text
 from .studio import Studio
 
 INSTRUCTIONS = """Brand OS holds a brand's approved decisions, rules and design values.
 Read the brand with get_brand, then get_rules for the stage or engine you are working on (the full list is large).
 Use your own connections (Figma, Canva and so on) to do the work, taking exact values from get_tokens.
-Afterwards read the real values back from that tool and pass them to check_design.
+Before designing a recurring piece (a post, a page, an ad), call get_patterns and follow the matching pattern.
+Afterwards read the real values back from that tool and pass them to check_design, or to review_design for a full review.
 To change the brand, call propose_change. Never approve or edit brand files yourself: by policy only a person
 approves, by typing the proposal id in their own terminal. That step prevents accidents; it cannot stop an agent
 that has shell access, so it relies on you following it.
 To choose the brand's art, ask the questions from get_art_dialogue, then call suggest_art and offer the person 2 or 3 options."""
 
-mcp = MCPServer("brand-os", instructions=INSTRUCTIONS, version="0.1.0")
+mcp = MCPServer("brand-os", instructions=INSTRUCTIONS, version="0.2.0")
 store = Store()
 
 Stage = Literal["discover", "define", "express", "launch", "grow", "mature"]
@@ -139,6 +141,14 @@ def check_design(brand: str, colors: list[str] | None = None, pairs: list[PairIn
     colors, pairs, fonts = colors or [], pairs or [], fonts or []
     if not (colors or pairs or fonts):
         raise ToolError("nothing to check: give colors, pairs or fonts read from the design")
+    checked = _pairs(pairs)
+    core = store.core(brand)
+    report = _report(run_design_checks(core, store.retired_colors(brand), colors, checked, fonts))
+    return {**report, "version": core.version,
+            "not_checked": "color-blind confusion, layout, imagery, wording and anything you did not pass in"}
+
+
+def _pairs(pairs: list[PairIn]) -> list[DesignPair]:
     checked, bad = [], []
     for i, p in enumerate(pairs):
         try:
@@ -147,10 +157,30 @@ def check_design(brand: str, colors: list[str] | None = None, pairs: list[PairIn
             bad.append(f"pairs[{i}] {errors_text(e)}")
     if bad:
         raise ToolError("; ".join(bad))
-    core = store.core(brand)
-    report = _report(run_design_checks(core, store.retired_colors(brand), colors, checked, fonts))
-    return {**report, "version": core.version,
-            "not_checked": "color-blind confusion, layout, imagery, wording and anything you did not pass in"}
+    return checked
+
+
+@tool()
+def get_patterns(brand: str, task: str | None = None, channel: str | None = None, engine: Engine | None = None) -> dict[str, Any]:
+    """Get the brand's patterns: how it looks for recurring jobs such as a social post or a product page, with what
+    is fixed, what is free and approved examples."""
+    found = store.patterns(brand)
+    if not found:
+        return {"patterns": [], "message": f"brand '{brand}' has no patterns yet; a person writes them in patterns.yaml"}
+    keep = [p for p in found.patterns if (not task or task in p.tasks) and (not channel or channel in p.channels)
+            and (not engine or p.engine == engine)]
+    return {"version": found.version, "patterns": [p.model_dump() for p in keep],
+            "available": [{"id": p.id, "tasks": p.tasks, "channels": p.channels} for p in found.patterns] if not keep else []}
+
+
+@tool()
+def review_design(brand: str, pattern: str | None = None, colors: list[str] | None = None, pairs: list[PairIn] | None = None,
+                  fonts: list[str] | None = None, size: str | None = None, engine: Engine | None = None,
+                  stage: Stage | None = None) -> dict[str, Any]:
+    """Review finished work. Give values read from the real design and the pattern it follows. Returns code findings,
+    the rules you must judge by looking at the work, approved references to compare with, and how to report.
+    It gives no score and approves nothing: a person decides."""
+    return review(store, brand, pattern, colors or [], _pairs(pairs or []), fonts or [], size, engine, stage)
 
 
 @tool()

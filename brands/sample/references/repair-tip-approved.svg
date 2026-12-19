@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1080" viewBox="0 0 1080 1080">
+  <title>Invented example: approved repair tip post for Moorlamp</title>
+  <rect width="1080" height="1080" fill="#FAF6EE"/>
+  <rect x="0" y="0" width="1080" height="300" fill="#1F5C4A"/>
+  <text x="80" y="170" font-family="Fraunces" font-size="76" font-weight="600" fill="#FAF6EE">Swap the switch</text>
+  <text x="80" y="250" font-family="Inter" font-size="40" fill="#FAF6EE">4 minutes · one screwdriver</text>
+  <g transform="translate(540 640)">
+    <rect x="-150" y="-60" width="300" height="120" rx="24" fill="none" stroke="#1C1B19" stroke-width="10"/>
+    <circle cx="0" cy="0" r="34" fill="#E8A33D"/>
+    <path d="M220 -170 L60 -30" stroke="#1C1B19" stroke-width="18" stroke-linecap="round"/>
+    <path d="M260 -210 L220 -170" stroke="#1C1B19" stroke-width="34" stroke-linecap="round"/>
+  </g>
+  <text x="80" y="870" font-family="Inter" font-size="34" fill="#1C1B19">Unscrew the cover and unclip the old switch.</text>
+  <text x="80" y="920" font-family="Inter" font-size="34" fill="#1C1B19">Click in the new one. Done.</text>
+  <text x="80" y="1000" font-family="Fraunces" font-size="44" font-weight="600" fill="#1F5C4A">Moorlamp</text>
+</svg>

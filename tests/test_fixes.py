@@ -376,7 +376,7 @@ def test_server_tools_in_process(store, monkeypatch):
             tools = {t.name: t for t in (await c.list_tools()).tools}
             writes = {"propose_change", "studio_start", "studio_claim", "studio_submit", "studio_review", "studio_respond",
                       "studio_resolve", "studio_propose"}
-            assert len(tools) == 22 and writes <= tools.keys()
+            assert len(tools) == 24 and writes <= tools.keys()
             assert all(tools[n].annotations.read_only_hint is (n not in writes) for n in tools)
             assert (await c.call_tool("list_brands", {})).structured_content["brands"] == ["sample"]
             assert (await c.call_tool("get_brand", {"brand": "sample", "section": "colors"})).structured_content["colors"]
