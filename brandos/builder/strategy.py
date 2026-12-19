@@ -51,9 +51,10 @@ def check_strategy(draft: StrategyDraft) -> Check:
 def sentence_breaks(text: str) -> tuple[int, int]:
     """Sentence breaks inside text: (sure, maybe). A line break is a sure break. Within a line, a break follows
     . ! ? ... or the ellipsis, after any closing quotes or brackets, when more text follows: always for 。！？; for
-    an ellipsis only before a capital; with no space only before a capital after a word of two letters or more
-    (so 'U.S.A' and '2.5' do not break); and after a listed abbreviation or one-letter initial, a maybe before a
-    capital and nothing before a lower-case word."""
+    an ellipsis only before a capital; with no space only between two words of two letters or more before a
+    capital (so 'U.S.A', 'Ph.D.' and '2.5' do not break); after a listed abbreviation or one-letter initial, a
+    maybe before a capital and nothing before a lower-case word; and before any other lower-case word at most a
+    maybe, since 'approx. ten' and 'the Yahoo! crowd' are one sentence (audit F3)."""
     lines = [line.strip() for line in text.splitlines() if line.strip()]
     sure, maybe = max(len(lines) - 1, 0), 0
     for line in lines:
@@ -72,18 +73,20 @@ def _break_kind(before: str, m: re.Match, rest: str) -> str | None:
     if any(ch in _CJK_ENDS for ch in end):
         return "sure"
     word = before.split()[-1] if before.split() else ""
-    capital = rest.lstrip(_OPENERS)[:1].isupper()
+    following = rest.lstrip(_OPENERS)
+    capital, lower = following[:1].isupper(), following[:1].islower()
     if not m["space"]:  # 'roasters.The' or 'U.S.A' or '2.5'
         if m["close"] or not capital:
             return "sure" if m["close"] and capital else None
         if f"{word}{end}".casefold() in _ABBREVIATIONS:
             return "maybe"
-        return "sure" if len(word) >= 2 and word[-1].isalpha() and "." not in word else None
+        next_word = re.match(r"[^\W\d_]*", following).group()
+        return "sure" if len(word) >= 2 and word[-1].isalpha() and "." not in word and len(next_word) >= 2 else None
     if end in ("\u2026",) or end.startswith(".."):
         return "sure" if capital else None
     if end == "." and (f"{word}.".casefold() in _ABBREVIATIONS or (len(word) == 1 and word.isalpha())):
         return "maybe" if capital else None
-    return "sure"
+    return "maybe" if lower else "sure"
 
 
 def strategy_changes(core: Core, draft: StrategyDraft) -> list[Change]:

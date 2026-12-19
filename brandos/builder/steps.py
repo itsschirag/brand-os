@@ -14,6 +14,7 @@ from .contracts import STEP_PATHS, StepState, Steps
 
 VALUE_STEPS = tuple(s for s, paths in STEP_PATHS.items() if paths)  # steps whose choices live in core.yaml
 
+NAME_STEP = "name"
 NOTE_WAITING = "A change is waiting for a person to approve it."
 NOTE_NO_RIVALS = "No rival records yet: a person adds them with brandos rival add."
 NOTE_NO_LOGO = "No logo yet: a person adds versions with brandos logo add."
@@ -25,9 +26,10 @@ def builder_steps(core: Core, template: Core, proposals: list[AnyProposal], deci
     """Every step in STEP_ORDER with its status and the next step (FR-BB-01).
 
     approved: an approved decision (single path or change set) touches one of the step's STEP_PATHS, or the step's
-    values differ from the sample `template`. For name that includes the name typed at `brandos init` or `brandos
-    brand new`: a person chose it in their own terminal (CEO decision D3, lane B audit; reverses CR-7 Amendment 1's
-    decision-only rule). proposed: an open proposal touches the step's paths. rivals also needs a rival
+    values differ from the sample `template`. proposed: an open proposal touches the step's paths. The name step is
+    approved whenever no open proposal touches `name`, and proposed while one does: every brand's name was set by a
+    person, at `brandos init` or `brandos brand new`, or by the template's own author (CEO decision F2, lane B
+    re-audit; reverses CR-7 Amendment 1's decision-only rule). rivals also needs a rival
     record; logo comes from the logo record (every required kind and both sizes), patterns from patterns.yaml
     holding patterns, and book from every step before it being approved. Otherwise not_started.
 
@@ -54,6 +56,8 @@ def builder_steps(core: Core, template: Core, proposals: list[AnyProposal], deci
 def _value_step(step: str, core: Core, template: Core, proposals: list[AnyProposal], decided: set[str],
                 rivals: list[Rival]) -> StepState:
     open_ids = [p.id for p in proposals if p.status == "open" and any(_touches(step, path) for path in _paths(p))]
+    if step == NAME_STEP:
+        return StepState(step=step, status="proposed" if open_ids else "approved", proposals=open_ids)
     approved = step in decided or _differs(step, core, template)
     if step == "rivals" and not rivals:  # the competitors list alone is not the rivals step
         return StepState(step=step, status="proposed" if open_ids else "not_started", proposals=open_ids,

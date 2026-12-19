@@ -58,7 +58,9 @@ after: >
   If the person keeps the current name, run check_names on it and show them the findings and the person checks
   (trademark, domain, language); propose nothing, since the name step is already approved. Otherwise draft eight to
   twelve names that fit the answers and the strategy; do not copy or echo a rival's name. Run
-  check_names on them with the brand's competitors and drop every name that fails. Offer the person three to five
+  check_names on them with the brand's competitors and drop every name that fails. check_names reads Cyrillic,
+  Greek and small-capital look-alike letters as Latin; look-alikes from other scripts (Cherokee, Lisu, Canadian
+  Syllabics and more) are not mapped, so tell the person to check those too. Offer the person three to five
   that pass, each with its reason and watch-outs, and say plainly that trademark, domain and language checks need a
   person before anyone commits to a name. Never call a name clear to use. When the person picks one, record it with
   propose_changes as a set on name. Stop until a person approves.

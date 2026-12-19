@@ -7,6 +7,7 @@ they skip only while lane A's kernel is a stub.
 """
 import ast
 import importlib
+import time
 from pathlib import Path
 from typing import get_args
 
@@ -315,7 +316,7 @@ def test_special_forms_still_meet_the_rival():
     assert names.FAR_FROM_RIVALS in _errors(_one("\uff32\uff49\uff56\uff41\uff4c\uff41", ["Rival A"]))
 
 
-@pytest.mark.parametrize("name, ok", [("Cafe\u0301", True), ("Moo\u0301\u0308rlamp", True),
+@pytest.mark.parametrize("name, ok", [("Cafe\u0301", True), ("Moo\u0301\u0308rlamp", True), ("\u0301Acme", False),
                                       ("Moo\u0301\u0308\u0303rlamp", False), ("Ab" + "\u0301" * 30, False)])
 def test_at_most_two_accent_marks_on_a_letter(name, ok):
     assert (names.LETTERS not in _errors(_one(name))) is ok
@@ -346,6 +347,58 @@ def test_blank_rivals_and_brand_ids_are_ignored():
 
 AUDIT_NAMES = ["Straße", "STRASSE", "\u0130stanbul", "\u0131stanbul", "\ud55c\uad6d\uc5b4\ube0c\ub79c\ub4dc\uc774\ub984",
                "\u1112\u1161\u11ab", "\u0149", "\u216b", "A" * 600, "ababababababab\u0301", "Caf\u00e9" * 3 + "ab"]
+
+
+def test_a_huge_name_is_checked_fast():
+    """Re-audit F1: a 10 KB name against five 500-character rivals. It fails the length rule, so no edit distance
+    is worked out; lengths further apart than the limit skip it too."""
+    started = time.perf_counter()
+    check = _one("ab" * 5000, ["x" * 500] * 5)
+    assert time.perf_counter() - started < 0.2
+    assert names.LENGTH in _errors(check)
+    started = time.perf_counter()  # equal lengths: only the length rule keeps the distance from being worked out
+    check = _one("ab" * 250, ["ab" * 249 + "cd"] * 5)
+    assert time.perf_counter() - started < 0.2
+    assert names.LENGTH in _errors(check) and names.FAR_FROM_RIVALS not in _errors(check)
+
+
+def test_an_insert_and_a_delete_make_two_changes():
+    """Re-audit F7: 'Orthlightx' is 'Northlight' with one letter deleted and one added."""
+    assert names._distance("northlight", "orthlightx") == 2
+    assert names.FAR_FROM_RIVALS in _errors(_one("Northlight", ["Orthlightx"]))
+
+
+def test_the_lunate_sigma_reads_as_c():
+    """Re-audit F7: it decomposes to a final sigma under NFKD, so the look-alike map must run first."""
+    assert names._key("\u0391\u03f2\u039c\u0395") == "acme"  # 'ΑϲΜΕ'
+    assert names._key("\u0386cme") == "acme"  # 'Άcme': the alpha is only mapped once its accent is split off
+    assert names.NOT_A_BRAND in _errors(_one("\u0391\u03f2\u039c\u0395", brand_ids=["acme"]))
+
+
+@pytest.mark.parametrize("name", ["\u1d00\u1d04\u1d0d\u1d07",   # small capitals 'ᴀᴄᴍᴇ'
+                                  "\u0251cme",                    # Latin alpha
+                                  "A\u1d04\u1d0dE"])              # mixed with capitals
+def test_small_capitals_meet_the_rival(name):
+    """Re-audit F4: Latin small capitals read as the letters they show."""
+    assert names.FAR_FROM_RIVALS in _errors(_one(name, ["Acme"]))
+    assert names.NOT_A_BRAND in _errors(_one(name, brand_ids=["acme"]))
+
+
+def test_small_capitals_cover_the_alphabet_they_show():
+    smalls = ("\u1d00\u0299\u1d04\u1d05\u1d07\ua730\u0262\u029c\u026a\u1d0a\u1d0b\u029f\u1d0d\u0274"
+              "\u1d0f\u1d18\ua7af\u0280\ua731\u1d1b\u1d1c\u1d20\u1d21\u028f\u1d22")
+    assert names._key(smalls) == "abcdefghijklmnopqrstuvwyz"
+
+
+@pytest.mark.parametrize("name", ["\ud800ab", "Ab\udfff", "Ab\u3164", "Ab\u115f", "Ab\u1160", "Ab\uffa0"])
+def test_surrogates_and_invisible_fillers_are_hidden_characters(name):
+    """Re-audit F6: a lone surrogate or a Hangul filler (a letter that shows nothing) is a finding, never raised."""
+    check = _one(name)
+    assert names.LETTERS in _errors(check) and "<U+" in check.name
+
+
+def test_fillers_are_not_counted_as_letters():
+    assert names.LENGTH in _errors(_one("\u3164\u3164"))
 
 
 @pytest.mark.parametrize("name", AUDIT_NAMES)
@@ -458,6 +511,23 @@ def test_an_abbreviation_before_a_capital_is_only_a_warning(positioning):
     assert check.passed and [(f.severity, f.rule) for f in check.findings] == [("warning", "one-sentence-position")]
 
 
+@pytest.mark.parametrize("positioning", [
+    "Coffee roasters open until 5 p.m. daily who want logs.",
+    "For roasters who weigh approx. ten batches a day.",
+    "For cafes in Washington D.C. that roast their own beans.",
+    "For Smith Jr. and other roasters.",
+    "For roasters, a.k.a. the craft crowd.",
+    "For roasters who want scales cert. by NIST.",
+    "For roasters who read Wired Mag. and log.",
+    "For roasters who love Ph.D. level detail.",
+    "For the Yahoo! crowd who roast.",
+])
+def test_a_stop_before_a_lower_case_word_is_never_an_error(positioning):
+    """Re-audit F3: a terminator followed by a lower-case word is at most a maybe, a warning."""
+    check = strategy.check_strategy(DRAFT.model_copy(update={"positioning": positioning}))
+    assert check.passed and {f.severity for f in check.findings} <= {"warning"}
+
+
 def test_the_promise_is_always_work_for_a_person():
     """BR-BB-03: code never says a promise is kept; every check returns it as a person's work."""
     for draft in (DRAFT, DRAFT.model_copy(update={"proof": None}), DRAFT.model_copy(update={"positioning": "A. B."})):
@@ -514,6 +584,20 @@ def test_an_avoid_word_is_flagged_in_any_case(line):
 @pytest.mark.parametrize("line", ["An unrevolutionary scale.", "Revolutionaryish weights.", "The best in classes."])
 def test_an_avoid_word_inside_a_longer_word_is_not_flagged(line):
     assert voice.check_voice(_with_line(line)).passed
+
+
+@pytest.mark.parametrize("line, avoid", [
+    ("Best\u2013in\u2013class work.", "best in class"),    # en dash
+    ("Best\u2012in\u2012class work.", "best in class"),    # figure dash
+    ("Best\u2212in\u2212class work.", "best-in-class"),    # minus sign
+    ("\u0130NNOVATIVE tools.", "innovative"),                # dotted capital I folds to i
+    ("ch\u0435ap deals", "cheap"),                           # Cyrillic e
+    ("\u1d04\u029c\u1d07\u1d00\u1d18 deals", "cheap"),      # small capitals
+])
+def test_dashes_dotted_i_and_look_alikes_still_match(line, avoid):
+    """Re-audit F5."""
+    check = voice.check_voice(VoiceGuide(tone=["plain"], avoid=[avoid], examples=["One.", "Two.", line]))
+    assert not check.passed and [f.rule for f in check.findings] == ["steady-voice"]
 
 
 @pytest.mark.parametrize("line, avoid", [("We don\u2019t guess.", "don't"), ("We don't guess.", "don\u2019t"),
@@ -644,15 +728,18 @@ def test_values_that_differ_from_the_template_approve_a_value_step(fresh, sample
     assert status(steps.builder_steps(reasons, sample, [], [], [], None, None))["type"] == "not_started"
 
 
-def test_the_name_step_is_approved_by_a_typed_name_or_a_decision(fresh, sample):
-    """D3 (reverses CR-7 Amendment 1): a name differing from the template's was typed by a person at init; the
-    template's own name needs a decision on `name`."""
-    assert status(steps.builder_steps(fresh, sample, [], [], [], None, None))["name"] == "approved"
-    templated = fresh.model_copy(update={"name": sample.name})
-    assert status(steps.builder_steps(templated, sample, [], [], [], None, None))["name"] == "not_started"
-    rename = [{"op": "set", "path": "name", "value": sample.name}]
-    found = steps.builder_steps(templated, sample, [], [decision("p1", "2.0", rename)], [], None, None)
-    assert status(found)["name"] == "approved"
+def test_a_change_set_touching_two_steps_approves_both(fresh, sample):
+    """Re-audit F7: every path of a change set counts, not only the first."""
+    both = [{"op": "set", "path": "strategy.audience", "value": fresh.strategy["audience"].value},
+            {"op": "set", "path": "voice.tone", "value": fresh.voice["tone"].value}]
+    found = status(steps.builder_steps(fresh, sample, [], [decision("p1", "2.0", both)], [], None, None))
+    assert found["strategy"] == "approved" and found["voice"] == "approved"
+
+
+def test_a_colour_role_change_differs_from_the_template(fresh, sample):
+    """Re-audit F7: a palette is its values and roles; a role change alone is a change."""
+    colors = {**fresh.colors, "glow": fresh.colors["glow"].model_copy(update={"role": "neutral"})}
+    assert status(steps.builder_steps(fresh.model_copy(update={"colors": colors}), sample, [], [], [], None, None))["colors"] == "approved"
 
 
 def test_an_open_change_on_an_approved_step_keeps_it_approved(fresh, sample):
@@ -782,7 +869,20 @@ def test_voice_guide_reads_back_through_the_kernel(company, brand, guide):
     assert status(kernel_state(company, brand))["voice"] == "approved"
 
 
-def test_the_name_typed_at_init_is_approved_in_a_real_repo(company):
-    """D3 on a real `brandos init` repo: name approved, the builder starts at strategy."""
+def test_the_name_step_is_proposed_only_while_a_rename_is_open(company):
+    """F2 on real kernel records: every brand's name was set by a person, so name is approved after init and
+    after brand new, also when it equals the template's; an open rename makes it proposed until a person decides."""
     found = kernel_state(company, "acme")
     assert status(found)["name"] == "approved" and found.next == "strategy"
+    scaffold.new_brand(company, "moorlamp", "Moorlamp")  # the template's own name, typed by a person
+    assert status(kernel_state(company, "moorlamp"))["name"] == "approved"
+    cited = [CHANGES.validate_python([{"op": "set", "path": "name", "value": "Brightwell"}])[0]]
+    try:
+        rename = company.propose_changes("acme", cited, "A new name", [], "test-agent")
+    except NotImplementedError:
+        pytest.skip("Store.propose_changes is a stub until lane A is merged")
+    by = {s.step: s for s in kernel_state(company, "acme").steps}
+    assert by["name"].status == "proposed" and by["name"].proposals == [rename.id]
+    company.approve("acme", rename.id, "test-person")
+    assert company.core("acme").name == "Brightwell"
+    assert status(kernel_state(company, "acme"))["name"] == "approved"

@@ -6,6 +6,7 @@ from pydantic import ValidationError
 
 from ..models import AddItem, Change, Core, Finding, Item, RemoveItem, SetValue
 from .contracts import VOICE_KEYS, VOICE_SEPARATOR, Check, VoiceGuide
+from .names import LOOK_ALIKES
 
 PLAIN_WORDS = "plain-words"
 STEADY_VOICE = "steady-voice"
@@ -13,8 +14,10 @@ JUDGE = (PLAIN_WORDS, STEADY_VOICE)
 
 MAX_LINE_WORDS = 24  # every example line is under 25 words (FR-BB-04)
 
-# Text is compared after _fold: NFKC, casefold, one apostrophe and one hyphen, no soft hyphens or zero-width characters.
-_SAME_CHARS = str.maketrans({"\u2019": "'", "\u2018": "'", "\u02bc": "'", "\u2032": "'", "`": "'", "\u2010": "-"})
+# Text is compared after _fold (see there). One apostrophe; the hyphen family (hyphen, non-breaking hyphen, figure
+# dash, en dash, minus sign, small and fullwidth hyphen-minus) all become '-'.
+_SAME_CHARS = str.maketrans({"\u2019": "'", "\u2018": "'", "\u02bc": "'", "\u2032": "'", "`": "'",
+                             **dict.fromkeys("\u2010\u2011\u2012\u2013\u2212\ufe63\uff0d", "-")})
 _INVISIBLE = dict.fromkeys(map(ord, "\u00ad\u200b\u200c\u200d\u2060\ufeff"))
 _BETWEEN = r"[\s\-]+"           # hyphens and runs of whitespace are the same between the words of a phrase
 _WORD_BREAK = r"[\s/\u2014]+"   # whitespace, slash and em dash split the words of a line
@@ -32,8 +35,9 @@ def check_voice(guide: VoiceGuide) -> Check:
     """No example line contains an avoid word; every line is under 25 words; returns plain-words and steady-voice
     to judge (FR-BB-04).
 
-    An avoid word matches as a whole word or phrase after _fold (any case, curly or straight apostrophes, soft
-    hyphens and zero-width characters ignored), with hyphens and whitespace runs equal between its words. Exact
+    An avoid word matches as a whole word or phrase after _fold (any case and accents, Cyrillic, Greek and
+    small-capital look-alikes read as Latin, curly or straight apostrophes, soft hyphens and zero-width characters
+    ignored), with any hyphen or dash of the hyphen family and whitespace runs equal between its words. Exact
     words only: plurals and other forms are not matched, so list each form to avoid. A word counts when it holds a
     letter or digit; whitespace, '/' and the em dash split words. A word both to use and to avoid is an error too,
     since the guide then contradicts itself."""
@@ -59,7 +63,11 @@ def count_words(line: str) -> int:
 
 
 def _fold(text: str) -> str:
-    return unicodedata.normalize("NFKC", text).casefold().translate(_SAME_CHARS).translate(_INVISIBLE)
+    """NFKC, look-alike letters read as Latin, casefold, accents and other combining marks stripped (so 'İ' folds to
+    'i'), one apostrophe and one hyphen, and no soft hyphens or zero-width characters."""
+    folded = unicodedata.normalize("NFKC", text).translate(LOOK_ALIKES).casefold()
+    plain = "".join(ch for ch in unicodedata.normalize("NFD", folded) if not unicodedata.combining(ch))
+    return plain.translate(_SAME_CHARS).translate(_INVISIBLE)
 
 
 def _same(word: str) -> str:
