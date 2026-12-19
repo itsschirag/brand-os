@@ -214,6 +214,20 @@ def test_checks_get_the_stores_settings(home, monkeypatch):
     assert len(seen) == 2 and all(c is SettingsStore.SETTINGS for c in seen)
 
 
+def test_company_settings_reach_the_mcp_checks(home, monkeypatch):
+    """BR-P0-02 with the real config.py: brandos.toml read once by the store changes what the MCP tools report."""
+    root = home / "company"
+    shutil.copytree(home / "brands", root / "brands")
+    (root / "brandos.toml").write_text('schema_version = 1\n[rules]\noff = ["use-approved-values"]\n'
+                                       '[thresholds.contrast]\ntext = 10.0\n', encoding="utf-8")
+    monkeypatch.setattr(adapter, "store", Store(home, company=root))
+    palette = adapter.check_palette("sample")
+    assert not palette["passed"] and {"lead on paper", "paper on lead"} <= {
+        f["message"].split(":")[0] for f in palette["findings"] if f["rule"] == "readable-contrast"}
+    design = adapter.check_design("sample", colors=["#123456"], fonts=["Comic Sans"])
+    assert design["passed"] and not [f for f in design["findings"] if f["rule"] == "use-approved-values"]
+
+
 def test_check_design_and_review_design_give_the_same_findings(store):
     pairs = [adapter.PairIn(foreground="#E8A33D", background="#FAF6EE")]
     checked = adapter.check_design("sample", colors=["#123456"], pairs=pairs, fonts=["Comic Sans"])
