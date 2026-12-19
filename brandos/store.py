@@ -1,5 +1,6 @@
 """Reads and writes brand files. The only code that can change a Core, and the only writer of brand files and
-company.yaml (BR-P0-04, ADR-006). Owned by lane C in Wave 1; the seams below were landed by the architect."""
+company.yaml (BR-P0-04, ADR-006, BR-BB-06): core.yaml, proposals (single path and change sets, ADR-007, ADR-008),
+decisions, history, patterns.yaml, and the person-only rivals/ and logo/ records (ADR-009)."""
 import hashlib
 import os
 import re
@@ -145,11 +146,11 @@ def _dump(data) -> str:
     return yaml.safe_dump(data, sort_keys=False, allow_unicode=True, width=100)
 
 
-def _tmp(path: Path, text: str) -> str:
+def _tmp(path: Path, text: str | bytes) -> str:
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp = tempfile.mkstemp(dir=path.parent, suffix=".tmp")
     try:
-        with os.fdopen(fd, "w", encoding="utf-8") as f:
+        with (os.fdopen(fd, "wb") if isinstance(text, bytes) else os.fdopen(fd, "w", encoding="utf-8")) as f:
             f.write(text)
         os.chmod(tmp, path.stat().st_mode & 0o777 if path.exists() else NEW_FILE_MODE)
     except BaseException:
@@ -168,8 +169,9 @@ def _write(path: Path, data, text: str | None = None) -> None:
         raise
 
 
-def _write_new(path: Path, text: str) -> bool:
-    """Create the file only if it does not exist yet, atomically. False if it already exists."""
+def _write_new(path: Path, text: str | bytes) -> bool:
+    """Create the file only if it does not exist yet, atomically. False if it already exists. Bytes are written
+    as they are (a person's logo or rival file)."""
     tmp = _tmp(path, text)
     try:
         os.link(tmp, path)
@@ -178,7 +180,7 @@ def _write_new(path: Path, text: str) -> bool:
         return False
     except OSError:  # file systems without hard links
         try:
-            with open(path, "x", encoding="utf-8") as f:
+            with (open(path, "xb") if isinstance(text, bytes) else open(path, "x", encoding="utf-8")) as f:
                 f.write(text)
             return True
         except FileExistsError:
@@ -282,6 +284,42 @@ def _old_values(d: Decision) -> list[tuple[str, str]]:
         elif c.op == "remove" and c.old is not None:
             found.append((c.path, c.old.value))
     return found
+
+
+def _plain(value):
+    """A model as a plain dict, so the store validates it again instead of trusting an object built elsewhere."""
+    return value.model_dump() if isinstance(value, BaseModel) else value
+
+
+def _megabytes(n: int) -> str:
+    return f"{n / (1024 * 1024):g} MB"
+
+
+def _copy_in(source: Path, dest: Path) -> Path:
+    """Copy a person's file into a brand folder (ADR-009): never overwriting, never empty, at most MAX_ASSET_BYTES.
+    The name was checked as a FileName before this; the bytes are copied as they are, not parsed."""
+    if not source.is_file():
+        raise BrandError(f"{source} is not a file")
+    if dest.exists() or dest.is_symlink():
+        raise BrandError(f"{dest} already exists; a file in a brand folder is never overwritten")
+    if source.stat().st_size > MAX_ASSET_BYTES:
+        raise BrandError(f"{source} is larger than {_megabytes(MAX_ASSET_BYTES)}")
+    with open(source, "rb") as f:
+        data = f.read(MAX_ASSET_BYTES + 1)
+    if len(data) > MAX_ASSET_BYTES:  # it grew after the size check
+        raise BrandError(f"{source} is larger than {_megabytes(MAX_ASSET_BYTES)}")
+    if not data:
+        raise BrandError(f"{source} is empty")
+    if not _write_new(dest, data):
+        raise BrandError(f"{dest} already exists; a file in a brand folder is never overwritten")
+    return dest
+
+
+def _remove_empty(folder: Path) -> None:
+    try:
+        folder.rmdir()
+    except OSError:
+        pass
 
 
 def _core_text(record: Core | SubBrand) -> str:
@@ -685,6 +723,11 @@ class Store:
         files = self._pattern_files(brand)
         if not files:
             return None
+        return files[0][2].model_copy(update={"patterns": self._merged_patterns(brand, files)})
+
+    def _merged_patterns(self, brand: str, files: list[tuple[str, Core, Patterns]]) -> list[Pattern]:
+        """Every pattern in the chain's files, child first, each checked against the brand that holds it. Raises on a
+        duplicate id or an unknown color, font or rule."""
         rule_ids = {r.id for r in self._load_rules()[0]}  # a pattern may name a rule that is off
         owner: dict[str, str] = {}
         merged: list[Pattern] = []
@@ -701,7 +744,7 @@ class Store:
                     if unknown := set(used) - set(known):
                         raise BrandError(f"pattern '{p.id}' {kind} not in the brand: {', '.join(sorted(unknown))}")
             merged += found.patterns
-        return files[0][2].model_copy(update={"patterns": merged})
+        return merged
 
     def pattern_owner(self, brand: str, pattern: str) -> str:
         """The brand whose patterns.yaml holds the pattern: its references are paths in that brand's folder."""
@@ -1121,44 +1164,179 @@ class Store:
     # --- Phase 0.5 brand assets (ADR-009). Signatures are pinned by tests/test_bb_waist.py. The person-only writers
     # below are named only here and in cli.py.
 
+    def _read_rival(self, folder: Path) -> Rival:
+        """rivals/<id>/rival.yaml, validated; its id must be its folder's name."""
+        path = folder / "rival.yaml"
+        if not path.is_file():
+            raise BrandError(f"{folder} has no rival.yaml")
+        rival = _validated(Rival, _read(path), str(path))
+        if rival.id != folder.name:
+            raise BrandError(f"{path} has id '{rival.id}' but is in folder '{folder.name}'")
+        return rival
+
     def rivals(self, brand: str) -> list[Rival]:
         """The brand's rival records, sorted by id: its own rivals/ folder when it has one, else the nearest parent's
         (whole folder, FR-BB-12, ADR-009). Each record's folder name equals its id."""
-        raise NotImplementedError("lane A: FR-BB-12")
+        for own, _ in self._resolved(brand):
+            folder = self.brands_dir / own.id / "rivals"
+            if folder.is_dir():
+                found = [self._read_rival(f) for f in folder.iterdir() if f.is_dir() and not f.name.startswith(".")]
+                return sorted(found, key=lambda r: r.id)
+        return []
 
     def add_rival(self, brand: str, rival: Rival) -> Path:
         """Person only (FR-BB-13): create rivals/<rival.id>/rival.yaml in the brand's own folder; refuse an existing
-        id. Returns the file written."""
-        raise NotImplementedError("lane A: FR-BB-13")
+        id. Returns the file written. File examples are added with add_rival_example, which copies the file in.
+        A sub-brand's first rival starts its own rivals/ folder, which then replaces its parent's (FR-BB-12)."""
+        rival = _validated(Rival, _plain(rival), "rival")
+        if any(e.file for e in rival.examples):
+            raise BrandError("add a file example with add_rival_example, which copies the file in")
+        with self.pinned():
+            folder = self._dir(brand)
+            with _locked(folder):
+                home = folder / "rivals" / rival.id
+                if home.exists():
+                    raise BrandError(f"rival '{rival.id}' already exists at {home}")
+                if not _write_new(home / "rival.yaml", _dump(rival.model_dump(exclude_none=True))):
+                    raise BrandError(f"rival '{rival.id}' already exists at {home}")
+                return home / "rival.yaml"
 
     def add_rival_example(self, brand: str, rival: str, example: RivalExample, source: Path | None = None) -> Rival:
         """Person only (FR-BB-13): add an example to the brand's own rival. A file example copies `source` into the
         rival folder as example.file (never overwriting, at most MAX_ASSET_BYTES); a link example takes no source.
         Returns the updated record."""
-        raise NotImplementedError("lane A: FR-BB-13")
+        if not isinstance(rival, str) or not SLUG.fullmatch(rival):
+            raise BrandError(f"'{rival}' is not a rival id (lower case letters, digits, - and _)")
+        example = _validated(RivalExample, _plain(example), "rival example")
+        if example.file and source is None:
+            raise BrandError(f"a file example needs the file to copy in as {example.file}")
+        if example.link and source is not None:
+            raise BrandError("a link example takes no file")
+        with self.pinned():
+            folder = self._dir(brand)
+            with _locked(folder):
+                home = folder / "rivals" / rival
+                if not home.is_dir():
+                    inherited = any(r.id == rival for r in self.rivals(brand))
+                    raise BrandError(f"brand '{brand}' has no rival '{rival}' of its own"
+                                     + ("; it is a parent brand's: add it to this brand first" if inherited else ""))
+                record = self._read_rival(home)
+                if example in record.examples:
+                    raise BrandError(f"rival '{rival}' already has this example")
+                updated = _validated(Rival, {**record.model_dump(), "examples": [*record.examples, example]}, f"rival {rival}")
+                copied = _copy_in(Path(source), home / example.file) if example.file else None
+                try:
+                    _write(home / "rival.yaml", None, _dump(updated.model_dump(exclude_none=True)))
+                except BaseException:
+                    if copied:
+                        copied.unlink(missing_ok=True)
+                    raise
+                return updated
 
     def logo(self, brand: str) -> tuple[Path, Logo] | None:
         """The logo folder and its logo.yaml: the brand's own logo/ when it has one, else the nearest parent's
         (// OQ-BB-08 assumption); None when no brand in the chain has one (FR-BB-07, ADR-009)."""
-        raise NotImplementedError("lane A: FR-BB-07")
+        for own, _ in self._resolved(brand):
+            folder = self.brands_dir / own.id / "logo"
+            if folder.is_dir():
+                path = folder / "logo.yaml"
+                if not path.is_file():
+                    raise BrandError(f"{folder} has no logo.yaml")
+                return folder, _validated(Logo, _read(path), str(path))
+        return None
 
     def logo_files(self, brand: str) -> dict[str, bytes]:
         """Each file the brand's logo.yaml lists that exists in its logo folder, name to bytes, at most
         MAX_ASSET_BYTES each; empty when there is no logo. Builder functions take these bytes and never read files
-        (FR-BB-07, FR-BB-10, ADR-011)."""
-        raise NotImplementedError("lane A: FR-BB-07")
+        (FR-BB-07, FR-BB-10, ADR-011). A listed file that is missing is left out, so check_logo reports it; a file
+        that cannot be read safely (a link, a folder, too large) is an error, never skipped."""
+        found = self.logo(brand)
+        if not found:
+            return {}
+        folder, record = found
+        files: dict[str, bytes] = {}
+        for version in record.versions:
+            path = folder / version.file
+            if path.is_symlink() or (path.exists() and not path.is_file()):
+                raise BrandError(f"{path} is not a plain file; a logo file must be a file in the logo folder")
+            if not path.exists():
+                continue
+            if path.stat().st_size > MAX_ASSET_BYTES:
+                raise BrandError(f"{path} is larger than {_megabytes(MAX_ASSET_BYTES)}")
+            files[version.file] = path.read_bytes()
+        return files
 
     def add_logo_version(self, brand: str, version: LogoVersion, source: Path) -> Logo:
         """Person only (FR-BB-07): copy `source` into the brand's own logo/ as version.file (never overwriting, at
         most MAX_ASSET_BYTES) and add the version to logo.yaml, creating it when missing. Its colors and background
-        must be keys of the resolved core's colors."""
-        raise NotImplementedError("lane A: FR-BB-07")
+        must be keys of the resolved core's colors. A sub-brand's first version starts its own logo/, which then
+        replaces its parent's (// OQ-BB-08 assumption)."""
+        version = _validated(LogoVersion, _plain(version), "logo version")
+        if source is None:
+            raise BrandError(f"a logo version needs the file to copy in as {version.file}")
+        with self.pinned():
+            folder = self._dir(brand)
+            with _locked(folder):
+                colors = self.core(brand).colors
+                named = [*version.colors, *([version.background] if version.background else [])]
+                if unknown := [k for k in named if k not in colors]:
+                    raise BrandError(f"logo colours must be the brand's color keys; not in the brand: {', '.join(unknown)}")
+                home = folder / "logo"
+                current = self._own_logo(home) or Logo(schema_version=1)
+                if any(v.id == version.id for v in current.versions):
+                    raise BrandError(f"logo version '{version.id}' already exists")
+                updated = _validated(Logo, {**current.model_dump(), "versions": [*current.versions, version]}, "logo")
+                created = not home.exists()
+                copied = _copy_in(Path(source), home / version.file)
+                try:
+                    _write(home / "logo.yaml", None, _dump(updated.model_dump(exclude_none=True)))
+                except BaseException:
+                    copied.unlink(missing_ok=True)
+                    if created:
+                        _remove_empty(home)
+                    raise
+                return updated
+
+    def _own_logo(self, home: Path) -> Logo | None:
+        """The brand's own logo/logo.yaml, or None when it has no logo folder. A folder without the file is an error."""
+        if not home.is_dir():
+            return None
+        path = home / "logo.yaml"
+        if not path.is_file():
+            raise BrandError(f"{home} has no logo.yaml")
+        return _validated(Logo, _read(path), str(path))
 
     def set_logo_size(self, brand: str, min_size_px: int, clear_space: float) -> Logo:
         """Person only (FR-BB-07): set the minimum size and clear space in the brand's own logo.yaml."""
-        raise NotImplementedError("lane A: FR-BB-07")
+        with self.pinned():
+            folder = self._dir(brand)
+            with _locked(folder):
+                current = self._own_logo(folder / "logo")
+                if current is None:
+                    raise BrandError(f"brand '{brand}' has no logo of its own; add a logo version first")
+                updated = _validated(Logo, {**current.model_dump(), "min_size_px": min_size_px, "clear_space": clear_space},
+                                     "logo size")
+                _write(folder / "logo" / "logo.yaml", None, _dump(updated.model_dump(exclude_none=True)))
+                return updated
 
     def start_patterns(self, brand: str, patterns: Patterns) -> Path:
         """Person only (FR-BB-08): write the brand's own patterns.yaml from a starter draft, only when it has none
         or holds no patterns (brandos init writes an empty one). Validated against the resolved core first."""
-        raise NotImplementedError("lane A: FR-BB-08")
+        patterns = _validated(Patterns, _plain(patterns), "starter patterns")
+        if not patterns.patterns:
+            raise BrandError("the starter draft holds no patterns")
+        with self.pinned():
+            folder = self._dir(brand)
+            with _locked(folder):
+                path = folder / "patterns.yaml"
+                if path.exists() and _validated(Patterns, _read(path), str(path)).patterns:
+                    raise BrandError(f"{path} already holds patterns; a person edits them there")
+                parents = [f for f in self._pattern_files(brand) if f[0] != brand]
+                self._merged_patterns(brand, [(brand, self.core(brand), patterns), *parents])
+                text = ("# Patterns started from the builder's starter draft by a person. Edit them here.\n"
+                        + _dump(patterns.model_dump(exclude_none=True)))
+                if path.exists():
+                    _write(path, None, text)
+                elif not _write_new(path, text):
+                    raise BrandError(f"{path} already exists")
+                return path
