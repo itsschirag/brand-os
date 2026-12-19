@@ -134,14 +134,28 @@ def test_core_refuses_extends_on_input():
         Core.model_validate({**data, "extends": "acme"})
 
 
-def test_store_refuses_a_sub_brand_until_resolution_lands(tmp_path):
-    """Until lane C lands own() and resolution, a core.yaml with extends is refused, never read as a full brand.
-    Lane C replaces this test by CR when sub-brands resolve (spec Part 2, lane C exit)."""
-    (tmp_path / "brands" / "kids").mkdir(parents=True)
-    (tmp_path / "brands" / "kids" / "core.yaml").write_text(yaml.safe_dump(
-        {"schema_version": 1, "id": "kids", "name": "Kids", "version": "0.1", "extends": "sample"}), encoding="utf-8")
-    with pytest.raises(BrandError, match="newer Brand OS"):
-        Store(brands=tmp_path / "brands").core("kids")
+def test_store_resolves_a_sub_brand_and_leaves_its_file_partial(tmp_path):
+    """FR-P0-08, ADR-004: a core.yaml with extends reads as its parent overlaid with itself, as a Core that names
+    its parent; own() gives the stored SubBrand; the file on disk is untouched. An unknown parent is named.
+    Replaces test_store_refuses_a_sub_brand_until_resolution_lands (CR-4)."""
+    brands = tmp_path / "brands"
+    (brands / "sample").mkdir(parents=True)
+    (brands / "sample" / "core.yaml").write_text(SAMPLE.read_text(encoding="utf-8"), encoding="utf-8")
+    (brands / "kids").mkdir()
+    text = yaml.safe_dump({"schema_version": 1, "id": "kids", "name": "Kids", "version": "0.1", "extends": "sample"})
+    (brands / "kids" / "core.yaml").write_text(text, encoding="utf-8")
+    store = Store(brands=brands)
+    parent, kids = store.core("sample"), store.core("kids")
+    assert isinstance(kids, Core) and kids.extends == "sample" and (kids.id, kids.name, kids.version) == ("kids", "Kids", "0.1")
+    assert kids.colors == parent.colors and kids.strategy == parent.strategy and kids.pairs == parent.pairs
+    assert isinstance(store.own("kids"), SubBrand) and store.own("kids").colors == {}
+    assert store.lineage("kids") == [BrandRef(id="kids", version="0.1"), BrandRef(id="sample", version=parent.version)]
+    assert (brands / "kids" / "core.yaml").read_text(encoding="utf-8") == text
+    (brands / "orphan").mkdir()
+    (brands / "orphan" / "core.yaml").write_text(yaml.safe_dump(
+        {"schema_version": 1, "id": "orphan", "name": "Orphan", "version": "0.1", "extends": "nobody"}), encoding="utf-8")
+    with pytest.raises(BrandError, match="'orphan' extends 'nobody'"):
+        store.core("orphan")
 
 
 def test_sub_brand_file_holds_only_what_differs():

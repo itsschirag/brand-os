@@ -1,7 +1,7 @@
 # CR-4: wave1-lane-c
 
 _Requesting agent/task: developer, wave1-lane-c. Date: 2026-12-19._
-_Status: PROPOSED_
+_Status: APPROVED_
 
 ## Frozen surface affected
 - `tests/test_waist.py` (registry entry `tests/test_waist.py`): one test replaced, nothing else.
@@ -64,4 +64,4 @@ None that keeps the ladder green: the old test asserts behaviour FR-P0-08 remove
 one test until the CEO decides.
 
 ---
-_CEO decision and remarks:_
+_CEO decision and remarks:_ Approved 2026-12-19 by the CEO; applied as written.
