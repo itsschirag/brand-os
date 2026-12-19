@@ -22,7 +22,8 @@ from brandos.studio.models import Submission
 PROJECT = Path(__file__).resolve().parent.parent
 SAMPLE = PROJECT / "brands" / "sample" / "core.yaml"
 ROLES = ("founder", "creative-director", "brand-manager", "designer", "agency", "ai-agent")
-NON_BRAND_FILES = {"brandos.toml", "rules/README.md", ".github/workflows/brand.yml", "CODEOWNERS", "README.md"}
+NON_BRAND_FILES = {"brandos.toml", "rules/README.md", ".github/workflows/brand.yml", "CODEOWNERS", "README.md",
+                   "brands/acme/projects/.gitkeep"}
 
 
 @pytest.fixture(scope="session")
@@ -74,8 +75,8 @@ def people(root: Path, entries: list[dict]) -> None:
 
 def test_init_lays_out_a_company_repo(repo, capsys):
     """Every file init makes, and each one is what Brand OS reads back: settings, people, the brand."""
-    assert set(files_in(repo)) == NON_BRAND_FILES | {"company.yaml", "brands/acme/core.yaml"}
-    assert (repo / "brands/acme/projects").is_dir() and not any((repo / "brands/acme/projects").iterdir())
+    assert set(files_in(repo)) == NON_BRAND_FILES | {"company.yaml", "brands/acme/core.yaml", "brands/acme/patterns.yaml"}
+    assert [p.name for p in (repo / "brands/acme/projects").iterdir()] == [".gitkeep"]  # git keeps no empty folder
     assert (repo / "rules").is_dir()
     store = Store()
     assert store.company_root == repo and store.brands() == ["acme"]
@@ -84,6 +85,7 @@ def test_init_lays_out_a_company_repo(repo, capsys):
     assert company.name == "Acme" and [(p.id, p.role) for p in company.people] == [("founder", "founder")]
     core = store.core("acme")
     assert (core.id, core.name, core.version) == ("acme", "Acme", "0.1")
+    assert store.patterns("acme").patterns == [] and store.projects("acme") == []
 
 
 def test_init_names_the_brand_from_its_id_when_no_name_is_given(tmp_path, monkeypatch):
@@ -104,6 +106,24 @@ def test_init_twice_refuses_and_leaves_the_repo_as_it_was(repo, capsys):
     before = files_in(repo)
     assert cli.main(["init", "other"]) == 1
     assert "not empty" in capsys.readouterr().err and files_in(repo) == before
+
+
+def test_init_refuses_a_folder_inside_a_company_repo(repo, monkeypatch, capsys):
+    """A nested repo would take over discovery for everything below it, splitting one company's brands in two."""
+    inner = repo / "work" / "new-co"
+    inner.mkdir(parents=True)
+    monkeypatch.chdir(inner)
+    assert cli.main(["init", "other"]) == 1
+    assert f"inside the company repo at {repo}" in capsys.readouterr().err and list(inner.iterdir()) == []
+
+
+def test_init_refuses_while_brandos_config_names_another_repo(repo, tmp_path, monkeypatch, capsys):
+    elsewhere = tmp_path / "elsewhere"
+    elsewhere.mkdir()
+    monkeypatch.setenv("BRANDOS_CONFIG", str(repo / "brandos.toml"))
+    monkeypatch.chdir(elsewhere)
+    assert cli.main(["init", "other"]) == 1
+    assert "BRANDOS_CONFIG" in capsys.readouterr().err and list(elsewhere.iterdir()) == []
 
 
 def test_init_refuses_a_bad_id_before_writing(tmp_path, monkeypatch, capsys):
@@ -139,7 +159,8 @@ def test_brand_new_adds_a_sub_brand_holding_only_extends_and_name(repo, capsys):
     assert cli.main(["brand", "new", "acme-kids", "--extends", "acme", "--name", "Acme for Kids"]) == 0
     on_disk = yaml.safe_load((repo / "brands/acme-kids/core.yaml").read_text(encoding="utf-8"))
     assert on_disk == {"schema_version": 1, "id": "acme-kids", "name": "Acme for Kids", "version": "0.1", "extends": "acme"}
-    assert (repo / "brands/acme-kids/projects").is_dir()
+    assert [p.name for p in (repo / "brands/acme-kids/projects").iterdir()] == [".gitkeep"]
+    assert not (repo / "brands/acme-kids/patterns.yaml").exists()  # the parent's patterns apply (FR-P0-08)
     assert Store().core("acme-kids").colors == Store().core("acme").colors
 
 
@@ -147,6 +168,7 @@ def test_brand_new_adds_a_main_brand_from_the_template(repo):
     assert cli.main(["brand", "new", "zest"]) == 0
     core = Store().core("zest")
     assert (core.name, core.extends) == ("Zest", None) and core.colors
+    assert (repo / "brands/zest/projects/.gitkeep").is_file() and Store().projects("zest") == []
 
 
 def test_brand_new_refuses_an_existing_id_and_leaves_it_alone(repo, capsys):
@@ -216,7 +238,7 @@ def test_review_obeys_rules_switched_off_in_brandos_toml(repo, capsys):
 @pytest.mark.parametrize("args, message", [
     (["--pairs", "#E8A33D"], "FOREGROUND:BACKGROUND"),
     (["--pairs", "#E8A33D:nothex"], "pairs[0]"),
-    (["--pattern", "nope"], "no patterns.yaml"),
+    (["--pattern", "nope"], "no pattern 'nope'"),
     (["--size", "big"], "width x height"),
 ])
 def test_review_refuses_bad_input_with_a_message(repo, capsys, args, message):

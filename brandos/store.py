@@ -430,6 +430,15 @@ class Store:
             raise BrandError(f"brand '{brand}' already exists at {path}")
         return path
 
+    def new_patterns(self, brand: str) -> Path:
+        """Start an empty patterns.yaml for a brand that has none (FR-P0-11, BR-P0-04). A person writes the patterns."""
+        record = _validated(Patterns, {"schema_version": SCHEMA_VERSION, "version": "0.1", "patterns": []}, "new patterns")
+        path = self._dir(brand) / "patterns.yaml"
+        text = "# Patterns for recurring jobs. A person writes them; agents read them with get_patterns.\n" + _dump(record.model_dump())
+        if not _write_new(path, text):
+            raise BrandError(f"{path} already exists")
+        return path
+
     def own(self, brand: str) -> Core | SubBrand:
         """The brand's core.yaml exactly as stored: a Core for a main brand, a SubBrand for a sub-brand. Every write
         path starts from this, never from core(), so a resolved view is never written (FR-P0-08, ADR-004)."""

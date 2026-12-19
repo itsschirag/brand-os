@@ -10,12 +10,13 @@ from pathlib import Path
 from pydantic import ValidationError
 
 from .errors import BrandError
-from .layout import CONFIG_FILE, PROJECTS, RULES
+from .layout import BRANDS, CONFIG_FILE, PROJECTS, RULES, find_company_root
 from .models import SCHEMA_VERSION, Company
 from .store import SLUG, Store, errors_text
 
 # A folder that holds only these may still be initialised: `git init` first is the usual order.
 IGNORED_IN_EMPTY = {".git"}
+GITKEEP = ".gitkeep"  # git keeps no empty folder, so projects/ holds this empty file (CEO decision)
 PLACEHOLDER_PERSON = {"id": "founder", "name": "Your name", "role": "founder"}
 
 BRANDOS_TOML = f"""\
@@ -116,6 +117,11 @@ def init(target: Path, brand: str, name: str) -> list[Path]:
     """
     target = Path(target)
     _check_empty(target)
+    if outer := find_company_root(target):  # CEO decision: no company repo nested in another
+        if not target.resolve().is_relative_to(outer):
+            raise BrandError(f"BRANDOS_CONFIG names the company repo at {outer}; unset it to start a new repo here")
+        raise BrandError(f"{target} is inside the company repo at {outer}; add a brand there with brandos brand new, "
+                         "or run brandos init outside it")
     if not SLUG.fullmatch(brand):
         raise BrandError(f"'{brand}' is not a valid brand id (lower case letters, digits, - and _)")
     try:
@@ -125,9 +131,8 @@ def init(target: Path, brand: str, name: str) -> list[Path]:
     store = Store(company=target)  # named, so nothing is discovered from above the new repo
     if not (template := store.root / "brands" / "sample" / "core.yaml").is_file():
         raise BrandError(f"the starting template {template} is missing; reinstall Brand OS or set BRANDOS_HOME")
-    made = [store.new_company(target, company), store.new(brand, name)]
-    (store.brands_dir / brand / PROJECTS).mkdir()
-    for rel, text in ((f"{RULES}/README.md", RULES_README), (".github/workflows/brand.yml", WORKFLOW),
+    made = [store.new_company(target, company), store.new(brand, name), store.new_patterns(brand)]
+    for rel, text in ((f"{BRANDS}/{brand}/{PROJECTS}/{GITKEEP}", ""), (f"{RULES}/README.md", RULES_README), (".github/workflows/brand.yml", WORKFLOW),
                       ("CODEOWNERS", CODEOWNERS), ("README.md", _readme(brand, name)), (CONFIG_FILE, BRANDOS_TOML)):
         _write(target / rel, text)
         made.append(target / rel)
@@ -140,6 +145,6 @@ def new_brand(store: Store, brand: str, name: str, extends: str | None = None) -
         raise BrandError("no company repo here (no brandos.toml in this folder or above it, up to the git root); "
                          "run brandos init first, or use brandos new for a project's own brands")
     path = store.new(brand, name, extends)
-    (path.parent / PROJECTS).mkdir(exist_ok=True)
+    _write(path.parent / PROJECTS / GITKEEP, "")
     return path
 

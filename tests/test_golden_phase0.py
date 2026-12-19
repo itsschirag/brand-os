@@ -158,7 +158,6 @@ def test_validate_names_cycles_and_bad_roles(acme, capsys):
     assert "creative-director" in "".join(capsys.readouterr())
 
 
-@pending("B", "C", "D")
 def test_init_then_validate_in_an_empty_folder(tmp_path, monkeypatch):
     """FR-P0-11, FR-P0-12, FR-P0-14: a new company repo validates, a sub-brand can be added, migrate is a no-op."""
     target = tmp_path / "new-co"
@@ -179,7 +178,6 @@ def test_init_then_validate_in_an_empty_folder(tmp_path, monkeypatch):
 BRAND_FILES = ("core.yaml", "patterns.yaml", "decisions.yaml", "company.yaml")
 
 
-@pending("C", "D")
 def test_init_writes_brand_files_only_through_the_store(tmp_path, monkeypatch):
     """BR-P0-04, ADR-006: every file init and brand new write is listed; brand files and company.yaml come only
     from store.py's writers, scaffold.py writes the rest."""
@@ -202,5 +200,5 @@ def test_init_writes_brand_files_only_through_the_store(tmp_path, monkeypatch):
     assert brand == {"company.yaml", "brands/acme/core.yaml", "brands/acme/patterns.yaml", "brands/acme-kids/core.yaml"}
     assert brand <= by_store
     assert files - by_store == {"brandos.toml", "rules/README.md", ".github/workflows/brand.yml", "CODEOWNERS",
-                                "README.md"}
+                                "README.md", "brands/acme/projects/.gitkeep", "brands/acme-kids/projects/.gitkeep"}
     assert (target / "brands" / "acme" / "projects").is_dir()

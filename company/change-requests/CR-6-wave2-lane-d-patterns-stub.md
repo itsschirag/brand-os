@@ -1,7 +1,7 @@
 # CR-6: wave2-lane-d-patterns-stub
 
 _Requesting agent/task: developer, wave2-lane-d. Date: 2026-12-19._
-_Status: PROPOSED_
+_Status: APPROVED_
 
 ## Frozen surface affected
 - `brandos/store.py` (the kernel; lane C's in Wave 1, read-only to lane D in Wave 2; the spec proposes freezing it
@@ -63,4 +63,4 @@ one). FR-P0-11's "patterns.yaml stub" stays unmet and the two golden tests keep 
 `golden-p0` gate stays red. The spec or the golden test would have to drop the stub.
 
 ---
-_CEO decision and remarks:_
+_CEO decision and remarks:_ Approved 2026-12-19 by the CEO; store.py is integrator-owned since lane C merged; applied as written.
