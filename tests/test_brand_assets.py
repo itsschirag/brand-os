@@ -311,7 +311,7 @@ def test_logo_files_never_skips_an_unreadable_file_silently(store, incoming, mon
     path.unlink()
     (tmp_path / "elsewhere.svg").write_bytes(SVG)
     path.symlink_to(tmp_path / "elsewhere.svg")
-    with pytest.raises(BrandError, match="not a plain file"):
+    with pytest.raises(BrandError, match="is a link"):
         store.logo_files("sample")
 
 
@@ -403,3 +403,147 @@ def test_no_store_method_is_a_stub():
     tree = ast.parse((PROJECT / "brandos" / "store.py").read_text(encoding="utf-8"))
     stubs = [n.lineno for n in ast.walk(tree) if isinstance(n, ast.Name) and n.id == "NotImplementedError"]
     assert stubs == []
+
+
+# --- F1: a failed write leaves nothing it created behind -------------------------------------------------------
+
+@pytest.fixture
+def disk_full(monkeypatch):
+    """The auditor's failure: _tmp creates the target folder, then the disk is full."""
+    def failing_tmp(path, text):
+        Path(path).parent.mkdir(parents=True, exist_ok=True)
+        raise OSError("No space left on device")
+    return lambda: monkeypatch.setattr(st, "_tmp", failing_tmp)
+
+
+@BRANDS
+def test_f1_a_failed_add_rival_leaves_no_folder_and_can_be_retried(store, brand, disk_full, monkeypatch):
+    before = files(store.folder(brand))
+    disk_full()
+    with pytest.raises(OSError):
+        store.add_rival(brand, rival())
+    monkeypatch.undo()
+    assert files(store.folder(brand)) == before and not (store.folder(brand) / "rivals").exists()
+    store.add_rival(brand, rival())
+    assert [r.id for r in store.rivals(brand)] == ["northlight"]
+
+
+@BRANDS
+def test_f1_a_failed_add_rival_keeps_what_existed_before(store, brand, disk_full, monkeypatch):
+    store.add_rival(brand, rival("ember"))
+    disk_full()
+    with pytest.raises(OSError):
+        store.add_rival(brand, rival())
+    monkeypatch.undo()
+    assert [r.id for r in store.rivals(brand)] == ["ember"]
+    assert sorted(p.name for p in (store.folder(brand) / "rivals").iterdir()) == ["ember"]
+
+
+@BRANDS
+def test_f1_a_failed_add_rival_example_leaves_no_file(store, brand, incoming, disk_full, monkeypatch):
+    store.add_rival(brand, rival())
+    before = files(store.folder(brand))
+    disk_full()
+    with pytest.raises(OSError):
+        store.add_rival_example(brand, "northlight", example(file="ad.png"), incoming / "ad.png")
+    monkeypatch.undo()
+    assert files(store.folder(brand)) == before
+    store.add_rival_example(brand, "northlight", example(file="ad.png"), incoming / "ad.png")
+
+
+@BRANDS
+def test_f1_a_failed_first_logo_version_leaves_no_folder_and_can_be_retried(store, brand, incoming, disk_full, monkeypatch):
+    if brand == "kids":  # the sub-brand still reads its parent's logo afterwards
+        store.add_logo_version("sample", version(), incoming / "logo.svg")
+    before = files(store.folder(brand))
+    disk_full()
+    with pytest.raises(OSError):
+        store.add_logo_version(brand, version("own", file="own.svg"), incoming / "logo.svg")
+    monkeypatch.undo()
+    assert files(store.folder(brand)) == before
+    assert (brand == "kids") == (store.logo(brand) is not None)
+    if brand == "kids":
+        assert store.logo(brand)[0] == store.folder("sample") / "logo"
+    else:
+        assert not (store.folder(brand) / "logo").exists()
+    store.add_logo_version(brand, version("own", file="own.svg"), incoming / "logo.svg")
+    assert [v.id for v in store.logo(brand)[1].versions] == ["own"]
+
+
+def test_f1_a_failed_later_logo_version_keeps_the_existing_logo(store, incoming, disk_full, monkeypatch):
+    store.add_logo_version("sample", version(), incoming / "logo.svg")
+    before = files(store.folder("sample"))
+    disk_full()
+    with pytest.raises(OSError):
+        store.add_logo_version("sample", version("mono", file="mono.svg", kind="one-color"), incoming / "logo.svg")
+    monkeypatch.undo()
+    assert files(store.folder("sample")) == before
+
+
+# --- F4: no links anywhere in a brand's asset folders ----------------------------------------------------------
+
+def test_f4_a_linked_rival_folder_is_refused_and_nothing_is_written_outside(store, tmp_path, incoming):
+    store.add_rival("sample", rival("r1"))
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (outside / "rival.yaml").write_text("schema_version: 1\nid: r2\nname: R\nlead_color: '#123456'\n", encoding="utf-8")
+    (store.folder("sample") / "rivals" / "r2").symlink_to(outside, target_is_directory=True)
+    with pytest.raises(BrandError, match="is a link"):
+        store.add_rival_example("sample", "r2", example(file="ad.png"), incoming / "ad.png")
+    with pytest.raises(BrandError, match="is a link"):
+        store.rivals("sample")
+    assert sorted(p.name for p in outside.iterdir()) == ["rival.yaml"]
+
+
+def test_f4_a_linked_rivals_folder_is_refused(store, tmp_path):
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (store.folder("sample") / "rivals").symlink_to(outside, target_is_directory=True)
+    with pytest.raises(BrandError, match="is a link"):
+        store.rivals("kids")  # also when read through a sub-brand
+    with pytest.raises(BrandError, match="is a link"):
+        store.add_rival("sample", rival())
+    assert list(outside.iterdir()) == []
+
+
+def test_f4_a_linked_logo_folder_is_refused_for_reading_and_writing(store, tmp_path, incoming):
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (outside / "logo.yaml").write_text("schema_version: 1\nversions:\n- {id: v1, kind: full-color, file: secret.png}\n",
+                                       encoding="utf-8")
+    (outside / "secret.png").write_bytes(b"SECRET-BYTES-OUTSIDE")
+    (store.folder("kids") / "logo").symlink_to(outside, target_is_directory=True)
+    for call in (lambda: store.logo_files("kids"), lambda: store.logo("kids"),
+                 lambda: store.add_logo_version("kids", version("v2", file="new.svg"), incoming / "logo.svg"),
+                 lambda: store.set_logo_size("kids", 24, 0.25)):
+        with pytest.raises(BrandError, match="is a link"):
+            call()
+    assert sorted(p.name for p in outside.iterdir()) == ["logo.yaml", "secret.png"]
+
+
+def test_f4_a_linked_logo_yaml_is_refused(store, tmp_path, incoming):
+    store.add_logo_version("sample", version(), incoming / "logo.svg")
+    path = store.folder("sample") / "logo" / "logo.yaml"
+    (tmp_path / "elsewhere.yaml").write_text(path.read_text(encoding="utf-8"), encoding="utf-8")
+    path.unlink()
+    path.symlink_to(tmp_path / "elsewhere.yaml")
+    with pytest.raises(BrandError, match="is a link"):
+        store.logo("sample")
+
+
+def test_f4_a_linked_patterns_file_is_refused(store, tmp_path):
+    victim = tmp_path / "victim.yaml"
+    victim.write_text("schema_version: 1\nversion: '0.1'\npatterns: []\n", encoding="utf-8")
+    (store.folder("sample") / "patterns.yaml").symlink_to(victim)
+    with pytest.raises(BrandError, match="is a link"):
+        store.start_patterns("sample", draft())
+    assert "social-post" not in victim.read_text(encoding="utf-8")
+
+
+def test_f7_a_linked_source_file_is_followed_like_cp(store, tmp_path, incoming):
+    """CEO ruling F7: the person chose the path, so a source that is a link is copied as its target's bytes."""
+    (incoming / "linked.png").symlink_to(incoming / "ad.png")
+    store.add_rival("sample", rival())
+    store.add_rival_example("sample", "northlight", example(file="copy.png"), incoming / "linked.png")
+    copied = store.folder("sample") / "rivals" / "northlight" / "copy.png"
+    assert copied.read_bytes() == PNG and not copied.is_symlink()

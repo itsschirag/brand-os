@@ -514,3 +514,215 @@ def test_preview_of_a_set_shows_the_changed_view_and_its_version(store, brand):
     p, view, status, findings = store.preview(brand, cs.id)
     assert view.colors["lead"].value == "#2A6F4E" and view.version == f"{a + 1}.0" and status == "locked"
     assert store.core(brand).colors["lead"].value == "#1F5C4A" and store.own(brand).version == f"{a}.{b}"  # nothing written
+
+
+# --- audit fixes: resume by hash, one interrupted approval at a time, preview, status first (F2, F3, F5) -------
+
+INTERRUPTED = "finishing an approval that was interrupted"
+
+
+def _crashed(store: Store, brand: str, kind: str):
+    """An open proposal of the given kind whose approval stopped after its decision, before core.yaml."""
+    p = (propose(store, brand, GLOW) if kind == "set"
+         else store.propose(brand, "colors.glow", "#F2C14E", "Brighter", [], "test-agent"))
+    interrupted(lambda: store.approve(brand, p.id, "test-person"))
+    return p
+
+
+KINDS = pytest.mark.parametrize("kind", ["set", "single"])
+
+
+@BRANDS
+@KINDS
+def test_f2_no_other_approval_while_one_is_interrupted(store, brand, kind):
+    """The auditor's interleaving: S crashes, P is approved, S resumes. P is refused, naming S, and S then
+    finishes to exactly the core its decision recorded."""
+    s = _crashed(store, brand, kind)
+    other = store.propose(brand, "voice.tone", "Calm", "Calmer", [], "test-agent")
+    folder = store.folder(brand)
+    before = files(folder)
+    with pytest.raises(BrandError, match=f"approve {brand} {s.id} again"):
+        store.approve(brand, other.id, "test-person")
+    with pytest.raises(BrandError, match=f"approve {brand} {s.id} again"):
+        store.preview(brand, other.id)
+    assert files(folder) == before
+    store.approve(brand, s.id, "test-person")
+    assert st._sha((folder / "core.yaml").read_text(encoding="utf-8")) == store.decisions(brand)[-1].core_sha256
+    assert store.core(brand).colors["glow"].value == "#F2C14E" and store.edited_by_hand(brand) is None
+    store.approve(brand, other.id, "test-person")  # free again once the first is finished
+    assert store.core(brand).voice["tone"].value == "Calm"
+
+
+@BRANDS
+@KINDS
+def test_f2_resume_is_decided_by_hash_not_by_version(store, brand, kind):
+    """A hand edit that bumps core.yaml to the decision's version must not pass for a finished approval: the
+    change is applied again and the result hashes to the decision."""
+    p = _crashed(store, brand, kind)
+    done = store.decisions(brand)[-1]
+    path = store.folder(brand) / "core.yaml"
+    old_version = store.own(brand).version
+    text = path.read_text(encoding="utf-8")
+    bumped = text.replace(f'version: "{old_version}"', f'version: "{done.version}"').replace(
+        f"version: '{old_version}'", f"version: '{done.version}'")
+    assert bumped != text
+    path.write_text(bumped, encoding="utf-8")
+    store.approve(brand, p.id, "test-person")
+    assert store.core(brand).colors["glow"].value == "#F2C14E"
+    assert st._sha(path.read_text(encoding="utf-8")) == done.core_sha256
+
+
+@BRANDS
+@KINDS
+def test_f2_resume_with_core_already_written_only_marks_the_status(store, brand, kind, monkeypatch):
+    p = propose(store, brand, GLOW) if kind == "set" else store.propose(brand, "colors.glow", "#F2C14E", "B", [], "a")
+    real = st._write
+
+    def crash_on_status(path, data, text=None):
+        if Path(path).parent.name == "proposals":
+            raise OSError("simulated crash")
+        return real(path, data, text)
+
+    monkeypatch.setattr(st, "_write", crash_on_status)
+    with pytest.raises(OSError):
+        store.approve(brand, p.id, "test-person")
+    monkeypatch.setattr(st, "_write", real)
+    core_text = (store.folder(brand) / "core.yaml").read_text(encoding="utf-8")
+    store.approve(brand, p.id, "test-person")
+    assert (store.folder(brand) / "core.yaml").read_text(encoding="utf-8") == core_text
+    assert store.proposals(brand, "approved")[-1].id == p.id
+
+
+@BRANDS
+@KINDS
+def test_f3_preview_and_approve_finish_an_interrupted_approval(store, brand, kind):
+    p = _crashed(store, brand, kind)
+    done = store.decisions(brand)[-1]
+    shown, view, _, findings = store.preview(brand, p.id)
+    assert shown.id == p.id and view.version == done.version and view.colors["glow"].value == "#F2C14E"
+    assert INTERRUPTED in findings[0].message and findings[0].severity == "warning"
+    core = store.approve(brand, p.id, "test-person")
+    assert core.version == done.version and [d.proposal for d in store.decisions(brand)].count(p.id) == 1
+
+
+@BRANDS
+@KINDS
+def test_f3_an_interrupted_approval_cannot_be_rejected(store, brand, kind):
+    p = _crashed(store, brand, kind)
+    with pytest.raises(BrandError, match="approve .* again"):
+        store.reject(brand, p.id, "test-person", "no")
+    assert [d.outcome for d in store.decisions(brand) if d.proposal == p.id] == ["approved"]
+
+
+@BRANDS
+@KINDS
+def test_f3_the_terminal_finishes_an_interrupted_approval(store, brand, kind, monkeypatch, capsys):
+    """`brandos approve` through the CLI, the typed id fed on stdin: it shows the finish and completes it."""
+    import io
+
+    from brandos import cli
+
+    class Terminal(io.StringIO):
+        def isatty(self):
+            return True
+
+    p = _crashed(store, brand, kind)
+    monkeypatch.setenv("BRANDOS_BRANDS", str(store.brands_dir))
+    monkeypatch.setenv("BRANDOS_HOME", str(PROJECT))
+    monkeypatch.setattr("sys.stdin", Terminal(p.id + "\n"))
+    assert cli.main(["approve", brand, p.id]) == 0
+    out = capsys.readouterr().out
+    assert INTERRUPTED in out and "Approved." in out
+    assert store.proposals(brand, "approved")[-1].id == p.id
+    assert st._sha((store.folder(brand) / "core.yaml").read_text(encoding="utf-8")) == store.decisions(brand)[-1].core_sha256
+
+
+@BRANDS
+@KINDS
+def test_f5_approving_an_approved_proposal_again_writes_nothing(store, brand, kind):
+    """main's bug: approving an approved single path again after a later change rewrote core.yaml back."""
+    p = propose(store, brand, GLOW) if kind == "set" else store.propose(brand, "colors.glow", "#F2C14E", "B", [], "a")
+    store.approve(brand, p.id, "test-person")
+    store.approve(brand, store.propose(brand, "voice.tone", "Calm", "Calmer", [], "a").id, "test-person")
+    before = files(store.folder(brand))
+    with pytest.raises(BrandError, match="already approved"):
+        store.approve(brand, p.id, "test-person")
+    assert files(store.folder(brand)) == before
+
+
+# --- F8: a change may not break the brand's patterns -------------------------------------------------------
+
+SPARK = {"value": "#FFD23F", "role": "support", "status": "flexible", "reason": "Play"}
+
+
+def _patterns_naming(color: str) -> dict:
+    return {"schema_version": 1, "version": "0.1", "patterns": [
+        {"id": "social-post", "name": "Social post", "engine": "advertising", "tasks": ["post"], "channels": ["instagram"],
+         "status": "flexible", "reason": "Starter", "colors": ["lead", color], "fonts": ["body"]}]}
+
+
+@BRANDS
+def test_f8_a_set_that_would_break_patterns_saves_nothing(store, brand):
+    approved(store, brand, [{"op": "add", "path": "colors.spark", "item": SPARK}])
+    store.start_patterns(brand, _patterns_naming("spark"))
+    before = files(store.folder(brand))
+    with pytest.raises(BrandError, match="social-post.*spark"):
+        propose(store, brand, [{"op": "remove", "path": "colors.spark"}])
+    assert files(store.folder(brand)) == before
+
+
+@BRANDS
+def test_f8_approval_is_refused_as_stale_when_patterns_now_name_a_removed_key(store, brand):
+    approved(store, brand, [{"op": "add", "path": "colors.spark", "item": SPARK}])
+    cs = propose(store, brand, [{"op": "remove", "path": "colors.spark"}])
+    store.start_patterns(brand, _patterns_naming("spark"))
+    before = files(store.folder(brand))
+    with pytest.raises(BrandError, match=f"{cs.id} is stale.*social-post.*spark"):
+        store.approve(brand, cs.id, "test-person")
+    assert files(store.folder(brand)) == before and len(store.patterns(brand).patterns) == 1
+
+
+@BRANDS
+def test_f8_changes_that_keep_patterns_valid_still_pass(store, brand):
+    store.start_patterns(brand, _patterns_naming("glow"))
+    store.approve(brand, store.propose(brand, "colors.glow", "#F2C14E", "B", [], "a").id, "test-person")
+    approved(store, brand, [{"op": "set", "path": "colors.ink", "value": "#121212"}])
+    assert store.patterns(brand).patterns[0].colors == ["lead", "glow"]
+
+
+# --- CR-9: a set may replace the item's reason ----------------------------------------------------------------
+
+@BRANDS
+def test_cr9_a_set_with_a_reason_stores_it_and_keeps_status_and_role(store, brand):
+    approved(store, brand, [{"op": "set", "path": "colors.glow", "value": "#F2C14E", "reason": "Placed for warmth"}])
+    glow = store.own(brand).colors["glow"]
+    assert (glow.reason, glow.status, glow.role) == ("Placed for warmth", "flexible", "support")
+
+
+def test_cr9_a_set_without_a_reason_keeps_the_old_one(store):
+    approved(store, "sample", [{"op": "set", "path": "colors.glow", "value": "#F2C14E"}])
+    assert store.own("sample").colors["glow"].reason == "Suggests lamplight"
+
+
+@BRANDS
+def test_cr9_a_reason_alone_may_change_on_a_kept_value(store, brand):
+    approved(store, brand, [{"op": "set", "path": "colors.glow", "value": "#E8A33D", "reason": "Still lamplight"}])
+    assert store.own(brand).colors["glow"].reason == "Still lamplight"
+    with pytest.raises(BrandError, match="already"):  # the same value and reason is still a no-op
+        propose(store, brand, [{"op": "set", "path": "colors.glow", "value": "#E8A33D", "reason": "Still lamplight"}])
+
+
+@BRANDS
+def test_cr9_a_reason_on_name_is_refused(store, brand):
+    before = files(store.folder(brand))
+    with pytest.raises(BrandError, match="no reason"):
+        propose(store, brand, [{"op": "set", "path": "name", "value": "Lumen", "reason": "Shorter"}])
+    assert files(store.folder(brand)) == before
+
+
+@BRANDS
+def test_cr9_change_set_files_without_a_reason_have_no_reason_key(store, brand):
+    cs = propose(store, brand, GLOW)
+    raw = yaml.safe_load((store.folder(brand) / "proposals" / f"{cs.id}.yaml").read_text(encoding="utf-8"))
+    assert "reason" not in raw["changes"][0]
+    assert list(raw["changes"][0]) == ["op", "path", "value", "old", "evidence"]

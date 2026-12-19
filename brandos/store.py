@@ -4,6 +4,7 @@ decisions, history, patterns.yaml, and the person-only rivals/ and logo/ records
 import hashlib
 import os
 import re
+import shutil
 import tempfile
 import threading
 from collections.abc import Callable, Iterator
@@ -297,7 +298,8 @@ def _megabytes(n: int) -> str:
 
 def _copy_in(source: Path, dest: Path) -> Path:
     """Copy a person's file into a brand folder (ADR-009): never overwriting, never empty, at most MAX_ASSET_BYTES.
-    The name was checked as a FileName before this; the bytes are copied as they are, not parsed."""
+    The name was checked as a FileName before this; the bytes are copied as they are, not parsed. A source that is
+    a link is followed, like cp: the person chose the path (CEO ruling F7). The destination is never a link."""
     if not source.is_file():
         raise BrandError(f"{source} is not a file")
     if dest.exists() or dest.is_symlink():
@@ -315,11 +317,33 @@ def _copy_in(source: Path, dest: Path) -> Path:
     return dest
 
 
-def _remove_empty(folder: Path) -> None:
+def _inside(folder: Path, *parts: str) -> Path:
+    """folder/parts... for a brand's asset record or file. Refused when any part below the brand folder is a link
+    (rivals/, logo/, a rival folder, a file) or when the path resolves outside the brand folder (ADR-009)."""
+    path = folder
+    for part in parts:
+        path = path / part
+        if path.is_symlink():
+            raise BrandError(f"{path} is a link; a brand's rivals/ and logo/ folders and files must be inside it, not links")
+    if not path.resolve().is_relative_to(folder.resolve()):
+        raise BrandError(f"{path} is outside the brand folder {folder}")
+    return path
+
+
+@contextmanager
+def _undo_on_failure(*paths: Path) -> Iterator[None]:
+    """On any failure, remove each given path that did not exist when the call began: a copied file, or a folder
+    the call created, with what it put there. Nothing that existed before is touched. Hold the brand lock."""
+    new = [p for p in paths if not p.exists() and not p.is_symlink()]
     try:
-        folder.rmdir()
-    except OSError:
-        pass
+        yield
+    except BaseException:
+        for p in new:
+            if p.is_dir() and not p.is_symlink():
+                shutil.rmtree(p, ignore_errors=True)
+            else:
+                p.unlink(missing_ok=True)
+        raise
 
 
 def _core_text(record: Core | SubBrand) -> str:
@@ -882,6 +906,8 @@ class Store:
                 "base_version": core.version}
         draft = _validated(ChangeSet, {"id": "p0000", "changes": changes, "created": "now", **head}, "change set")
         _, changed, filled, _ = self._apply_changes(own, core, draft.changes, draft.reason)
+        if why := self._pattern_break(brand, core, changed):
+            raise BrandError(f"this set would break patterns.yaml ({why}); change the pattern first or keep that key")
         fields: dict[str, Any] = {**head, "changes": filled, "created": _now(), "findings": check_core(changed, self.config)}
         _validated(ChangeSet, {"id": "p0000", **fields}, "change set")
         with _locked(folder):
@@ -914,8 +940,11 @@ class Store:
                 except ValueError as e:
                     raise BrandError(f"{c.path}: {e}") from None
                 self._art_id(c.path, value)
+                current = getattr(core, section).get(key)
                 old, status = self._set_item(data, core, c.path, value, reason)
-                if value == old:
+                if c.reason is not None:  # CR-9: a new reason; status and role stay. None keeps the item's reason.
+                    data[section][key]["reason"] = c.reason
+                if value == old and (c.reason is None or current is None or c.reason == current.reason):
                     raise BrandError(f"{c.path} is already {old}; leave it out of the set")
                 major |= self._locked_change(c, status)
                 filled.append(c.model_copy(update={"value": value, "old": old}))
@@ -972,29 +1001,79 @@ class Store:
             raise BrandError(f"proposal '{proposal_id}' is already {p.status}")
         return p
 
+    def _interrupted(self, brand: str) -> Decision | None:
+        """The approved decision whose approval stopped part-way: its proposal file is still open (ADR-008 rule 9).
+        Until it is finished, no other proposal of the brand is approved."""
+        folder = self._dir(brand) / "proposals"
+        for d in reversed(self.decisions(brand)):
+            if d.outcome != "approved":
+                continue
+            path = folder / f"{d.proposal}.yaml"
+            if path.is_file() and _proposal_record(_read(path), str(path)).status == "open":
+                return d
+        return None
+
+    def _not_interrupted(self, brand: str, proposal_id: str) -> Decision | None:
+        """The brand's interrupted approval when it is this proposal's; refused when it is another's."""
+        stuck = self._interrupted(brand)
+        if stuck is not None and stuck.proposal != proposal_id:
+            raise BrandError(f"the approval of {stuck.proposal} was interrupted after its decision was recorded; run "
+                             f"brandos approve {brand} {stuck.proposal} again to finish it before approving anything else")
+        return stuck
+
+    def _pattern_break(self, brand: str, before: Core, after: Core) -> str | None:
+        """Why the brand's merged patterns would stop loading if its resolved view went from `before` to `after`
+        (such as a pattern naming a removed colour), or None. A sub-brand's own and inherited patterns are checked
+        against its own view; patterns that were already broken are not this change's doing."""
+        files = self._pattern_files(brand)
+        if not files:
+            return None
+
+        def problem(view: Core) -> str | None:
+            try:
+                self._merged_patterns(brand, [(h, view if h == brand else v, found) for h, v, found in files])
+            except BrandError as e:
+                return str(e)
+            return None
+
+        return None if problem(before) else problem(after)
+
     def _plan(self, brand: str, proposal_id: str) -> tuple[Proposal | ChangeSet, Core | SubBrand, Core, str, list[Finding]]:
         """A proposal applied to the brand as it is now: the own record to write, its resolved view, the status of
-        the changed item ('locked' for a change set that takes a major version) and the checks of the resolved view."""
+        the changed item ('locked' for a change set that takes a major version) and the checks of the resolved view.
+        A proposal whose approval was interrupted plans the finish of that approval (ADR-008 rule 9).
+
+        Staleness reads only this brand's own decisions, as on main (Phase 0.5, CEO ruling F6); a parent's change
+        is caught by the old-value check instead. The proposal's own decision never makes it stale."""
         p = self._open(brand, proposal_id)
+        if done := self._not_interrupted(brand, p.id):
+            return self._resume_plan(brand, p, done)[:5]
         if isinstance(p, ChangeSet):
             return self._plan_set(brand, p)
         own, core = self._resolved(brand)[0]
         changed_own, changed, current, status = self._with_value(own, core, p.path, p.new_value, p.reason)
-        later = [d for d in self.decisions(brand) if d.outcome != "rejected" and d.date >= p.created
+        later = [d for d in self.decisions(brand) if d.proposal != p.id and d.outcome != "rejected" and d.date >= p.created
                  and _decision_paths(d) & {p.path, "*"}]
         if current != p.old_value or later:
             raise BrandError(f"{p.path} has changed since {p.id} was made; reject it and propose it again")
+        self._stale_patterns(brand, p.id, core, changed)
         changed_own.version = changed.version = self._next_version(core, status)
         return p, changed_own, changed, status, check_core(changed, self.config)
+
+    def _stale_patterns(self, brand: str, proposal_id: str, before: Core, after: Core) -> None:
+        if why := self._pattern_break(brand, before, after):
+            raise BrandError(f"{proposal_id} is stale: approving it would break patterns.yaml ({why}); reject it, change "
+                             "the pattern, and propose it again")
 
     def _plan_set(self, brand: str, p: ChangeSet) -> tuple[ChangeSet, Core | SubBrand, Core, str, list[Finding]]:
         """ADR-008 rule 8: a set is stale when a non-rejected decision at or after its creation touched any of its
         paths, or when any change's old value differs from the brand now. Judged by decisions as well as values, so
-        a value changed away and back still makes the set stale."""
+        a value changed away and back still makes the set stale. Only this brand's own decisions are read, as on
+        main (CEO ruling F6): a parent's change shows up as old-value drift."""
         own, core = self._resolved(brand)[0]
         paths = {c.path for c in p.changes}
         touched = set().union(*(_decision_paths(d) for d in self.decisions(brand)
-                                if d.outcome != "rejected" and d.date >= p.created))
+                                if d.proposal != p.id and d.outcome != "rejected" and d.date >= p.created))
         if hit := (paths if "*" in touched else paths & touched):
             raise BrandError(f"{', '.join(sorted(hit))} changed since {p.id} was made; reject it and propose it again")
         try:
@@ -1003,12 +1082,49 @@ class Store:
             raise BrandError(f"the brand has changed since {p.id} was made ({e}); reject it and propose it again") from None
         if drift := [c.path for c, n in zip(p.changes, now, strict=True) if getattr(c, "old", None) != getattr(n, "old", None)]:
             raise BrandError(f"{', '.join(drift)} changed since {p.id} was made; reject it and propose it again")
+        self._stale_patterns(brand, p.id, core, changed)
         status = "locked" if major else "flexible"
         changed_own.version = changed.version = self._next_version(core, status)
         return p, changed_own, changed, status, check_core(changed, self.config)
 
+    def _resume_plan(self, brand: str, p: Proposal | ChangeSet, done: Decision
+                     ) -> tuple[Proposal | ChangeSet, Core | SubBrand, Core, str, list[Finding], str | None]:
+        """ADR-008 rule 9, for a single path and a change set alike: the finish of an approval whose decision was
+        recorded. Decided by hash, not by version: when core.yaml already hashes to the decision's core_sha256 only
+        the proposal's status is left (text None). Otherwise the proposal is applied again to own() at the
+        decision's version, and the text is returned only when it hashes to core_sha256, so a proposal is never
+        applied twice or differently. A decision without a hash (written before hashes existed) is judged by
+        version, as before."""
+        folder = self._dir(brand)
+        own, core = self._resolved(brand)[0]
+        status = "locked" if done.version.endswith(".0") else "flexible"  # a minor step never ends in .0
+        note = Finding(severity="warning", rule="interrupted-approval",
+                       message=f"finishing an approval that was interrupted: the decision for {p.id} is already "
+                               f"recorded; approving it writes core.yaml version {done.version}")
+        written = (own.version == done.version if done.core_sha256 is None
+                   else _sha((folder / "core.yaml").read_text(encoding="utf-8")) == done.core_sha256)
+        if written:
+            return p, own, core, status, [note, *check_core(core, self.config)], None
+        refuse = (f"cannot finish approving {p.id}: core.yaml was changed outside an approval after its decision was "
+                  "recorded, so applying it again would not give the approved brand. Restore core.yaml from history "
+                  "or roll back, then propose again")
+        try:
+            if isinstance(p, ChangeSet):
+                changed_own, _, _, _ = self._apply_changes(own, core, done.changes or [], done.reason)
+            else:
+                changed_own, _, _, status = self._with_value(own, core, p.path, p.new_value, p.reason)
+        except BrandError as e:
+            raise BrandError(f"{refuse} ({e})") from None
+        changed_own.version = done.version
+        text = _core_text(changed_own)
+        if done.core_sha256 is not None and _sha(text) != done.core_sha256:
+            raise BrandError(refuse)
+        view = self._resolve(changed_own)
+        return p, changed_own, view, status, [note, *check_core(view, self.config)], text
+
     def preview(self, brand: str, proposal_id: str) -> tuple[Proposal | ChangeSet, Core, str, list[Finding]]:
-        """Re-check a proposal against the Core as it is now. The Core shown is the resolved view."""
+        """Re-check a proposal against the Core as it is now. The Core shown is the resolved view. For a proposal
+        whose approval was interrupted, the first finding says the approval is being finished."""
         p, _, changed, status, findings = self._plan(brand, proposal_id)
         return p, changed, status, findings
 
@@ -1041,20 +1157,14 @@ class Store:
 
     def _approve(self, folder: Path, brand: str, proposal_id: str, decided_by: str) -> Core:
         p = self._get(brand, proposal_id)
-        done = next((d for d in self.decisions(brand) if d.proposal == p.id and d.outcome == "approved"), None)
-        if done:  # finish an approval that was interrupted
-            own, core = self._resolved(brand)[0]
-            if own.version != done.version:
-                if isinstance(p, ChangeSet):
-                    core = self._resume_set(folder, p, done, own, core)
-                else:
-                    changed_own, core, _, _ = self._with_value(own, core, p.path, p.new_value, p.reason)
-                    changed_own.version = core.version = done.version
-                    _write(folder / "core.yaml", None, _core_text(changed_own))
-            if p.status != "approved":
-                self._mark(folder, p, "approved")
-                return core
-            raise BrandError(f"proposal '{p.id}' is already approved")
+        if p.status != "open":  # checked first: an approved proposal is never applied again
+            raise BrandError(f"proposal '{p.id}' is already {p.status}")
+        if done := self._not_interrupted(brand, p.id):  # finish an approval that was interrupted
+            _, _, view, _, _, text = self._resume_plan(brand, p, done)
+            if text is not None:
+                _write(folder / "core.yaml", None, text)
+            self._mark(folder, p, "approved")
+            return view
         old = self.own(brand)
         p, changed_own, changed, _, findings = self._plan(brand, proposal_id)
         if errors := [f.message for f in findings if f.severity == "error"]:
@@ -1074,29 +1184,14 @@ class Store:
         self._mark(folder, p, "approved")
         return changed
 
-    def _resume_set(self, folder: Path, p: ChangeSet, done: Decision, own: Core | SubBrand, core: Core) -> Core:
-        """ADR-008 rule 9: finish a change set whose decision was recorded but whose core.yaml was not written. The
-        decision's changes are applied again to own(); the result is written only when it hashes to the decision's
-        core_sha256, so a set is never applied twice or differently."""
-        refuse = (f"cannot finish approving {p.id}: core.yaml was changed outside an approval after its decision was "
-                  "recorded, so applying the set again would not give the approved brand. Restore core.yaml from "
-                  "history or roll back, then propose again")
-        try:
-            changed_own, _, _, _ = self._apply_changes(own, core, done.changes or [], done.reason)
-        except BrandError as e:
-            raise BrandError(f"{refuse} ({e})") from None
-        changed_own.version = done.version
-        text = _core_text(changed_own)
-        if _sha(text) != done.core_sha256:
-            raise BrandError(refuse)
-        _write(folder / "core.yaml", None, text)
-        return self._resolve(changed_own)
-
     def reject(self, brand: str, proposal_id: str, decided_by: str = "unknown", reason: str = "rejected") -> None:
         with self.pinned():
             folder = self._dir(brand)
             with _locked(folder):
                 p, own = self._open(brand, proposal_id), self.own(brand)  # the version only: no parent is read
+                if any(d.proposal == p.id and d.outcome == "approved" for d in self.decisions(brand)):
+                    raise BrandError(f"{p.id} is already approved, but its approval was interrupted; run brandos approve "
+                                     f"{brand} {p.id} again to finish it, or roll back afterwards")
                 if isinstance(p, ChangeSet):  # one decision for the whole set (ADR-008 rule 10)
                     decision = Decision(proposal=p.id, outcome="rejected", path=CHANGE_SET_PATH, old_value=p.base_version,
                                         new_value=p.new_value, reason=reason, evidence=p.evidence,
@@ -1166,7 +1261,7 @@ class Store:
 
     def _read_rival(self, folder: Path) -> Rival:
         """rivals/<id>/rival.yaml, validated; its id must be its folder's name."""
-        path = folder / "rival.yaml"
+        path = _inside(folder.parent.parent, "rivals", folder.name, "rival.yaml")
         if not path.is_file():
             raise BrandError(f"{folder} has no rival.yaml")
         rival = _validated(Rival, _read(path), str(path))
@@ -1178,9 +1273,10 @@ class Store:
         """The brand's rival records, sorted by id: its own rivals/ folder when it has one, else the nearest parent's
         (whole folder, FR-BB-12, ADR-009). Each record's folder name equals its id."""
         for own, _ in self._resolved(brand):
-            folder = self.brands_dir / own.id / "rivals"
+            folder = _inside(self.brands_dir / own.id, "rivals")
             if folder.is_dir():
-                found = [self._read_rival(f) for f in folder.iterdir() if f.is_dir() and not f.name.startswith(".")]
+                found = [self._read_rival(_inside(folder.parent, "rivals", f.name)) for f in folder.iterdir()
+                         if not f.name.startswith(".") and (f.is_dir() or f.is_symlink())]
                 return sorted(found, key=lambda r: r.id)
         return []
 
@@ -1194,11 +1290,12 @@ class Store:
         with self.pinned():
             folder = self._dir(brand)
             with _locked(folder):
-                home = folder / "rivals" / rival.id
+                home = _inside(folder, "rivals", rival.id)
                 if home.exists():
                     raise BrandError(f"rival '{rival.id}' already exists at {home}")
-                if not _write_new(home / "rival.yaml", _dump(rival.model_dump(exclude_none=True))):
-                    raise BrandError(f"rival '{rival.id}' already exists at {home}")
+                with _undo_on_failure(home / "rival.yaml", home, folder / "rivals"):
+                    if not _write_new(home / "rival.yaml", _dump(rival.model_dump(exclude_none=True))):
+                        raise BrandError(f"rival '{rival.id}' already exists at {home}")
                 return home / "rival.yaml"
 
     def add_rival_example(self, brand: str, rival: str, example: RivalExample, source: Path | None = None) -> Rival:
@@ -1215,7 +1312,7 @@ class Store:
         with self.pinned():
             folder = self._dir(brand)
             with _locked(folder):
-                home = folder / "rivals" / rival
+                home = _inside(folder, "rivals", rival)
                 if not home.is_dir():
                     inherited = any(r.id == rival for r in self.rivals(brand))
                     raise BrandError(f"brand '{brand}' has no rival '{rival}' of its own"
@@ -1224,25 +1321,19 @@ class Store:
                 if example in record.examples:
                     raise BrandError(f"rival '{rival}' already has this example")
                 updated = _validated(Rival, {**record.model_dump(), "examples": [*record.examples, example]}, f"rival {rival}")
-                copied = _copy_in(Path(source), home / example.file) if example.file else None
-                try:
+                dest = _inside(folder, "rivals", rival, example.file) if example.file else None
+                with _undo_on_failure(*([dest] if dest else [])):
+                    if dest:
+                        _copy_in(Path(source), dest)
                     _write(home / "rival.yaml", None, _dump(updated.model_dump(exclude_none=True)))
-                except BaseException:
-                    if copied:
-                        copied.unlink(missing_ok=True)
-                    raise
                 return updated
 
     def logo(self, brand: str) -> tuple[Path, Logo] | None:
         """The logo folder and its logo.yaml: the brand's own logo/ when it has one, else the nearest parent's
         (// OQ-BB-08 assumption); None when no brand in the chain has one (FR-BB-07, ADR-009)."""
         for own, _ in self._resolved(brand):
-            folder = self.brands_dir / own.id / "logo"
-            if folder.is_dir():
-                path = folder / "logo.yaml"
-                if not path.is_file():
-                    raise BrandError(f"{folder} has no logo.yaml")
-                return folder, _validated(Logo, _read(path), str(path))
+            if found := self._own_logo(self.brands_dir / own.id):
+                return self.brands_dir / own.id / "logo", found
         return None
 
     def logo_files(self, brand: str) -> dict[str, bytes]:
@@ -1256,8 +1347,8 @@ class Store:
         folder, record = found
         files: dict[str, bytes] = {}
         for version in record.versions:
-            path = folder / version.file
-            if path.is_symlink() or (path.exists() and not path.is_file()):
+            path = _inside(folder.parent, "logo", version.file)
+            if path.exists() and not path.is_file():
                 raise BrandError(f"{path} is not a plain file; a logo file must be a file in the logo folder")
             if not path.exists():
                 continue
@@ -1281,27 +1372,23 @@ class Store:
                 named = [*version.colors, *([version.background] if version.background else [])]
                 if unknown := [k for k in named if k not in colors]:
                     raise BrandError(f"logo colours must be the brand's color keys; not in the brand: {', '.join(unknown)}")
-                home = folder / "logo"
-                current = self._own_logo(home) or Logo(schema_version=1)
+                current = self._own_logo(folder) or Logo(schema_version=1)
                 if any(v.id == version.id for v in current.versions):
                     raise BrandError(f"logo version '{version.id}' already exists")
                 updated = _validated(Logo, {**current.model_dump(), "versions": [*current.versions, version]}, "logo")
-                created = not home.exists()
-                copied = _copy_in(Path(source), home / version.file)
-                try:
+                home, dest = _inside(folder, "logo"), _inside(folder, "logo", version.file)
+                with _undo_on_failure(dest, home):
+                    _copy_in(Path(source), dest)
                     _write(home / "logo.yaml", None, _dump(updated.model_dump(exclude_none=True)))
-                except BaseException:
-                    copied.unlink(missing_ok=True)
-                    if created:
-                        _remove_empty(home)
-                    raise
                 return updated
 
-    def _own_logo(self, home: Path) -> Logo | None:
-        """The brand's own logo/logo.yaml, or None when it has no logo folder. A folder without the file is an error."""
+    def _own_logo(self, folder: Path) -> Logo | None:
+        """The logo/logo.yaml in a brand folder, or None when it has no logo folder. A folder without the file is an
+        error, and so is a link in either place."""
+        home = _inside(folder, "logo")
         if not home.is_dir():
             return None
-        path = home / "logo.yaml"
+        path = _inside(folder, "logo", "logo.yaml")
         if not path.is_file():
             raise BrandError(f"{home} has no logo.yaml")
         return _validated(Logo, _read(path), str(path))
@@ -1311,7 +1398,7 @@ class Store:
         with self.pinned():
             folder = self._dir(brand)
             with _locked(folder):
-                current = self._own_logo(folder / "logo")
+                current = self._own_logo(folder)
                 if current is None:
                     raise BrandError(f"brand '{brand}' has no logo of its own; add a logo version first")
                 updated = _validated(Logo, {**current.model_dump(), "min_size_px": min_size_px, "clear_space": clear_space},
@@ -1328,7 +1415,7 @@ class Store:
         with self.pinned():
             folder = self._dir(brand)
             with _locked(folder):
-                path = folder / "patterns.yaml"
+                path = _inside(folder, "patterns.yaml")
                 if path.exists() and _validated(Patterns, _read(path), str(path)).patterns:
                     raise BrandError(f"{path} already holds patterns; a person edits them there")
                 parents = [f for f in self._pattern_files(brand) if f[0] != brand]
