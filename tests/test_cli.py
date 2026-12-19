@@ -244,6 +244,17 @@ def test_brand_new_outside_a_company_repo_refuses_and_writes_nothing(tmp_path, m
     assert "brandos init" in capsys.readouterr().err and list(tmp_path.iterdir()) == []
 
 
+def test_new_refuses_inside_a_company_repo_and_points_to_brand_new(repo, monkeypatch, capsys):
+    """`brandos new` is for one project's .brand-os/brands. In a company repo, even from a subfolder, it would write
+    a second brands folder the repo never reads: it refuses with exit 1 and names `brandos brand new`."""
+    before = files_in(repo)
+    (repo / "docs").mkdir()
+    monkeypatch.chdir(repo / "docs")
+    assert cli.main(["new", "zest", "Zest"]) == 1
+    assert "brandos brand new zest" in capsys.readouterr().err
+    assert not (repo / "docs").joinpath(".brand-os").exists() and files_in(repo) == before
+
+
 # --- FR-P0-13, BR-P0-02: brandos review ---------------------------------------------------------------------
 
 @pytest.mark.parametrize("extra, options", [

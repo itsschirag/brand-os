@@ -17,6 +17,7 @@ from pydantic import ValidationError
 from . import scaffold
 from .art import Answers, suggest
 from .checks import check_core
+from .layout import find_company_root
 from .models import Config, Engine, Rule
 from .review import review
 from .service import design_pairs
@@ -387,6 +388,9 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         if args.command == "new":
+            if root := find_company_root():  # `new` is for one project's .brand-os/brands, never a company repo
+                raise BrandError(f"this is the company repo at {root}; add a brand here with: "
+                                 f"{_cli_name()} brand new {args.brand}")
             store = Store(brands=None if (os.environ.get("BRANDOS_BRANDS") or os.environ.get("BRANDOS_PROJECT"))
                           else LOCAL.resolve())
             path = store.new(args.brand, args.name)
