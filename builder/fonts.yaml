@@ -12,5 +12,173 @@
 #     license_source: https://<the page holding the licence text>
 #     checked: YYYY-MM-DD
 #     checked_by: <who read it>
+#
+# Read on 2026-12-19 from the google/fonts repository (https://github.com/google/fonts), branch main:
+# - license: each family's ofl/<dir>/OFL.txt at license_source holds the full SIL Open Font License 1.1 text.
+#   OFL-1.1-RFN where its copyright line names a Reserved Font Name, OFL-1.1 where it names none.
+# - scripts: the writing systems among the `subsets` of ofl/<dir>/METADATA.pb beside it (latin-ext and
+#   cyrillic-ext count as latin and cyrillic). category and voice tags are editorial; voice tags use the art
+#   dialogue's feel words. Playfair Display is listed as display (METADATA: serif, classified DISPLAY) and
+#   Zilla Slab and Bitter as slab (METADATA: serif).
 schema_version: 1
-fonts: []
+fonts:
+  - family: Inter
+    category: sans
+    voice: [minimal, technical, serious, calm]
+    scripts: [latin, cyrillic, greek]
+    license: OFL-1.1
+    license_source: https://raw.githubusercontent.com/google/fonts/main/ofl/inter/OFL.txt
+    checked: "2026-12-19"
+    checked_by: Claude (developer agent, bb-lane-c)
+  - family: Source Sans 3
+    category: sans
+    voice: [calm, serious, minimal, human]
+    scripts: [latin, cyrillic, greek]
+    license: OFL-1.1-RFN
+    license_source: https://raw.githubusercontent.com/google/fonts/main/ofl/sourcesans3/OFL.txt
+    checked: "2026-12-19"
+    checked_by: Claude (developer agent, bb-lane-c)
+  - family: Source Serif 4
+    category: serif
+    voice: [serious, calm, heritage]
+    scripts: [latin, cyrillic, greek]
+    license: OFL-1.1
+    license_source: https://raw.githubusercontent.com/google/fonts/main/ofl/sourceserif4/OFL.txt
+    checked: "2026-12-19"
+    checked_by: Claude (developer agent, bb-lane-c)
+  - family: IBM Plex Sans
+    category: sans
+    voice: [technical, serious]
+    scripts: [latin, cyrillic, greek]
+    license: OFL-1.1-RFN
+    license_source: https://raw.githubusercontent.com/google/fonts/main/ofl/ibmplexsans/OFL.txt
+    checked: "2026-12-19"
+    checked_by: Claude (developer agent, bb-lane-c)
+  - family: IBM Plex Serif
+    category: serif
+    voice: [serious, heritage, technical]
+    scripts: [latin, cyrillic]
+    license: OFL-1.1-RFN
+    license_source: https://raw.githubusercontent.com/google/fonts/main/ofl/ibmplexserif/OFL.txt
+    checked: "2026-12-19"
+    checked_by: Claude (developer agent, bb-lane-c)
+  - family: IBM Plex Mono
+    category: mono
+    voice: [technical, futuristic]
+    scripts: [latin, cyrillic]
+    license: OFL-1.1-RFN
+    license_source: https://raw.githubusercontent.com/google/fonts/main/ofl/ibmplexmono/OFL.txt
+    checked: "2026-12-19"
+    checked_by: Claude (developer agent, bb-lane-c)
+  - family: Fraunces
+    category: serif
+    voice: [warm, playful, expressive, heritage]
+    scripts: [latin]
+    license: OFL-1.1
+    license_source: https://raw.githubusercontent.com/google/fonts/main/ofl/fraunces/OFL.txt
+    checked: "2026-12-19"
+    checked_by: Claude (developer agent, bb-lane-c)
+  - family: Literata
+    category: serif
+    voice: [calm, warm, human]
+    scripts: [latin, cyrillic, greek]
+    license: OFL-1.1
+    license_source: https://raw.githubusercontent.com/google/fonts/main/ofl/literata/OFL.txt
+    checked: "2026-12-19"
+    checked_by: Claude (developer agent, bb-lane-c)
+  - family: Lora
+    category: serif
+    voice: [warm, heritage, human]
+    scripts: [latin, cyrillic]
+    license: OFL-1.1-RFN
+    license_source: https://raw.githubusercontent.com/google/fonts/main/ofl/lora/OFL.txt
+    checked: "2026-12-19"
+    checked_by: Claude (developer agent, bb-lane-c)
+  - family: Merriweather
+    category: serif
+    voice: [serious, warm, heritage]
+    scripts: [latin, cyrillic]
+    license: OFL-1.1-RFN
+    license_source: https://raw.githubusercontent.com/google/fonts/main/ofl/merriweather/OFL.txt
+    checked: "2026-12-19"
+    checked_by: Claude (developer agent, bb-lane-c)
+  - family: Work Sans
+    category: sans
+    voice: [warm, playful, human, minimal]
+    scripts: [latin]
+    license: OFL-1.1
+    license_source: https://raw.githubusercontent.com/google/fonts/main/ofl/worksans/OFL.txt
+    checked: "2026-12-19"
+    checked_by: Claude (developer agent, bb-lane-c)
+  - family: Space Grotesk
+    category: sans
+    voice: [futuristic, technical, bold, rebellious]
+    scripts: [latin]
+    license: OFL-1.1
+    license_source: https://raw.githubusercontent.com/google/fonts/main/ofl/spacegrotesk/OFL.txt
+    checked: "2026-12-19"
+    checked_by: Claude (developer agent, bb-lane-c)
+  - family: JetBrains Mono
+    category: mono
+    voice: [technical]
+    scripts: [latin, cyrillic, greek]
+    license: OFL-1.1
+    license_source: https://raw.githubusercontent.com/google/fonts/main/ofl/jetbrainsmono/OFL.txt
+    checked: "2026-12-19"
+    checked_by: Claude (developer agent, bb-lane-c)
+  - family: Atkinson Hyperlegible
+    category: sans
+    voice: [human, serious, calm]
+    scripts: [latin]
+    license: OFL-1.1
+    license_source: https://raw.githubusercontent.com/google/fonts/main/ofl/atkinsonhyperlegible/OFL.txt
+    checked: "2026-12-19"
+    checked_by: Claude (developer agent, bb-lane-c)
+  - family: Noto Sans
+    category: sans
+    voice: [calm, minimal, serious]
+    scripts: [latin, cyrillic, greek, devanagari]
+    license: OFL-1.1
+    license_source: https://raw.githubusercontent.com/google/fonts/main/ofl/notosans/OFL.txt
+    checked: "2026-12-19"
+    checked_by: Claude (developer agent, bb-lane-c)
+  - family: Noto Serif
+    category: serif
+    voice: [serious, heritage, calm]
+    scripts: [latin, cyrillic, greek]
+    license: OFL-1.1
+    license_source: https://raw.githubusercontent.com/google/fonts/main/ofl/notoserif/OFL.txt
+    checked: "2026-12-19"
+    checked_by: Claude (developer agent, bb-lane-c)
+  - family: Playfair Display
+    category: display
+    voice: [premium, expressive, heritage, bold]
+    scripts: [latin, cyrillic]
+    license: OFL-1.1-RFN
+    license_source: https://raw.githubusercontent.com/google/fonts/main/ofl/playfairdisplay/OFL.txt
+    checked: "2026-12-19"
+    checked_by: Claude (developer agent, bb-lane-c)
+  - family: Zilla Slab
+    category: slab
+    voice: [bold, warm, human]
+    scripts: [latin]
+    license: OFL-1.1
+    license_source: https://raw.githubusercontent.com/google/fonts/main/ofl/zillaslab/OFL.txt
+    checked: "2026-12-19"
+    checked_by: Claude (developer agent, bb-lane-c)
+  - family: Bitter
+    category: slab
+    voice: [warm, serious, natural]
+    scripts: [latin, cyrillic]
+    license: OFL-1.1-RFN
+    license_source: https://raw.githubusercontent.com/google/fonts/main/ofl/bitter/OFL.txt
+    checked: "2026-12-19"
+    checked_by: Claude (developer agent, bb-lane-c)
+  - family: Caveat
+    category: handwriting
+    voice: [playful, human, warm]
+    scripts: [latin, cyrillic]
+    license: OFL-1.1
+    license_source: https://raw.githubusercontent.com/google/fonts/main/ofl/caveat/OFL.txt
+    checked: "2026-12-19"
+    checked_by: Claude (developer agent, bb-lane-c)
