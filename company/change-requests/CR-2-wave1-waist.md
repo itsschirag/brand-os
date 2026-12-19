@@ -119,3 +119,5 @@ New files, to add to `surfaces[]` in `company/frozen-surfaces.json` (the CEO app
       "why": "Shared test setup: clears BRANDOS_CONFIG and BRANDOS_HOME for every test (CEO decision 6c). Integrator-owned."
     }
 ```
+
+Amendment 1 approved 2026-12-19 by the CEO after re-verification; registry delta applied.

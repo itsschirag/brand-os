@@ -81,6 +81,14 @@
     {
       "pattern": "company/checks/single_writer.py",
       "why": "Gate and allow-table for the single writer (BR-P0-04, ADR-006); editing it moves the wall."
+    },
+    {
+      "pattern": "tests/test_gates.py",
+      "why": "Planted-violation proof that the no-mcp and single-writer gates go red on every idiom they claim to catch."
+    },
+    {
+      "pattern": "tests/conftest.py",
+      "why": "Shared test setup: clears BRANDOS_CONFIG and BRANDOS_HOME for every test (CEO decision 6c). Integrator-owned."
     }
   ],
   "always": [
