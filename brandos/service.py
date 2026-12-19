@@ -16,7 +16,7 @@ from .builder.contracts import PaletteAnswers, StrategyDraft, TypeAnswers, Voice
 from .checks import check_core
 from .checks import check_design as run_design_checks
 from .errors import BrandError
-from .models import Core, DesignPair, Finding
+from .models import REQUIRED_LOGO_KINDS, Core, DesignPair, Finding
 from .store import Store, errors_text
 
 SECTIONS = ("strategy", "voice", "colors", "type", "pairs", "competitors", "art")
@@ -198,6 +198,8 @@ NO_DIALOGUE = {
 RIVALS_ARE_EVIDENCE = ("Rival work is evidence for comparison, never a template: do not copy a rival's name, colours "
                        "or wording (BR-BB-04).")
 MOST_PALETTES = 10
+MOST_NAMES = 50       # names checked in one call: a shortlist, and a bound on the work
+LONGEST_NAME = 200    # characters in one name to check; a real name is far shorter
 
 
 def template(store: Store) -> Core:
@@ -271,6 +273,10 @@ def names_report(store: Store, brand: str, candidates: list[str]) -> dict[str, A
     (FR-BB-03). Every name carries the checks only a person can do (BR-BB-03)."""
     if not candidates:
         raise BrandError("give at least one name to check")
+    if len(candidates) > MOST_NAMES:
+        raise BrandError(f"give at most {MOST_NAMES} names at a time; you gave {len(candidates)}")
+    if long := [i for i, n in enumerate(candidates, 1) if len(n) > LONGEST_NAME]:
+        raise BrandError(f"a name to check is at most {LONGEST_NAME} characters; name {long[0]} has {len(candidates[long[0] - 1])}")
     with store.pinned():
         core = store.core(brand)
         rival_names = list(dict.fromkeys([c.name for c in core.competitors] + [r.name for r in store.rivals(brand)]))
@@ -332,6 +338,47 @@ def logo_report(store: Store, brand: str) -> dict[str, Any]:
         result = logo.check_logo(core, found[1] if found else None, store.logo_files(brand))
         about = _about(store, brand, core.version)
     return {**about, **result.model_dump(), "has_logo": found is not None}
+
+
+def _incomplete(record, finding: Finding) -> bool:
+    """A finding that says the logo is not finished yet: a required version missing, or a size not set. Matched on
+    check_logo's own wording and confirmed against the record, so a colour or file error is never mistaken for one."""
+    have = {v.kind for v in record.versions}
+    starts = [f"no {kind} version (" for kind in REQUIRED_LOGO_KINDS if kind not in have]
+    if record.min_size_px is None:
+        starts.append("minimum size is not set")
+    if record.clear_space is None:
+        starts.append("clear space is not set")
+    return finding.message.startswith(tuple(starts))
+
+
+def logo_validation(store: Store, brand: str) -> dict[str, Any]:
+    """The logo check as `brandos validate` reports it (CEO ruling on the lane E audit). On the brand's own logo a
+    colour outside the brand, a file that cannot be read and anything that cannot be checked are errors; a missing
+    version or an unset size is a warning, so a half-added logo does not fail CI. A logo inherited from a parent
+    gives only warnings, each naming the parent: a sub-brand never fails validate because of its parent's logo."""
+    with store.pinned():
+        core = store.core(brand)
+        found = store.logo(brand)
+        if found is None:
+            return {"has_logo": False, "inherited_from": None, "passed": True, "findings": []}
+        folder, record = found
+        owner = folder.parent.name
+        try:
+            findings = logo.check_logo(core, record, store.logo_files(brand)).findings
+        except (ValueError, OSError) as e:
+            findings = [Finding(severity="error", rule="use-approved-values",
+                                message=f"the logo files cannot be read: {e}; a logo file is a plain SVG or PNG")]
+    inherited = owner != brand
+    out = []
+    for f in findings:
+        if inherited:
+            f = f.model_copy(update={"severity": "warning", "message": f"logo inherited from {owner}: {f.message}"})
+        elif f.severity == "error" and _incomplete(record, f):
+            f = f.model_copy(update={"severity": "warning"})
+        out.append(f)
+    return {"has_logo": True, "inherited_from": owner if inherited else None,
+            "passed": not any(f.severity == "error" for f in out), "findings": [f.model_dump() for f in out]}
 
 
 def starter_view(store: Store, brand: str) -> dict[str, Any]:

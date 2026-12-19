@@ -721,3 +721,14 @@ def test_the_builder_skill_and_agents_section_follow_the_served_tools():
     for text in (skill, section):
         assert "propose_changes" in text and "two or three" in text.lower() and "Never decide" in text
         assert "terminal" in text and "needs_evidence" in text
+
+
+def test_check_names_refuses_too_many_or_too_long_names(acme):
+    """Audit finding 6: 20 000 names or a million-letter name made the tool work for seconds. At most 50 names of
+    at most 200 characters, refused with a message the agent can act on."""
+    from mcp.server.mcpserver.exceptions import ToolError
+    with pytest.raises(ToolError, match="at most 50 names at a time; you gave 51"):
+        adapter.check_names("acme", ["Moorlamp"] * 51)
+    with pytest.raises(ToolError, match="at most 200 characters; name 2 has 201"):
+        adapter.check_names("acme", ["Moorlamp", "M" * 201])
+    assert len(adapter.check_names("acme", ["Moorlamp"] * 50)["names"]) == 50

@@ -240,12 +240,13 @@ def test_person_commands_write_through_the_store_with_the_typed_id(repo, tmp_pat
 
 
 def test_rival_example_link_must_be_http(repo, tmp_path, monkeypatch, capsys):
-    """Spec acceptance: a rival example link file:///etc/passwd is refused, and nothing is written."""
+    """Spec acceptance: a rival example link file:///etc/passwd is refused as bad input (exit 2), and nothing is
+    written."""
     Store().add_rival("acme", Rival(schema_version=1, id="northlight", name="Northlight", lead_color="#1D3F8F"))
     before = tree(repo / "brands")
     typed(monkeypatch, "acme")
     assert cli.main(["rival", "example", "acme", "northlight", "--link", "file:///etc/passwd", "--kind", "page",
-                     "--source", "https://northlight.example/", "--seen", "2026-12-01"]) == 1
+                     "--source", "https://northlight.example/", "--seen", "2026-12-01"]) == 2
     assert "link" in capsys.readouterr().err and tree(repo / "brands") == before
 
 
@@ -317,18 +318,104 @@ def test_validate_prints_rival_warnings_and_passes_without_a_logo(repo, capsys):
     assert "WARNING competitor Rival A has no rival folder" in out and "logo: none yet" in out
 
 
-def test_validate_fails_on_a_logo_colour_outside_the_brand(repo, tmp_path, capsys):
-    """Spec acceptance: a logo SVG filling #123456 (not a brand colour) is reported, and validate fails."""
-    store = Store()
+def _logo(store: Store, brand: str, tmp_path: Path, fills: dict[str, str], sizes: bool) -> None:
+    """Logo versions added as a person would (store writers), one SVG per kind with the given fill."""
     from brandos.models import LogoVersion
-    (tmp_path / "stray.svg").write_text(SVG.format("#123456"))
-    store.add_logo_version("acme", LogoVersion(id="stray", kind="full-color", file="stray.svg"), tmp_path / "stray.svg")
+    for kind, fill in fills.items():
+        (tmp_path / f"{brand}-{kind}.svg").write_text(SVG.format(fill))
+        store.add_logo_version(brand, LogoVersion(id=kind, kind=kind, file=f"{brand}-{kind}.svg"), tmp_path / f"{brand}-{kind}.svg")
+    if sizes:
+        store.set_logo_size(brand, 24, 0.25)
+
+
+def _logo_lines(out: str) -> list[str]:
+    return out[out.index("Logo checks"): out.index("Palette checks")].splitlines()[1:]
+
+
+def test_validate_fails_on_a_complete_logo_whose_only_problem_is_a_colour(repo, tmp_path, capsys):
+    """Spec acceptance, and the audit's finding 9: every required version and both sizes are there, so the one
+    error, and the only reason validate fails, is the #123456 fill."""
+    store = Store()
+    colors = store.core("acme").colors
+    _logo(store, "acme", tmp_path, {"full-color": "#123456", "one-color": colors["ink"].value,
+                                    "reversed": colors["paper"].value}, sizes=True)
     assert cli.main(["validate", "acme"]) == 1
+    lines = _logo_lines(capsys.readouterr().out)
+    errors = [line for line in lines if line.strip().startswith("ERROR")]
+    assert len(errors) == 1 and "#123456" in errors[0] and not [line for line in lines if "WARNING" in line]
+
+
+def test_validate_warns_on_a_logo_still_being_added(repo, tmp_path, capsys):
+    """CEO ruling: missing versions and unset sizes are warnings, so a half-added logo is not red in CI."""
+    store = Store()
+    _logo(store, "acme", tmp_path, {"full-color": store.core("acme").colors["lead"].value}, sizes=False)
+    assert cli.main(["validate", "acme"]) == 0
+    lines = _logo_lines(capsys.readouterr().out)
+    assert len(lines) == 4 and all(line.strip().startswith("WARNING") for line in lines)
+    assert any("no one-color version" in line for line in lines) and any("clear space" in line for line in lines)
+
+
+def test_validate_only_warns_about_a_logo_a_sub_brand_inherits(repo, tmp_path, capsys):
+    """The audit's r8 case: kids changes the lead, so the parent's logo (filled with the parent's lead, and
+    unfinished) has a colour kids does not hold. Every finding is a warning naming the parent; kids passes. The
+    parent's own logo is still checked as its own."""
+    store = Store()
+    from brandos import scaffold
+    scaffold.new_brand(store, "kids", "Acme Kids", "acme")
+    store.approve("kids", store.propose("kids", "colors.lead", "#7A2E8C", "Kids purple", ["Founder, 2026-12-20"],
+                                        "test-agent").id, "test-person")
+    _logo(store, "acme", tmp_path, {"full-color": "#1F5C4A"}, sizes=False)
+    assert cli.main(["validate", "kids"]) == 0
     out = capsys.readouterr().out
-    assert "Logo checks:" in out and "#123456" in out
+    lines = _logo_lines(out)
+    assert "Logo checks (logo inherited from acme):" in out and lines
+    assert all(line.strip().startswith("WARNING") and "logo inherited from acme: " in line for line in lines)
+    assert any("#1F5C4A" in line for line in lines)
+    assert cli.main(["validate", "acme"]) == 0  # acme's own unfinished logo: warnings only, its colour is acme's
 
 
 # --- FR-BB-10: the brand book ---------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("target", ["brands/acme/core.yaml", "brands/acme/book.html", "brands/new.html",
+                                    "via-link/core.yaml"])
+def test_book_never_writes_inside_the_brands_folder(repo, capsys, target):
+    """The audit's input: `--out brands/acme/core.yaml` overwrote the approved core. Any target inside the brands
+    folder, also reached through a linked folder, exits 2 and leaves every brand file byte for byte."""
+    (repo / "via-link").symlink_to(repo / "brands" / "acme")
+    before = tree(repo / "brands")
+    for extra in ([], ["--force"]):
+        assert cli.main(["book", "acme", "--out", target, *extra]) == 2
+        assert "brands folder" in capsys.readouterr().err
+    assert tree(repo / "brands") == before
+
+
+def test_book_refuses_a_link_a_folder_and_an_existing_file_without_force(repo, tmp_path, capsys):
+    out = tmp_path / "out"
+    out.mkdir()
+    (out / "elsewhere.txt").write_text("keep me")
+    (out / "link.html").symlink_to(out / "elsewhere.txt")
+    (out / "old.html").write_text("old book")
+    for target, message in (("link.html", "is a link"), ("", "is a folder"), ("old.html", "--force")):
+        assert cli.main(["book", "acme", "--out", str(out / target) if target else str(out)]) == 2, target
+        assert message in capsys.readouterr().err, target
+    assert (out / "elsewhere.txt").read_text() == "keep me" and (out / "old.html").read_text() == "old book"
+    assert cli.main(["book", "acme", "--out", str(out / "old.html"), "--force"]) == 0
+    assert (out / "old.html").read_text().startswith("<!DOCTYPE html>")
+    assert sorted(p.name for p in out.iterdir()) == ["elsewhere.txt", "link.html", "old.html"]  # no temp file left
+
+
+def test_book_failing_to_rename_keeps_the_old_file_and_no_temp(repo, tmp_path, monkeypatch):
+    """Written to a temp file beside the target, then renamed: a failure leaves the old book as it was."""
+    (tmp_path / "out").mkdir()
+    target = tmp_path / "out" / "book.html"
+    target.write_text("old book")
+
+    def broken(src, dst):
+        raise OSError(28, "No space left on device")
+    monkeypatch.setattr(cli.os, "replace", broken)
+    assert cli.main(["book", "acme", "--out", str(target), "--force"]) == 1
+    assert target.read_text() == "old book" and [p.name for p in target.parent.iterdir()] == ["book.html"]
+
 
 def test_book_out_writes_one_self_contained_file(repo, tmp_path, monkeypatch, capsys):
     store = Store()
@@ -364,3 +451,79 @@ def test_builder_markdown_escapes_brand_and_agent_text(repo, capsys):
     assert not re.search(r"(?<!\\)\]\(|(?<!\\)<img", out)  # nothing unescaped
     assert cli.main(["builder", "colors", "acme", "--count", "1"]) == 0
     assert "- set colors.lead: #" in capsys.readouterr().out
+
+
+# --- audit finding 5: a person's file is checked before they are asked for the brand id ------------------------
+
+@pytest.mark.parametrize("name, content, message", [
+    ("My Logo.svg", SVG.format("#1F5C4A"), "rename the file to a plain lower-case name ending in .svg/.png"),
+    ("logo.gif", "GIF89a", "rename the file to a plain lower-case name ending in .svg/.png"),
+    ("logo.SVG", SVG.format("#1F5C4A"), "ending in .svg/.png"),
+    ("empty.svg", "", "is empty"),
+    ("big.svg", "x" * 2048, "the largest file Brand OS copies in"),
+    ("missing.svg", None, "is not a file"),
+])
+def test_logo_add_refuses_a_bad_file_before_asking(repo, tmp_path, monkeypatch, capsys, name, content, message):
+    monkeypatch.setattr(cli, "MAX_ASSET_BYTES", 1024)
+    if content is not None:
+        (tmp_path / name).write_text(content)
+    before = tree(repo / "brands")
+    typed(monkeypatch, "acme")  # the id is ready to type: the command must not get that far
+    assert cli.main(["logo", "add", "acme", "main", "--kind", "full-color", "--file", str(tmp_path / name)]) == 2
+    out = capsys.readouterr()
+    assert message in out.err and "Type acme" not in out.out
+    assert tree(repo / "brands") == before
+
+
+def test_rival_example_refuses_a_bad_file_name_before_asking(repo, tmp_path, monkeypatch, capsys):
+    Store().add_rival("acme", Rival(schema_version=1, id="northlight", name="Northlight", lead_color="#1D3F8F"))
+    (tmp_path / "Spring Ad.PNG").write_bytes(b"\x89PNG\r\n\x1a\nx")
+    before = tree(repo / "brands")
+    typed(monkeypatch, "acme")
+    assert cli.main(["rival", "example", "acme", "northlight", "--file", str(tmp_path / "Spring Ad.PNG"), "--kind", "ad",
+                     "--source", "https://northlight.example/", "--seen", "2026-12-01"]) == 2
+    out = capsys.readouterr()
+    assert "rename the file to a plain lower-case name ending in .png/" in out.err and "Type acme" not in out.out
+    assert tree(repo / "brands") == before
+
+
+# --- audit finding 6: bounded input ---------------------------------------------------------------------------
+
+def test_answer_files_must_be_small_regular_files(repo, tmp_path, capsys):
+    """/dev/zero would be read forever; a folder or a file over 1 MB is refused before it is read."""
+    import time
+    big = tmp_path / "big.yaml"
+    big.write_text("audience: " + "x" * (1024 * 1024) + "\n")
+    for path, message in (("/dev/zero", "not a regular file"), (str(tmp_path), "not a regular file"),
+                          (str(big), "larger than 1 MB")):
+        start = time.monotonic()
+        assert cli.main(["builder", "strategy", "--draft", path]) == 2, path
+        assert message in capsys.readouterr().err and time.monotonic() - start < 5, path
+
+
+def test_check_names_is_bounded_for_the_cli_and_the_service(repo, capsys):
+    store = Store()
+    for names, message in ((["Moorlamp"] * 51, "at most 50 names"), (["M" * 201], "at most 200 characters")):
+        with pytest.raises(ValueError, match=message):
+            service.names_report(store, "acme", names)
+        assert cli.main(["builder", "names", "acme", *names]) == 2
+        assert message in capsys.readouterr().err
+    assert service.names_report(store, "acme", ["Moorlamp"] * 50)["names"]  # the limits themselves pass
+
+
+# --- audit finding 7: a long run of spaces cannot fake a line on a decision screen -----------------------------
+
+WRAP = "line1\nline2   " + " " * 200 + "  3. set     colors.ink"  # the auditor's input
+
+
+def test_approve_shows_long_space_runs_as_a_count_on_both_screens(repo, monkeypatch, capsys):
+    store = Store()
+    cs = store.propose_changes("acme", [{"op": "set", "path": "voice.tone", "value": WRAP},
+                                        {"op": "set", "path": "colors.glow", "value": "#E9A43E"}], "Wrap", [], "agent")
+    single = store.propose("acme", "voice.avoid", WRAP.split("\n")[1], "Wrap", [], "agent")  # a single path is one line
+    for pid in (cs.id, single.id):
+        typed(monkeypatch, "no")
+        assert cli.main(["approve", "acme", pid]) == 1
+        out = capsys.readouterr().out
+        assert "line2␠×205" in out and "3. set␠×5colors.ink" in out, pid
+        assert "set     colors.ink" not in out and "\nline2" not in out, pid

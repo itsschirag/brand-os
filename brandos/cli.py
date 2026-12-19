@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import get_args
 
 import yaml
-from pydantic import ValidationError
+from pydantic import TypeAdapter, ValidationError
 
 from . import scaffold, service
 from .art import Answers, suggest
@@ -22,7 +22,10 @@ from .checks import check_core
 from .layout import find_company_root
 from .builder.contracts import PaletteAnswers, StrategyDraft, TypeAnswers, VoiceGuide
 from .models import (
+    LOGO_FILE_TYPES,
+    MAX_ASSET_BYTES,
     REQUIRED_LOGO_KINDS,
+    RIVAL_FILE_TYPES,
     STEP_ORDER,
     ChangeSet,
     Competitor,
@@ -30,6 +33,7 @@ from .models import (
     Core,
     Engine,
     ExampleKind,
+    FileName,
     Finding,
     Item,
     LogoVersion,
@@ -65,8 +69,13 @@ def _safe(value) -> str:
     return "".join(c if c.isprintable() else repr(c)[1:-1] for c in text)
 
 
+SPACE_RUN = re.compile(r" {3,}")
+
+
 def _q(value) -> str:
-    return f"\"{_safe(value)}\""
+    """A value in quotes as a person reads it on a decision screen: control characters escaped (_safe), and a run of
+    3 or more spaces shown as ␠×N, so a long run cannot push text onto a new line that looks like another change."""
+    return f"\"{SPACE_RUN.sub(lambda m: f'␠×{len(m.group())}', _safe(value))}\""
 
 
 def _cli_name() -> str:
@@ -252,7 +261,8 @@ def _validate_brand(store: Store, brand: str, config: Config | None) -> int:
 
 def _validate_rivals_and_logo(store: Store, brand: str) -> int:
     """Rival folders against core.competitors (warnings, FR-BB-11) and the logo check once the brand has a logo
-    (FR-BB-07). A brand with no logo yet is not a problem; a logo with an error is."""
+    (FR-BB-07): a wrong colour or an unreadable file in its own logo fails; a logo not finished yet, or one inherited
+    from a parent, only warns (service.logo_validation)."""
     problems = 0
     try:
         found = service.rivals_view(store, brand)
@@ -263,14 +273,14 @@ def _validate_rivals_and_logo(store: Store, brand: str) -> int:
         problems += 1
         print(f"  ERROR   rivals: {_safe(e)}")
     try:
-        result = service.logo_report(store, brand)
+        result = service.logo_validation(store, brand)
     except (ValueError, OSError) as e:
         print(f"  ERROR   logo: {_safe(e)}")
         return problems + 1
     if not result["has_logo"]:
         print(f"  logo: none yet - a person adds versions: see {_cli_name()} logo add --help")
         return problems
-    print("Logo checks:")
+    print("Logo checks" + (f" (logo inherited from {result['inherited_from']}):" if result["inherited_from"] else ":"))
     _show([Finding.model_validate(f) for f in result["findings"]])
     return problems + (not result["passed"])
 
@@ -416,12 +426,26 @@ def _studio(store: Store, args) -> int:
 
 # --- the Brand Builder: read-only checks and suggestions (FR-BB-14), the same results as the MCP tools ----------
 
+MAX_ANSWERS_BYTES = 1024 * 1024  # an answers file is a few lines; anything this large is a mistake
+
+
 def _read_answers(path: str | None, model, what: str):
-    """A YAML or JSON file (or - for stdin) validated as `model`; no file gives the model's defaults."""
+    """A YAML or JSON file (or - for stdin) validated as `model`; no file gives the model's defaults. Only a regular
+    file of at most MAX_ANSWERS_BYTES is read, so a device such as /dev/zero is refused at once."""
     if path is None:
         return model()
+    if path != "-" and not Path(path).is_file():
+        raise BrandError(f"{what} {path} is not a regular file")
+    if path != "-" and Path(path).stat().st_size > MAX_ANSWERS_BYTES:
+        raise BrandError(f"{what} {path} is larger than {MAX_ANSWERS_BYTES // (1024 * 1024)} MB")
     try:
-        text = sys.stdin.read() if path == "-" else Path(path).read_text(encoding="utf-8")
+        if path == "-":
+            text = sys.stdin.read(MAX_ANSWERS_BYTES + 1)
+        else:
+            with open(path, encoding="utf-8") as f:
+                text = f.read(MAX_ANSWERS_BYTES + 1)
+        if len(text.encode("utf-8")) > MAX_ANSWERS_BYTES:  # it grew after the size check, or came on stdin
+            raise BrandError(f"{what} {path} is larger than {MAX_ANSWERS_BYTES // (1024 * 1024)} MB")
         data = yaml.safe_load(text)
     except yaml.YAMLError as e:
         raise BrandError(f"{what} {path} is not valid YAML or JSON: {e}") from None
@@ -569,6 +593,31 @@ def _builder(store: Store, args) -> int:
 
 # --- person commands: rivals, logo files and starter patterns (FR-BB-07, 08, 13; BR-BB-01) ----------------------
 
+class BadInput(BrandError):
+    """Input a person can fix before anything is asked or written: exit 2 (usage error or bad input)."""
+
+
+def _checked_file(path: str, types: tuple[str, ...]) -> Path:
+    """A person's file, checked before they are asked for the brand id: a regular file, not empty, at most
+    MAX_ASSET_BYTES, with a plain name and one of the allowed extensions (the store copies it in under that name)."""
+    source = Path(path)
+    ends = "/".join(f".{t}" for t in types)
+    if not source.is_file():
+        raise BadInput(f"{path} is not a file")
+    try:
+        TypeAdapter(FileName(types)).validate_python(source.name)
+    except ValidationError:
+        raise BadInput(f"'{_safe(source.name)}' cannot be copied in under that name: rename the file to a plain "
+                       f"lower-case name ending in {ends}, such as logo{'.' + types[0]}") from None
+    size = source.stat().st_size
+    if size == 0:
+        raise BadInput(f"{path} is empty")
+    if size > MAX_ASSET_BYTES:
+        raise BadInput(f"{path} is {size / (1024 * 1024):.1f} MB; the largest file Brand OS copies in is "
+                       f"{MAX_ASSET_BYTES // (1024 * 1024)} MB")
+    return source
+
+
 def _person_confirms(args, lines: list[str]) -> bool:
     """Show what will be written, then ask for the brand id typed in full."""
     for line in lines:
@@ -586,11 +635,9 @@ def _rival(store: Store, args) -> list[str] | None:
         path = store.add_rival(args.brand, rival)
         notes = service.rivals_view(store, args.brand)["warnings"]
         return [f"Added {path}.", *(f"WARNING {w}" for w in notes)]
-    source = Path(args.file) if args.file else None
+    source = _checked_file(args.file, RIVAL_FILE_TYPES) if args.file else None
     example = RivalExample(file=source.name if source else None, link=args.link, kind=args.kind, source=args.source,
                            seen=args.seen, added_by=_who())
-    if source is not None and not source.is_file():
-        raise BrandError(f"{source} is not a file")
     shown = [f"Add an example to rival {args.rival} of {args.brand}:",
              f"  {'file' if source else 'link'}        {_q(source if source else example.link)}",
              f"  kind        {example.kind}", f"  found at    {_q(example.source)} on {example.seen}",
@@ -604,9 +651,7 @@ def _rival(store: Store, args) -> list[str] | None:
 
 def _logo(store: Store, args) -> list[str] | None:
     if args.logo_command == "add":
-        source = Path(args.file)
-        if not source.is_file():
-            raise BrandError(f"{source} is not a file")
+        source = _checked_file(args.file, LOGO_FILE_TYPES)
         version = LogoVersion(id=args.version, kind=args.kind, file=source.name, colors=args.colors, background=args.background)
         shown = [f"Add logo version {version.id} to {args.brand}:", f"  kind        {version.kind}",
                  f"  file        {_q(source)} (copied in as {version.file})",
@@ -650,9 +695,9 @@ def _person(store: Store, args) -> int:
         return EXIT_ERROR
     try:
         done = PERSON_COMMANDS[args.command](store, args)
-    except ValidationError as e:
-        print(f"Error: {_safe(errors_text(e))}", file=sys.stderr)
-        return EXIT_FAILED
+    except (BadInput, ValidationError) as e:  # bad input: nothing was asked and nothing changed
+        print(f"Error: {_safe(errors_text(e) if isinstance(e, ValidationError) else e)}", file=sys.stderr)
+        return EXIT_ERROR
     if done is None:
         print("Nothing changed.")
         return EXIT_FAILED
@@ -661,13 +706,46 @@ def _person(store: Store, args) -> int:
     return 0
 
 
+def _book_target(store: Store, out: str, force: bool) -> Path:
+    """Where `brandos book --out` may write: never inside a brands folder (the one in use, or the company repo's),
+    never through a link, never over a folder, and over an existing file only with --force."""
+    target = Path(out)
+    if target.is_symlink():
+        raise BrandError(f"{out} is a link; give a plain file path")
+    if target.is_dir():
+        raise BrandError(f"{out} is a folder; give a file path, such as {Path(out) / 'brand-book.html'}")
+    where = target.resolve()
+    folders = [store.brands_dir, *([store.company_root / "brands"] if store.company_root else [])]
+    for folder in folders:
+        if where.is_relative_to(folder.resolve()):
+            raise BrandError(f"{out} is inside the brands folder {folder}; write the book somewhere else")
+    if target.exists() and not force:
+        raise BrandError(f"{out} already exists; add --force to replace it")
+    if not where.parent.is_dir():
+        raise BrandError(f"{where.parent} is not a folder")
+    return where
+
+
 def _book(store: Store, args) -> int:
+    """Print the book, or write it to --out: a temp file in the same folder, renamed into place, so a reader never
+    sees half a page and a failure leaves the old file as it was."""
+    try:
+        target = _book_target(store, args.out, args.force) if args.out else None
+    except BrandError as e:
+        print(f"Error: {_safe(e)}", file=sys.stderr)
+        return EXIT_ERROR
     html = service.brand_book(store, args.brand)
-    if not args.out:
+    if target is None:
         sys.stdout.write(html)
         return 0
-    with open(args.out, "w", encoding="utf-8") as f:
-        f.write(html)
+    temp = target.parent / f".{target.name}.{os.getpid()}.tmp"
+    try:
+        with open(temp, "w", encoding="utf-8") as f:
+            f.write(html)
+        os.replace(temp, target)  # CR-12: the one rename cli.py makes
+    finally:
+        if temp.exists():
+            os.unlink(temp)
     print(f"Wrote the brand book to {_safe(args.out)}. Open it in a browser; print it to make a PDF.")
     return 0
 
@@ -745,7 +823,8 @@ def _person_parsers(sub) -> None:
     pt_sub.add_parser("start", help="write the starter patterns when the brand has none").add_argument("brand")
     bk = sub.add_parser("book", help="make the brand book: one HTML page of the approved brand")
     bk.add_argument("brand")
-    bk.add_argument("--out", metavar="FILE", help="write it to FILE (default: print it)")
+    bk.add_argument("--out", metavar="FILE", help="write it to FILE, outside the brands folder (default: print it)")
+    bk.add_argument("--force", action="store_true", help="replace FILE if it exists")
 
 
 def main(argv: list[str] | None = None) -> int:
