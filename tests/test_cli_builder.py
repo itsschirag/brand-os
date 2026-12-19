@@ -7,6 +7,7 @@ into the repo's brands/ or approves anything real.
 """
 import io
 import json
+import re
 import shutil
 import sys
 from pathlib import Path
@@ -351,3 +352,15 @@ def test_new_commands_show_help():
         with pytest.raises(SystemExit) as e:
             cli.main(argv)
         assert e.value.code == 0, argv
+
+
+def test_builder_markdown_escapes_brand_and_agent_text(repo, capsys):
+    """A name the agent passes is shown as itself: it cannot become a link, an image, HTML or a heading, and a
+    control character cannot move the cursor. Hex colours stay copyable."""
+    hostile = "Acme](javascript:alert(1)) <img src=x onerror=1>\x1b[2K"
+    assert cli.main(["builder", "names", "acme", hostile]) == 1
+    out = capsys.readouterr().out
+    assert "\x1b" not in out and r"\](javascript" in out and r"\<img" in out
+    assert not re.search(r"(?<!\\)\]\(|(?<!\\)<img", out)  # nothing unescaped
+    assert cli.main(["builder", "colors", "acme", "--count", "1"]) == 0
+    assert "- set colors.lead: #" in capsys.readouterr().out

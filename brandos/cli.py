@@ -8,6 +8,7 @@ import argparse
 import getpass
 import json
 import os
+import re
 import sys
 from pathlib import Path
 from typing import get_args
@@ -267,7 +268,7 @@ def _validate_rivals_and_logo(store: Store, brand: str) -> int:
         print(f"  ERROR   logo: {_safe(e)}")
         return problems + 1
     if not result["has_logo"]:
-        print(f"  logo: none yet (a person adds versions with {_cli_name()} logo add)")
+        print(f"  logo: none yet - a person adds versions: see {_cli_name()} logo add --help")
         return problems
     print("Logo checks:")
     _show([Finding.model_validate(f) for f in result["findings"]])
@@ -432,9 +433,14 @@ def _read_answers(path: str | None, model, what: str):
         raise BrandError(f"{what} {path}: {errors_text(e)}") from None
 
 
+HEX_VALUE = re.compile(r"^#[0-9A-Fa-f]{6}$")
+
+
 def _m(value) -> str:
-    """Brand or agent text as itself in Markdown, on one visible line."""
-    return scaffold.markdown_text(str(value))
+    """Brand or agent text as itself in Markdown, so it cannot become a link, an image, HTML or a heading. A hex
+    colour is shown as it is, so it can be copied. Program text (the steps' how, dialogue questions) is not escaped."""
+    text = str(value)
+    return text if HEX_VALUE.match(text) else scaffold.markdown_text(text)
 
 
 def _check_md(title: str, result: dict) -> list[str]:
@@ -479,17 +485,17 @@ def _builder_md(command: str, result: dict) -> list[str]:
             mark = "  <- next" if s["step"] == result["next"] else ""
             lines.append(f"{i}. {s['step']}: {s['status'].replace('_', ' ')}{mark}")
             lines += [f"   - waiting: {', '.join(s['proposals'])}"] if s.get("proposals") else []
-            lines += [f"   - {_m(s['note'])}"] if s.get("note") else []
-            lines.append(f"   - how: {_m(s['how'])}")
+            lines += [f"   - {s['note']}"] if s.get("note") else []
+            lines.append(f"   - how: {s['how']}")
         return lines + ([] if result["next"] else ["", "Every step is approved."])
     if command == "dialogue":
         lines = [f"# The {result['step']} step", "", f"Rules: {', '.join(result['rules'])}", ""]
         for i, q in enumerate(result["questions"], 1):
-            lines.append(f"{i}. {_m(q['ask'])} ({q['kind']}, id {q['id']})")
-            lines.append(f"   - why: {_m(q['why'])}")
-            lines += [f"   - {k}: {_m(v)}" for k, v in q.get("options", {}).items()]
+            lines.append(f"{i}. {q['ask']} ({q['kind']}, id {q['id']})")
+            lines.append(f"   - why: {q['why']}")
+            lines += [f"   - {k}: {v}" for k, v in q.get("options", {}).items()]
             lines += [f"   - fills {q['fills']}"] if q.get("fills") else []
-        return [*lines, "", f"After: {_m(result['after'])}"]
+        return [*lines, "", f"After: {result['after']}"]
     if command in ("strategy", "voice", "logo-check"):
         lines = _check_md({"strategy": "Strategy check", "voice": "Voice check", "logo-check": "Logo check"}[command], result)
         return lines if "brand" not in result else [lines[0], _about_md(result), *lines[1:]]
@@ -896,7 +902,8 @@ def main(argv: list[str] | None = None) -> int:
         else:
             print(f"Change:   {_safe(p.path)} ({status})\n  from    {_q(p.old_value)}\n  to      {_q(p.new_value)}")
         print(f"Reason:   {_q(p.reason)}")
-        print(f"Evidence: {'; '.join(_q(e) for e in p.evidence) or 'none'}")
+        label = "Evidence for the whole set (a locked change needs its own, above)" if isinstance(p, ChangeSet) else "Evidence"
+        print(f"{label}: {'; '.join(_q(e) for e in p.evidence) or 'none'}")
         print(f"From:     {_q(p.proposed_by)} (as the agent stated it)\nVersion:  {changed.version}\nChecks:")
         _show(findings)
         if not _confirm(f"Type {p.id} to approve it: ", p.id):
