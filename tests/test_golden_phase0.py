@@ -84,7 +84,6 @@ def acme(tmp_path, monkeypatch):
     return root
 
 
-@pending("C")
 def test_company_root_is_found_from_below(acme):
     """FR-P0-06: the nearest folder upward holding brandos.toml; its brands/ folder holds the brands."""
     assert layout.find_company_root() == acme
@@ -94,7 +93,6 @@ def test_company_root_is_found_from_below(acme):
     assert store.projects("acme") == ["spring-2027"]                 # FR-P0-07
 
 
-@pending("B", "C")
 def test_company_settings_and_people_load(acme):
     """FR-P0-03, FR-P0-05."""
     store = Store()
@@ -104,7 +102,6 @@ def test_company_settings_and_people_load(acme):
     assert [p.role for p in people] == ["founder", "designer"]
 
 
-@pending("C")
 def test_sub_brand_reads_resolved_and_file_stays_partial(acme):
     """FR-P0-08, FR-P0-10, and the spec's acceptance example for get_tokens acme-kids."""
     store = Store()
@@ -116,7 +113,6 @@ def test_sub_brand_reads_resolved_and_file_stays_partial(acme):
     assert "lead" not in on_disk["colors"] and "strategy" not in on_disk
 
 
-@pending("C")
 def test_sub_brand_changes_touch_only_the_child(acme):
     """FR-P0-09: an inherited locked item stays locked; an approved change lands in the child file only."""
     store = inside(Store(), acme)
@@ -129,7 +125,6 @@ def test_sub_brand_changes_touch_only_the_child(acme):
     assert store.core("acme").voice["tone"].value != "Playful and kind"
 
 
-@pending("B", "C")
 def test_review_uses_resolved_view_and_company_settings(acme):
     """FR-P0-03, FR-P0-10, BR-P0-02: the library and the CLI give one result, and no finding cites an off rule."""
     store = Store()

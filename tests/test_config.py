@@ -188,7 +188,7 @@ def test_brandos_toml_is_read_once_per_review(root, monkeypatch):
     store = Store(company=root)
 
     review(store, "acme", colors=["#123456"], pairs=[DesignPair(foreground="#B3261E", background="#FAF6EE")])
-    assert len(reads) == 1 and len(loads) > 1  # the store asks several times; only the first reaches the disk
+    assert len(reads) == 1 and len(loads) == 1  # one review() asks config.py once (Store.pinned); one disk read
     review(store, "acme", colors=["#123456"])
     assert len(reads) == 1
     settings(root, '[rules]\noff = ["open-color-space", "not-color-alone"]\n')
@@ -218,7 +218,7 @@ def test_a_clash_with_a_built_in_rule_names_both_files(root):
     (root / "house").mkdir()
     (root / "house/acme.yaml").write_text(yaml.safe_dump([company_rule("readable-contrast")]), encoding="utf-8")
     settings(root, '[rules]\nfolders = ["house"]\n')
-    with pytest.raises(BrandError, match="'readable-contrast' is used twice: in design.yaml and acme.yaml"):
+    with pytest.raises(BrandError, match=r"'readable-contrast' is used twice: in rules/design.yaml \(built-in\) and .*house/acme.yaml"):
         Store(company=root).rules()
 
 

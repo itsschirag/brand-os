@@ -65,3 +65,7 @@ one test until the CEO decides.
 
 ---
 _CEO decision and remarks:_ Approved 2026-12-19 by the CEO; applied as written.
+
+## Amendment 1 (CEO, 2026-12-19, Wave 1 integration)
+- `tests/test_golden_phase0.py` (frozen, integrator-owned): markers removed from the 5 golden tests that lanes A+B+C make pass (company root, settings and people, sub-brand read, sub-brand writes, review with resolved view and settings). 4 remain, all lane D.
+- `tests/test_config.py` (lane B, merged): two assertions updated to the behaviour the CEO asked lane C for (one load_config call per review via Store.pinned; clash message names folders).
