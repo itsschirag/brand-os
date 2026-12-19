@@ -22,9 +22,14 @@ brandos.toml except `config.py`.
 ## Consequences
 
 - Lane B implements every behaviour behind already-wired calls in store.py and review.py; it never edits store.py.
-- The studio engine's palette flags read thresholds from `store.config` (lane B edits the two import sites).
+- The studio engine's palette flags (`_palette_flags`) read thresholds from `store.config` and drop flags citing an
+  off rule; lane B owns `brandos/studio/engine.py` outright for the wave to do it.
 - `Config()` equals today's constants, pinned by `tests/test_waist.py`.
-- Cost: brandos.toml is read on each call; lane B may cache by file mtime inside `config.py`.
+- Cost: as wired, every `Store.config` and `Store.company_root` access reads brandos.toml and walks the folders.
+  Lanes B and C cache inside their modules (by file mtime, per Store); the bound is a test: one discovery walk and
+  one brandos.toml read per `review()` call.
+- Enforcement: `tests/test_waist.py::test_every_check_call_passes_config` (AST over every caller outside
+  checks.py).
 
 ## Scope
 

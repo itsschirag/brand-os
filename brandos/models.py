@@ -75,9 +75,11 @@ class Competitor(Strict):
 class Core(Strict):
     """A complete brand: the core.yaml of a main brand, or the resolved read-time view of a sub-brand.
 
-    `extends` is set only on a resolved sub-brand view and is never written to disk (exclude=True), so dumping a
-    Core can never turn a main brand into a sub-brand, or add `extends: null` to an existing file (BR-P0-03).
-    A resolved view must never be written back: store write paths start from Store.own() (FR-P0-08, ADR-004).
+    `extends` is never read from input: a core.yaml with an `extends` key is a SubBrand, and validating it as a Core
+    is an error. The resolver sets it on the resolved view only, with model_copy(update={"extends": parent}). It is
+    never written to disk (exclude=True), so dumping a Core can never turn a main brand into a sub-brand, or add
+    `extends: null` to an existing file (BR-P0-03). A resolved view is never written back: store write paths start
+    from Store.own() (FR-P0-08, ADR-004).
     """
     schema_version: Literal[1]
     id: Slug
@@ -91,6 +93,13 @@ class Core(Strict):
     pairs: list[Pair] = Field(min_length=1)
     competitors: list[Competitor] = []
     art: dict[Slug, Item] = {}
+
+    @model_validator(mode="before")
+    @classmethod
+    def _no_extends_on_input(cls, data):
+        if isinstance(data, dict) and "extends" in data:
+            raise ValueError("a core.yaml with 'extends' is a sub-brand, not a complete brand")
+        return data
 
     @model_validator(mode="after")
     def _complete(self):

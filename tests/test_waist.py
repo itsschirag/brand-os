@@ -3,6 +3,7 @@
 Integrator-owned. A lane that needs one of these to change files a CR; it never edits this file.
 """
 import ast
+import hashlib
 import inspect
 import tomllib
 from pathlib import Path
@@ -21,7 +22,7 @@ from brandos.models import (
     Core,
     SubBrand,
 )
-from brandos.store import BrandError, Store
+from brandos.store import BrandError, Store, _dump
 
 PROJECT = Path(__file__).resolve().parent.parent
 SAMPLE = PROJECT / "brands" / "sample" / "core.yaml"
@@ -112,13 +113,35 @@ def test_company_rejects_duplicate_ids():
 
 # --- core.yaml and sub-brands (FR-P0-08, FR-P0-14) --------------------------------------------------------
 
+# sha256 of store._dump(Core.model_validate(tests/core.yaml).model_dump()) computed by main at 30234cc, before Wave 1.
+MAIN_DUMP_SHA256 = "f9663c057f102c7e824ad0343f3d00211bfba0a219813d0ee87d2fa325a50184"
+
+
 def test_existing_core_files_load_and_dump_unchanged():
-    data = yaml.safe_load(SAMPLE.read_text(encoding="utf-8"))
+    """BR-P0-03: an existing core.yaml loads and dumps byte for byte as main wrote it."""
+    data = yaml.safe_load((PROJECT / "tests" / "core.yaml").read_text(encoding="utf-8"))
     core = Core.model_validate(data)
     assert core.schema_version == 1 and core.extends is None
-    assert "extends" not in core.model_dump()
-    resolved = core.model_copy(update={"extends": "parent"})
-    assert "extends" not in resolved.model_dump()  # a resolved view can never write extends, or a parent's values
+    assert hashlib.sha256(_dump(core.model_dump()).encode("utf-8")).hexdigest() == MAIN_DUMP_SHA256
+    resolved = core.model_copy(update={"extends": "parent"})  # how the resolver marks a resolved view (ADR-004)
+    assert resolved.extends == "parent"
+    assert hashlib.sha256(_dump(resolved.model_dump()).encode("utf-8")).hexdigest() == MAIN_DUMP_SHA256
+
+
+def test_core_refuses_extends_on_input():
+    data = yaml.safe_load((PROJECT / "tests" / "core.yaml").read_text(encoding="utf-8"))
+    with pytest.raises(ValidationError, match="sub-brand"):
+        Core.model_validate({**data, "extends": "acme"})
+
+
+def test_store_refuses_a_sub_brand_until_resolution_lands(tmp_path):
+    """Until lane C lands own() and resolution, a core.yaml with extends is refused, never read as a full brand.
+    Lane C replaces this test by CR when sub-brands resolve (spec Part 2, lane C exit)."""
+    (tmp_path / "brands" / "kids").mkdir(parents=True)
+    (tmp_path / "brands" / "kids" / "core.yaml").write_text(yaml.safe_dump(
+        {"schema_version": 1, "id": "kids", "name": "Kids", "version": "0.1", "extends": "sample"}), encoding="utf-8")
+    with pytest.raises(BrandError, match="newer Brand OS"):
+        Store(brands=tmp_path / "brands").core("kids")
 
 
 def test_sub_brand_file_holds_only_what_differs():
@@ -150,6 +173,7 @@ def test_inheritance_constants():
 
 SEAMS = {
     layout.find_company_root: ["start"],
+    layout.company_root_beside: ["brands"],
     inherit.parent_chain: ["brand", "extends_of"],
     inherit.overlay: ["parent", "child"],
     config.load_config: ["root"],
@@ -203,35 +227,150 @@ def test_brand_error_is_shared():
 # --- negative space: nothing outside a person's terminal approves (BR-P0-01) ------------------------------
 
 DECIDING = {"approve", "reject", "rollback", "decide"}
-# Where a deciding call may appear: the store and studio engine define them, the CLI asks a person at a terminal.
+# Where a deciding operation may be named: the store and studio engine define them, the CLI asks a person.
 MAY_CALL_DECIDING = {"brandos/store.py", "brandos/studio/engine.py", "brandos/cli.py"}
+ADAPTERS = ["brandos/server.py", "brandos/service.py", "brandos/adapters/*.py"]
 
 
 def _py(path: Path):
     return ast.parse(path.read_text(encoding="utf-8"), str(path))
 
 
-def test_no_mcp_tool_can_decide():
-    adapters = [PROJECT / "brandos" / "server.py", *sorted((PROJECT / "brandos" / "adapters").glob("*.py"))]
-    tools = []
-    for path in adapters:
+def _modules():
+    return [(p.relative_to(PROJECT).as_posix(), _py(p)) for p in sorted((PROJECT / "brandos").rglob("*.py"))
+            if "__pycache__" not in p.parts]
+
+
+def _deciding_names(node) -> list[tuple[int, str]]:
+    """Every way a node names a deciding operation: x.approve (called or not, so f = store.approve counts),
+    getattr(x, "approve"), and from-imports of the name."""
+    out = []
+    for n in ast.walk(node):
+        if isinstance(n, ast.Attribute) and n.attr in DECIDING:
+            out.append((n.lineno, n.attr))
+        elif (isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id == "getattr" and len(n.args) > 1
+              and isinstance(n.args[1], ast.Constant) and n.args[1].value in DECIDING):
+            out.append((n.lineno, f"getattr {n.args[1].value}"))
+        elif isinstance(n, ast.ImportFrom):
+            out += [(n.lineno, f"import {a.name}") for a in n.names if a.name in DECIDING]
+    return out
+
+
+def test_only_the_terminal_names_deciding_operations():
+    """Generated complement of the allow-table: every other module never names approve/reject/rollback/decide."""
+    offenders = [f"{rel}:{line} {what}" for rel, tree in _modules() if rel not in MAY_CALL_DECIDING
+                 for line, what in _deciding_names(tree)]
+    assert offenders == []
+
+
+def _tools() -> list[tuple[str, ast.FunctionDef]]:
+    out = []
+    for path in sorted(p for pattern in ("server.py", "adapters/*.py") for p in (PROJECT / "brandos").glob(pattern)):
         for node in ast.walk(_py(path)):
             if isinstance(node, ast.FunctionDef) and any(
                     isinstance(d, ast.Call) and getattr(d.func, "id", None) == "tool" for d in node.decorator_list):
-                tools.append(node.name)
+                out.append((path.relative_to(PROJECT).as_posix(), node))
+    return out
+
+
+def _imports(rel: str, tree: ast.AST) -> set[str]:
+    """brandos/ files this module imports, absolute or relative."""
+    pkg = list(Path(rel).with_suffix("").parts[:-1])
+    out = set()
+    for n in ast.walk(tree):
+        targets = []
+        if isinstance(n, ast.Import):
+            targets = [a.name for a in n.names]
+        elif isinstance(n, ast.ImportFrom):
+            base = ".".join([*(pkg[: len(pkg) - (n.level - 1)] if n.level else []), *([n.module] if n.module else [])])
+            targets = [base, *(f"{base}.{a.name}" for a in n.names)]
+        for t in targets:
+            for cand in (PROJECT / Path(*t.split("."))).with_suffix(".py"), PROJECT / Path(*t.split(".")) / "__init__.py":
+                if t.startswith("brandos") and cand.is_file():
+                    out.add(cand.relative_to(PROJECT).as_posix())
+    return out
+
+
+def _reachable_deciding(start: str, fn: ast.FunctionDef, defs, reach) -> list[str]:
+    """Over-approximate call graph: follow every called name to every function or method of that name in the
+    modules the caller imports (transitively). The store's internals are not followed: reaching its deciding
+    methods by name is what counts."""
+    seen, todo, hits = set(), [(start, fn)], []
+    while todo:
+        where, node = todo.pop()
+        for line, what in _deciding_names(node):
+            hits.append(f"{where}:{line} {what}")
+        for n in ast.walk(node):
+            if isinstance(n, ast.Call):
+                name = n.func.attr if isinstance(n.func, ast.Attribute) else getattr(n.func, "id", None)
+                for rel, target in defs.get(name, []):
+                    if rel in reach[start] and rel != "brandos/store.py" and (rel, name) not in seen:
+                        seen.add((rel, name))
+                        todo.append((rel, target))
+    return hits
+
+
+def test_no_mcp_tool_reaches_a_deciding_operation():
+    """BR-P0-01: no MCP tool body reaches approve, reject, rollback or decide, directly or through service.py,
+    review.py or the studio."""
+    modules = dict(_modules())
+    direct = {rel: _imports(rel, tree) | {rel} for rel, tree in modules.items()}
+    reach = {}
+    for rel in direct:
+        seen, todo = set(), [rel]
+        while todo:
+            r = todo.pop()
+            if r not in seen:
+                seen.add(r)
+                todo += direct.get(r, set())
+        reach[rel] = seen
+    defs: dict[str, list[tuple[str, ast.AST]]] = {}
+    for rel, tree in modules.items():
+        for n in ast.walk(tree):
+            if isinstance(n, ast.FunctionDef) and n.name not in DECIDING:
+                defs.setdefault(n.name, []).append((rel, n))
+    tools = _tools()
     assert len(tools) >= 24
-    assert not [t for t in tools if set(t.split("_")) & DECIDING]
+    assert not [t for _, t in tools if set(t.name.split("_")) & DECIDING]
+    assert "brandos/cli.py" not in reach["brandos/server.py"]
+    reached = {f"{rel}:{t.name}": hits for rel, t in tools if (hits := _reachable_deciding(rel, t, defs, reach))}
+    assert reached == {}
 
 
-def test_only_the_terminal_calls_deciding_operations():
-    """Generated complement of the allow-table: every other module makes no approve/reject/rollback/decide call."""
-    offenders = []
-    for path in sorted((PROJECT / "brandos").rglob("*.py")):
-        rel = path.relative_to(PROJECT).as_posix()
-        if rel in MAY_CALL_DECIDING:
+# --- BR-P0-02: every check call passes the company config (ADR-005) ---------------------------------------
+
+CHECKS = {"check_core": 1, "check_design": 5, "check_pattern": 6}  # positional index of `config`
+CONFIG_OFFENDERS = {"brandos/server.py": "lane A", "brandos/cli.py": "lane D"}  # known before Wave 1; exit criteria
+
+
+def _check_calls(rel: str, tree: ast.AST) -> list[str]:
+    names = {}
+    for n in ast.walk(tree):
+        if isinstance(n, ast.ImportFrom) and (n.module or "").endswith("checks"):
+            names.update({a.asname or a.name: a.name for a in n.names if a.name in CHECKS})
+    missing = []
+    for n in ast.walk(tree):
+        if not isinstance(n, ast.Call):
             continue
-        for node in ast.walk(_py(path)):
-            if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr in DECIDING:
-                offenders.append(f"{rel}:{node.lineno} calls {node.func.attr}")
-    assert offenders == []
+        local = n.func.attr if isinstance(n.func, ast.Attribute) else getattr(n.func, "id", None)
+        real = names.get(local, local if isinstance(n.func, ast.Attribute) else None)
+        if real not in CHECKS:
+            continue
+        passes = any(k.arg == "config" or k.arg is None for k in n.keywords) or len(n.args) > CHECKS[real] or any(
+            isinstance(a, ast.Starred) for a in n.args)
+        if not passes:
+            missing.append(f"{rel}:{n.lineno} {local}")
+    return missing
 
+
+def _check_callers():
+    return [rel for rel, tree in _modules() if rel != "brandos/checks.py" and _check_calls(rel, tree)
+            or rel in CONFIG_OFFENDERS or rel in ("brandos/store.py", "brandos/review.py")]
+
+
+@pytest.mark.parametrize("rel", [
+    pytest.param(rel, marks=pytest.mark.xfail(reason=f"{CONFIG_OFFENDERS[rel]} passes store.config", strict=False))
+    if rel in CONFIG_OFFENDERS else rel for rel in sorted(set(_check_callers()))])
+def test_every_check_call_passes_config(rel):
+    tree = _py(PROJECT / rel)
+    assert _check_calls(rel, tree) == []

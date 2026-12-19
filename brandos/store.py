@@ -18,7 +18,7 @@ from .checks import check_core
 from .color import normalize
 from .errors import BrandError
 from .home import program_home
-from .layout import BRANDS, find_company_root
+from .layout import BRANDS, company_root_beside, find_company_root
 from .models import BrandRef, Company, Config, Core, Decision, Finding, Patterns, Proposal, Rule, Slug, Strict, SubBrand, Text
 
 try:
@@ -239,8 +239,12 @@ class Store:
     # --- company level (seams: ADR-003, ADR-005)
     @property
     def company_root(self) -> Path | None:
-        """The company repo root, or None outside a company repo (FR-P0-06)."""
-        return self._company or find_company_root()
+        """The company repo root, or None outside a company repo (FR-P0-06, ADR-003). Settings come from the same
+        place as the brands: with a named brands folder (brands= or BRANDOS_BRANDS) nothing is discovered from cwd."""
+        if self._company:
+            return self._company
+        named = self._brands or (Path(env) if (env := os.environ.get("BRANDOS_BRANDS")) else None)
+        return company_root_beside(named) if named else find_company_root()
 
     @property
     def config(self) -> Config:
@@ -296,7 +300,10 @@ class Store:
 
     def core(self, brand: str) -> Core:
         path = self._dir(brand) / "core.yaml"
-        core = _validated(Core, _read(path), str(path))
+        raw = _read(path)
+        if isinstance(raw, dict) and "extends" in raw:  # lane C replaces this with resolution (FR-P0-08, ADR-004)
+            raise BrandError(f"{path} is a sub-brand (extends: {raw['extends']}); sub-brands need a newer Brand OS")
+        core = _validated(Core, raw, str(path))
         if core.id != brand:
             raise BrandError(f"{path} has id '{core.id}' but is in folder '{brand}'")
         return core

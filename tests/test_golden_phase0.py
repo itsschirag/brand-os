@@ -6,11 +6,13 @@ needs; the CEO removes a test's xfail marker when those lanes are merged and it 
 xfail marker left in this file.
 """
 import json
+import shutil
 from pathlib import Path
 
 import pytest
 import yaml
 
+import brandos.store as st
 from brandos import cli, layout
 from brandos.models import BrandRef
 from brandos.review import review
@@ -25,10 +27,38 @@ def pending(*lanes: str):
     return pytest.mark.xfail(reason=f"needs lane(s) {', '.join(lanes)}", strict=False)
 
 
+def _tree(folder: Path) -> dict[str, tuple[int, int]]:
+    return {p.relative_to(folder).as_posix(): (p.stat().st_mtime_ns, p.stat().st_size)
+            for p in folder.rglob("*") if p.is_file() and "__pycache__" not in p.parts and p.name != ".brandos.lock"}
+
+
+@pytest.fixture(scope="session")
+def program_copy(tmp_path_factory):
+    """A temp copy of the program's data: rules, art, studio data and the sample template."""
+    home = tmp_path_factory.mktemp("program-home")
+    for folder in ("rules", "art", "studio"):
+        shutil.copytree(PROJECT / folder, home / folder, ignore=shutil.ignore_patterns("__pycache__", "*.py"))
+    shutil.copytree(PROJECT / "brands" / "sample", home / "brands" / "sample")
+    return home
+
+
 @pytest.fixture(autouse=True)
-def hermetic(monkeypatch):
+def hermetic(monkeypatch, program_copy):
+    """Every fallback lands in a temp copy, never the repo: a discovery regression cannot write into brands/."""
     for name in ("BRANDOS_HOME", "BRANDOS_BRANDS", "BRANDOS_PROJECT", "BRANDOS_CLI", "BRANDOS_CONFIG"):
         monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("BRANDOS_HOME", str(program_copy))
+    monkeypatch.setattr(st, "ROOT", program_copy)
+    monkeypatch.setattr(Store.__init__, "__defaults__", (program_copy, None, None))
+    before = _tree(PROJECT / "brands")
+    yield
+    assert _tree(PROJECT / "brands") == before, "a golden test wrote into the repo's brands/"
+
+
+def inside(store: Store, folder: Path) -> Store:
+    """Refuse to go on unless the store's brands are under the test's own folder."""
+    assert store.brands_dir.resolve().is_relative_to(folder.resolve()), store.brands_dir
+    return store
 
 
 @pytest.fixture
@@ -89,7 +119,7 @@ def test_sub_brand_reads_resolved_and_file_stays_partial(acme):
 @pending("C")
 def test_sub_brand_changes_touch_only_the_child(acme):
     """FR-P0-09: an inherited locked item stays locked; an approved change lands in the child file only."""
-    store = Store()
+    store = inside(Store(), acme)
     with pytest.raises(BrandError, match="locked"):
         store.propose("acme-kids", "colors.lead", "#225F4D", "Softer for kids", [], "test")
     p = store.propose("acme-kids", "voice.tone", "Playful and kind", "Kids", [], "test")
@@ -120,6 +150,7 @@ def test_cli_review_matches_the_library(acme, capsys):
 @pending("B", "C", "D")
 def test_validate_names_cycles_and_bad_roles(acme, capsys):
     """FR-P0-05, FR-P0-08 and the spec's acceptance examples."""
+    inside(Store(), acme)
     for a, b in (("loop-a", "loop-b"), ("loop-b", "loop-a")):
         (acme / "brands" / a).mkdir()
         (acme / "brands" / a / "core.yaml").write_text(yaml.safe_dump(
@@ -141,6 +172,7 @@ def test_init_then_validate_in_an_empty_folder(tmp_path, monkeypatch):
     target.mkdir()
     monkeypatch.chdir(target)
     assert cli.main(["init", "acme", "--name", "Acme"]) == 0
+    inside(Store(), target)
     for path in ("brandos.toml", "company.yaml", "brands/acme/core.yaml", "brands/acme/patterns.yaml",
                  "brands/acme/projects", "rules/README.md", ".github/workflows/brand.yml", "CODEOWNERS", "README.md"):
         assert (target / path).exists(), path
@@ -149,3 +181,33 @@ def test_init_then_validate_in_an_empty_folder(tmp_path, monkeypatch):
     assert cli.main(["validate", "acme-kids"]) == 0
     assert Store().migrate() == []
     assert cli.main(["init", "acme"]) != 0                            # refuses a non-empty target
+
+
+BRAND_FILES = ("core.yaml", "patterns.yaml", "decisions.yaml", "company.yaml")
+
+
+@pending("C", "D")
+def test_init_writes_brand_files_only_through_the_store(tmp_path, monkeypatch):
+    """BR-P0-04, ADR-006: every file init and brand new write is listed; brand files and company.yaml come only
+    from store.py's writers, scaffold.py writes the rest."""
+    written: list[Path] = []
+    for name in ("_write", "_write_new"):
+        real = getattr(st, name)
+
+        def record(path, *args, _real=real, **kwargs):
+            written.append(Path(path).resolve())
+            return _real(path, *args, **kwargs)
+        monkeypatch.setattr(st, name, record)
+    target = tmp_path / "new-co"
+    target.mkdir()
+    monkeypatch.chdir(target)
+    assert cli.main(["init", "acme", "--name", "Acme"]) == 0
+    assert cli.main(["brand", "new", "acme-kids", "--extends", "acme"]) == 0
+    files = {p.relative_to(target).as_posix() for p in target.rglob("*") if p.is_file() and p.name != ".brandos.lock"}
+    by_store = {p.relative_to(target.resolve()).as_posix() for p in written}
+    brand = {f for f in files if f.endswith(BRAND_FILES) or "/history/" in f or "/proposals/" in f}
+    assert brand == {"company.yaml", "brands/acme/core.yaml", "brands/acme/patterns.yaml", "brands/acme-kids/core.yaml"}
+    assert brand <= by_store
+    assert files - by_store == {"brandos.toml", "rules/README.md", ".github/workflows/brand.yml", "CODEOWNERS",
+                                "README.md"}
+    assert (target / "brands" / "acme" / "projects").is_dir()

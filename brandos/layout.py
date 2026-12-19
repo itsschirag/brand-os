@@ -13,11 +13,23 @@ CONFIG_ENV = "BRANDOS_CONFIG"  # path to a brandos.toml; its folder is the compa
 
 
 def find_company_root(start: Path | None = None) -> Path | None:
-    """The company repo root, or None when there is none (FR-P0-06).
+    """The company repo root, or None when there is none (FR-P0-06). Used only when no brands folder was named.
 
     Order: BRANDOS_CONFIG (the folder of that brandos.toml; a missing file is a BrandError), else the nearest folder
-    from `start` (default: the current folder) upward that holds brandos.toml, never looking above the git root that
-    contains `start`. None means today's lookup applies unchanged (BR-P0-03). // OQ-P0-02 assumption
+    from `start` (default: the current folder) upward that holds brandos.toml. The walk stops at the git root that
+    contains `start` and never looks above $HOME; with no git root above `start`, only `start` itself is checked.
+    None means today's lookup applies unchanged (BR-P0-03). // OQ-P0-02 assumption
+
+    STUB (lane C): always None until implemented.
+    """
+    return None
+
+
+def company_root_beside(brands: Path) -> Path | None:
+    """The company root when the brands folder was named (Store(brands=...) or BRANDOS_BRANDS) (FR-P0-06).
+
+    Company settings come from the same place as the brands: BRANDOS_CONFIG's folder when set, else brands.parent
+    when it holds brandos.toml, else None. Never discovers from the current folder. // OQ-P0-02 assumption
 
     STUB (lane C): always None until implemented.
     """

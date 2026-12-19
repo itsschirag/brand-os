@@ -78,3 +78,44 @@ Wave 1 exit; expect drift in role and section names and a later CR to reconcile.
 
 ---
 _CEO decision and remarks:_ Approved 2026-12-19 by the CEO. Additive; Core.extends excluded from dumps, pinned by test. Registry delta applied.
+
+## Amendment 1 (2026-12-19, architect; pre-merge audit fixes requested by the CEO, covered by CR-2)
+
+Frozen files changed, and why (audit finding numbers in brackets):
+- `brandos/models.py` [3]: `Core` gains a `mode="before"` validator that refuses an `extends` key on input; the
+  resolver sets `extends` only with `model_copy`. Docstring updated. No field added or removed.
+- `company/checks/single_writer.py` [1]: rewritten on name resolution. Catches `import shutil as sh`, from-imports
+  (`from shutil import copy`, `from os import remove`), store private writers on any receiver (`from . import
+  store; store._write`, `s._write_new`), `os.system` / `popen` / `spawn*` / `exec*`, anything from `subprocess`,
+  `tempfile`, `shutil`, string `getattr(x, "write_text")`, `Path.open("w")`, open() in an unknown mode, and
+  non-call references (`f = os.unlink`). Allowances narrowed: cli.py `open:w` only, scaffold.py `write_text` and
+  `mkdir` only, engine.py the store's writers and `open:a`. New `--root` option.
+- `company/checks/no_mcp_import.py` [2]: core modules importing `brandos.server` or `brandos.adapters` (absolute,
+  relative, parent-relative) are offenders, as are `importlib.import_module` / `__import__` string literals naming
+  `mcp`, `brandos.server` or `brandos.adapters` (relative names resolved). New `--root` and `--static-only` options.
+- `tests/test_waist.py` [3, 4, 9, 6b]: dump test pinned to main's sha256 for `tests/core.yaml`; `Core` refuses
+  `extends`; `store.core()` refuses a sub-brand file until lane C (lane C replaces that test by CR); seam
+  `layout.company_root_beside(brands)`; deciding-operation complement now catches attribute references, aliases,
+  getattr and from-imports; MCP tools checked transitively over the modules the server imports; new
+  `test_every_check_call_passes_config`, xfail for `brandos/server.py` (lane A) and `brandos/cli.py` (lane D).
+- `tests/test_golden_phase0.py` [5, 1]: `hermetic` points `BRANDOS_HOME`, `brandos.store.ROOT` and `Store()`'s
+  default root at a temp copy of the program data and fails any test that changes the repo's `brands/`; write
+  tests assert the store's brands folder is under the test's folder first; new pending
+  `test_init_writes_brand_files_only_through_the_store` (lanes C, D).
+
+Unfrozen files changed: `brandos/store.py` (sub-brand refusal in `core()`, `company_root` uses
+`company_root_beside` for a named brands folder) [3, 6b]; `brandos/layout.py` (`company_root_beside` stub,
+`find_company_root` docstring with the git-root and `$HOME` bounds) [6a, 6b]; spec Part 1 FR-P0-06 and Part 2
+[4, 6, 7, 8, 10]; ADR-003 [6], ADR-005 [8, 10], ADR-006 [1].
+
+New files, to add to `surfaces[]` in `company/frozen-surfaces.json` (the CEO applies):
+```json
+    {
+      "pattern": "tests/test_gates.py",
+      "why": "Planted-violation proof that the no-mcp and single-writer gates go red on every idiom they claim to catch."
+    },
+    {
+      "pattern": "tests/conftest.py",
+      "why": "Shared test setup: clears BRANDOS_CONFIG and BRANDOS_HOME for every test (CEO decision 6c). Integrator-owned."
+    }
+```
