@@ -17,15 +17,18 @@ without `--force`) need no gate change and are done.
 ## Exact proposed change
 ```diff
 -    "brandos/cli.py": {"open:w"},                                                # brandos studio report --html FILE
-+    "brandos/cli.py": {"open:w", "os.replace", "os.unlink"},                    # report --html FILE; book --out FILE (temp, then rename)
++    "brandos/cli.py": {"open:w", "os.replace", "os.unlink", "unlink"},          # report --html FILE; book --out FILE (temp, then rename)
 ```
+The gate reports `os.unlink(...)` twice, as `os.unlink` and as the method name `unlink`, so both idioms are listed.
 Both calls are in `cli._book` only: `os.replace(temp, target)` and `os.unlink(temp)` in its `finally`. `target` has
 passed `_book_target` (never inside a brands folder, never a link or a folder); `temp` is
 `.<name>.<pid>.tmp` beside it.
 
 ## Blast radius
-- Gate `single-writer`: red on `task/bb-lane-e` (cli.py:`_book` uses `os.replace`, `os.unlink`) until this entry
-  lands. No other module changes.
+- Gate `single-writer`: red on `task/bb-lane-e` until this entry lands, with exactly these offenders (run of
+  2026-12-20): `cli.py:745 os.replace`, `cli.py:748 os.unlink`, `cli.py:748 unlink`. No other module changes.
+- `tests/test_gates.py::test_both_gates_green_on_the_real_tree` runs the same gate and is red for the same reason;
+  it goes green with the entry, unchanged.
 - `tests/test_gates.py`: its planted cli.py violation is `open(path, 'a')`, still red after the change.
 - ADR-006: the single writer of brand files is unchanged; `cli.py` still writes no brand file (the target is
   refused inside every brands folder, tested in `tests/test_cli_builder.py`).
