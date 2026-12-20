@@ -420,7 +420,6 @@ BUILDER_TOOLS = {"get_builder_steps", "get_builder_dialogue", "check_strategy", 
                  "propose_changes"}
 
 
-@pending("E")
 def test_mcp_builder_tools_are_named_and_only_propose_changes_writes():
     tree = ast.parse((PROJECT / "brandos" / "adapters" / "mcp.py").read_text(encoding="utf-8"))
     tools = {}
@@ -433,7 +432,6 @@ def test_mcp_builder_tools_are_named_and_only_propose_changes_writes():
     assert {name for name in BUILDER_TOOLS if tools[name]} == {"propose_changes"}
 
 
-@pending("E")
 def test_cli_builder_commands_exist():
     from brandos import cli
     for argv in (["builder", "--help"], ["rival", "--help"], ["logo", "--help"], ["patterns", "--help"], ["book", "--help"]):

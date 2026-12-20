@@ -1,6 +1,6 @@
 # SPEC: Phase 0.5 - Brand Builder, and rival reference sets
 _Type: program. Author: CEO, with the owner. Date: 2026-12-19._
-_Status: SPEC-READY (waist merged; lanes A-D next)_
+_Status: SHIPPED (2026-12-20; waist, lanes A-E merged after audits)_
 
 ## Part 1 - Product requirements
 ### Problem
@@ -377,3 +377,14 @@ stay; `brandos/models.py` keeps its entry.
   it. The sample template is not changed. // OQ-BB-09 assumption
 - OQ-BB-10 Can a change set put a sub-brand's `pairs` or `competitors` back to inheriting? Fallback: no, not in
   this phase; the child keeps its own list until a later phase adds a restore op. // OQ-BB-10 assumption
+
+### Decisions recorded at ship (CEO, 2026-12-20)
+- Connector contract: `check_strategy` and `check_voice` take an optional trailing `brand`; with it they also return
+  `changes` from `strategy_changes` / `voice_changes`. Results that carry `changes` also carry `needs_evidence`, the
+  changes touching locked items (ADR-008 rule 5).
+- `validate`: own-logo colour, unreadable or uncheckable findings are errors; missing versions and unset sizes are
+  warnings; a logo a sub-brand inherits only warns, labelled as inherited.
+- `book --out` refuses targets in a brands folder, links, folders, and existing files without `--force`; plain write
+  (CR-12 rejected: the single-writer allow-table for cli.py stays `open:w`).
+- `check_names` input is bounded in service.py (50 names, 200 characters each).
+- CRs in this program: CR-7 (+ Amendment 1, post-Wave-1 delta), CR-8, CR-9, CR-10, CR-11 approved; CR-12 rejected.

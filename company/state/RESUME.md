@@ -13,13 +13,12 @@
   brand new, review, validate, migrate; exit codes 0/1/2), E (3 docs pages, CHANGELOG, docs test). Every merge
   audited; all findings fixed or logged in WORRIES. 460 tests; gates: models, tests, agents-sync, no-mcp,
   single-writer, seams, trace-p0, golden-p0. Version 0.3.0 (unreleased). Spec in company/specs/shipped/.
-- **Phase 0.5 Brand Builder, in progress (2026-12-20).** Spec `company/specs/spec-phase05-brand-builder.md`, ADR-007..011.
-  Waist merged (800bba4; audit fixes under CR-7 Amendment 1). Wave 1 merged after audits: lane D (logo, book; fails
-  closed), A (change-set kernel, resume by hash, asset writers, CR-9 reason on sets), C (palettes, 20 verified fonts),
-  B (dialogues, name/voice/strategy checks; two audits). CR-10 aligned the golden tests; store.py and fonts.yaml
-  frozen. Lane E (MCP tools 24->36, `brandos builder`, person commands, book, skill, docs, 0.4.0; CR-8, CR-11
-  approved) is on task/bb-lane-e, in audit. After it merges: remove the 2 lane E golden markers, wire gates trace-bb
-  and golden-bb, ship the spec. Next phase after that: Phase 1 test set (docs/PLAN.md).
+- **Phase 0.5 Brand Builder SHIPPED (2026-12-20).** Spec in company/specs/shipped/, ADR-007..011. Waist + lanes A
+  (change-set kernel, resume by hash, asset writers), B (dialogues, name/voice/strategy checks), C (palettes, 20
+  verified fonts), D (logo fails closed, book), E (36 MCP tools, `brandos builder`, person commands, `book`, skill,
+  docs). Every lane audited; CR-7..CR-11 approved, CR-12 rejected. Gates added: trace-bb, golden-bb. Version 0.4.0
+  (unreleased). store.py and fonts.yaml frozen.
+- **Now: Phase 1 test set** (company/specs/spec-phase1-test-set.md), one developer on task/p1-testset.
 - CEO decisions in Phase 0.5 (owner may veto): the name typed at init counts as approved; a sub-brand cannot clear an
   inherited list; staleness reads only the brand's own decisions; check_logo fails closed; a kept lead gets no change.
 - Owner question open: may a brand with no approvals yet be fully editable? Default no (agent cites the person's answers
