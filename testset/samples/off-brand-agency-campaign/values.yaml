@@ -1,0 +1,9 @@
+# Read back from design.svg by hand (Phase 7 reads values from the file).
+pattern: social-post
+size: 1200x628
+colors: ["#000000", "#FF2D95", "#00E5FF", "#FFFFFF"]
+pairs:
+  - {foreground: "#FF2D95", background: "#000000", use: large_text}   # headline
+  - {foreground: "#000000", background: "#00E5FF", use: large_text}   # band
+  - {foreground: "#FFFFFF", background: "#000000", use: text}         # body and name
+fonts: ["Impact", "Arial"]

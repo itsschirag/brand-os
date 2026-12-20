@@ -1,0 +1,12 @@
+id: approved-colour-misused
+what: A post that uses only approved colours but sets body text in ink on lead, which is hard to read
+code:
+  passed: false
+  present:
+    - {rule: readable-contrast, severity: error}
+  absent: [use-approved-values, follow-the-pattern]
+judgement:
+  route: [design-for-everyone, judge-color-in-place]
+  verdict: needs_changes
+  why: Ink on lead is not an approved pair and is too dark to read; use paper on lead for the body text
+source: {by: "p1-testset developer (agent), written from the intent before the review was run", date: "2026-12-20"}

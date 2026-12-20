@@ -1,0 +1,14 @@
+id: looks-like-a-rival
+what: A Larkspur offer post that copies Sudsworth's blue, centred bold headline, bubbles and white pill button
+code:
+  passed: false
+  present:
+    - {rule: use-approved-values, severity: error}   # Sudsworth's lead #1F6FEB and white are not Larkspur colours
+  absent: [readable-contrast]                        # white on that blue is 4.63:1, readable
+  # OQ-T1-01 assumption: Brand OS has no rival-distance check on a design's colours (open-color-space checks only
+  # the brand's own lead), so the rival's colour is caught as an unapproved value and the look-alike goes to judging.
+judgement:
+  route: [ads-show-brand, recognizable-without-name, choose-brand-cues]
+  verdict: off_brand
+  why: With the name hidden it reads as a Sudsworth post (their blue, layout and button), and Larkspur's own cues are gone
+source: {by: "p1-testset developer (agent), written from the intent before the review was run", date: "2026-12-20"}

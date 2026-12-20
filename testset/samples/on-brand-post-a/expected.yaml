@@ -1,0 +1,11 @@
+id: on-brand-post-a
+what: An announcement post on the lead background, with one small glow badge and the wordmark bottom-left
+code:
+  passed: true
+  present: []
+  absent: [use-approved-values, readable-contrast, follow-the-pattern]
+judgement:
+  route: [one-lead-message, one-focal-point, ads-show-brand]
+  verdict: on_brand
+  why: Approved colours, pairs and fonts only; one message; glow only as a small badge; wordmark where every post has it
+source: {by: "p1-testset developer (agent), written from the intent before the review was run", date: "2026-12-20"}

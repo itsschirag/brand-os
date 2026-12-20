@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1080" width="1080" height="1080">
+  <title>Larkspur social post: washing-up liquid is now on refill (announcement)</title>
+  <rect width="1080" height="1080" fill="#4A3B8F"/>
+  <!-- glow as one small highlight: the "New" badge, ink text on glow -->
+  <circle cx="148" cy="164" r="76" fill="#F4B942"/>
+  <text x="148" y="178" fill="#1D1A2B" font-family="Work Sans, sans-serif" font-size="40" font-weight="600" text-anchor="middle">New</text>
+  <g fill="#FBF8F2" font-family="Young Serif, serif" font-size="92">
+    <text x="72" y="380">Washing-up liquid,</text>
+    <text x="72" y="490">now on refill</text>
+  </g>
+  <g fill="#FBF8F2" font-family="Work Sans, sans-serif" font-size="36">
+    <text x="72" y="580">Bring any clean bottle to the counter.</text>
+    <text x="72" y="630">We fill it while you wait.</text>
+  </g>
+  <!-- line drawing: a tap filling a bottle -->
+  <g transform="translate(0 -50)">
+  <g fill="none" stroke="#FBF8F2" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M700 700 h150 v40 h-40 v30"/>
+    <path d="M760 840 h80 v30 l30 40 v130 h-140 v-130 l30 -40 z"/>
+    <path d="M745 960 h110"/>
+  </g>
+  <path d="M810 790 q-14 22 0 30 q14 -8 0 -30 z" fill="#F4B942"/>
+  </g>
+  <!-- wordmark, bottom-left as on every post -->
+  <g transform="translate(56 950) scale(0.8)" fill="#FBF8F2">
+    <rect x="45" y="30" width="4" height="54" rx="2"/>
+    <ellipse cx="47" cy="22" rx="7" ry="9"/>
+    <ellipse cx="37" cy="40" rx="8" ry="7"/>
+    <ellipse cx="57" cy="40" rx="8" ry="7"/>
+    <ellipse cx="35" cy="58" rx="9" ry="7"/>
+    <ellipse cx="59" cy="58" rx="9" ry="7"/>
+    <text x="84" y="62" font-family="Young Serif, serif" font-size="40">Larkspur</text>
+  </g>
+</svg>

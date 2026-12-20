@@ -1,0 +1,11 @@
+id: on-brand-post-b
+what: A how-to post in the taller size, three steps on paper cards with glow number discs, unlike post A on purpose
+code:
+  passed: true
+  present: []
+  absent: [use-approved-values, readable-contrast, follow-the-pattern]
+judgement:
+  route: [one-lead-message, repeat-with-variety, clear-differences]
+  verdict: on_brand
+  why: Same cues as post A (lead background, display headline, wordmark bottom-left) with a different job, size and layout
+source: {by: "p1-testset developer (agent), written from the intent before the review was run", date: "2026-12-20"}

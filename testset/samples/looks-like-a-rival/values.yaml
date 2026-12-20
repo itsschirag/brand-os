@@ -1,0 +1,9 @@
+# Read back from design.svg by hand (Phase 7 reads values from the file).
+pattern: offer-post
+size: 1080x1080
+colors: ["#1F6FEB", "#FFFFFF"]
+pairs:
+  - {foreground: "#FFFFFF", background: "#1F6FEB", use: large_text}   # headline
+  - {foreground: "#FFFFFF", background: "#1F6FEB", use: text}         # sublines and wordmark
+  - {foreground: "#1F6FEB", background: "#FFFFFF", use: text}         # button label
+fonts: ["Work Sans"]

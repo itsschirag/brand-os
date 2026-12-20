@@ -1,0 +1,12 @@
+id: weaker-than-a-rival
+what: An on-brand offer post for refill week that names no offer and no next step, where Sudsworth's post has both
+code:
+  passed: true
+  present: []
+  absent: [use-approved-values, readable-contrast, follow-the-pattern]
+  # OQ-T1-01 assumption: no code check can see a missing offer or next step, so this sample relies on routing.
+judgement:
+  route: [headline-tells-offer, say-how-to-buy, ask-one-clear-action, specific-benefit]
+  verdict: needs_changes
+  why: Breaks two offer-post musts; Sudsworth's refill post states 20% off and where to order, this one says neither
+source: {by: "p1-testset developer (agent), written from the intent before the review was run", date: "2026-12-20"}

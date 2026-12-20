@@ -1,0 +1,11 @@
+id: two-approved-differ-a
+what: The desktop home page hero, with headline and promise on the left, the refill counter on the right
+code:
+  passed: true
+  present: []
+  absent: [use-approved-values, readable-contrast, follow-the-pattern]
+judgement:
+  route: [headline-tells-offer, one-main-button, leave-quiet-space, never-hide-for-style]
+  verdict: on_brand
+  why: Follows every must; the crop and layout are the pattern's free choice, and differ from the mobile hero on purpose
+source: {by: "p1-testset developer (agent), written from the intent before the review was run", date: "2026-12-20"}

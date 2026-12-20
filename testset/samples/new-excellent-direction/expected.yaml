@@ -1,0 +1,11 @@
+id: new-excellent-direction
+what: A typographic post on paper that tells one bottle's fortieth refill with tally marks; no post has looked like it
+code:
+  passed: true
+  present: []
+  absent: [use-approved-values, readable-contrast, follow-the-pattern]
+judgement:
+  route: [repeat-with-variety, one-concept, ads-show-brand]
+  verdict: new_direction
+  why: Breaks no must and uses approved pairs only; paper background and the tally idea depart from every post, so a person should consider it as a new pattern
+source: {by: "p1-testset developer (agent), written from the intent before the review was run", date: "2026-12-20"}
