@@ -64,7 +64,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install brandos   # pin the version your team uses, such as brandos==0.3.0
+      - run: pip install brandos   # pin the version your team uses, such as brandos==0.4.0
       - run: brandos validate
 """
 

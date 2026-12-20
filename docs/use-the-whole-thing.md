@@ -355,7 +355,7 @@ nothing. `brandos --help` lists the exit codes.
 `init` writes a workflow that runs `brandos validate` on every push and pull request:
 
 ```yaml
-      - run: pip install brandos   # pin the version your team uses, such as brandos==0.3.0
+      - run: pip install brandos   # pin the version your team uses, such as brandos==0.4.0
       - run: brandos validate
 ```
 

@@ -18,7 +18,7 @@ from mcp import Client, StdioServerParameters
 
 import brandos.adapters.mcp as adapter
 from brandos import service
-from brandos.models import BrandRef, Config, Thresholds
+from brandos.models import STEP_ORDER, BrandRef, Config, Thresholds
 from brandos.store import Store
 
 PROJECT = Path(__file__).resolve().parent.parent
@@ -310,7 +310,7 @@ def test_launcher_installs_the_mcp_extra_not_editable(tmp_path, installer):
 def _copy_tracked(dest: Path) -> Path:
     """The repo's tracked files that a build reads, copied to dest."""
     files = subprocess.run(["git", "ls-files", "-co", "--exclude-standard", "pyproject.toml", "brandos", "rules", "art",
-                            "studio", "brands/sample"], cwd=PROJECT, capture_output=True, text=True, check=True).stdout.split()
+                            "studio", "builder", "brands/sample"], cwd=PROJECT, capture_output=True, text=True, check=True).stdout.split()
     for rel in files:
         if (PROJECT / rel).is_file():
             (dest / rel).parent.mkdir(parents=True, exist_ok=True)
@@ -484,7 +484,251 @@ def test_wheel_serves_the_tools_over_stdio(installed, tmp_path):
         params = StdioServerParameters(command=str(installed / "bin" / "brandos-mcp"), args=[], cwd=str(tmp_path),
                                        env=clean_env(HOME=str(tmp_path)))
         async with Client(params) as c:
-            assert len((await c.list_tools()).tools) == 24
+            assert len((await c.list_tools()).tools) == 36
             tokens = (await c.call_tool("get_tokens", {"brand": "sample"})).structured_content
             assert tokens["lineage"] == [{"id": "sample", "version": tokens["version"]}]
     anyio.run(session)
+
+
+# --- FR-BB-14, BR-BB-01: the Brand Builder's MCP tools (lane E, Phase 0.5) ---------------------------------------
+
+# The connector contract (spec Part 2): each tool's parameters in order, and which are required. check_strategy and
+# check_voice take an optional trailing brand (lane E deviation, reported): with it they return the change list.
+CONTRACT = {
+    "get_builder_steps": (["brand"], {"brand"}),
+    "get_builder_dialogue": (["step"], {"step"}),
+    "check_strategy": (["audience", "positioning", "promise", "proof", "brand"], {"audience", "positioning", "promise"}),
+    "check_names": (["brand", "names"], {"brand", "names"}),
+    "check_voice": (["tone", "use", "avoid", "examples", "brand"], {"tone", "use", "avoid", "examples"}),
+    "suggest_palettes": (["brand", "feel", "hues", "avoid_hues", "keep_lead", "seed", "count"], {"brand"}),
+    "suggest_type": (["brand", "feel", "scripts", "avoid"], {"brand"}),
+    "get_logo_brief": (["brand"], {"brand"}),
+    "check_logo": (["brand"], {"brand"}),
+    "get_starter_patterns": (["brand"], {"brand"}),
+    "get_rivals": (["brand"], {"brand"}),
+    "propose_changes": (["brand", "changes", "reason", "proposed_by", "evidence"], {"brand", "changes", "reason", "proposed_by"}),
+}
+WRITERS = {"propose_change", "propose_changes", "studio_start", "studio_claim", "studio_submit", "studio_review",
+           "studio_respond", "studio_resolve", "studio_propose"}
+EVIDENCE = "The founder's answers in the builder dialogue, 2026-12-20"
+
+
+@pytest.fixture(scope="module")
+def program(tmp_path_factory):
+    """The program's data, builder included, as a wheel would ship it."""
+    home = tmp_path_factory.mktemp("program")
+    for folder in ("rules", "art", "studio", "builder"):
+        shutil.copytree(PROJECT / folder, home / folder)
+    shutil.copytree(PROJECT / "brands" / "sample", home / "brands" / "sample")
+    return home
+
+
+@pytest.fixture
+def acme(program, tmp_path, monkeypatch):
+    """`brandos init acme` in a temp repo, served by the adapter's store."""
+    from brandos import scaffold
+    root = tmp_path / "acme-brand"
+    (root / ".git").mkdir(parents=True)
+    scaffold.init(root, "acme", "Acme")
+    s = Store(program, company=root)
+    monkeypatch.setattr(adapter, "store", s)
+    monkeypatch.delenv("BRANDOS_CLI", raising=False)
+    return s
+
+
+def _tree(folder: Path) -> dict[str, bytes]:
+    return {p.relative_to(folder).as_posix(): p.read_bytes() for p in sorted(folder.rglob("*"))
+            if p.is_file() and p.name != ".brandos.lock"}
+
+
+def _listed_tools() -> dict:
+    async def session():
+        async with Client(adapter.mcp) as c:
+            return {t.name: t for t in (await c.list_tools()).tools}
+    return anyio.run(session)
+
+
+def test_the_server_serves_36_tools_with_the_contracts_parameters():
+    """Wave 2 exit: 24 + the 12 of FR-BB-14, named and parameterised as in the connector contract; only proposals
+    and the studio's own records are writers (BR-BB-01)."""
+    tools = _listed_tools()
+    assert len(tools) == 36 and set(CONTRACT) <= tools.keys()
+    for name, (params, required) in CONTRACT.items():
+        schema = tools[name].input_schema
+        assert list(schema["properties"]) == params, name
+        assert set(schema.get("required", [])) == required, name
+    assert {n for n, t in tools.items() if not t.annotations.read_only_hint} == WRITERS
+    assert set(tools["get_builder_dialogue"].input_schema["properties"]["step"]["enum"]) == set(STEP_ORDER)
+
+
+def _brand_results(store) -> dict:
+    return {
+        "get_builder_steps": adapter.get_builder_steps("acme"),
+        "check_strategy": adapter.check_strategy("Small cafes", "For small roasters, the scale that logs every batch.",
+                                                 "Every batch logged", brand="acme"),
+        "check_names": adapter.check_names("acme", ["Moorlamp"]),
+        "check_voice": adapter.check_voice(["plain"], [], [], ["One.", "Two.", "Three."], brand="acme"),
+        "suggest_palettes": adapter.suggest_palettes("acme", hues=["green"], seed=7, count=2),
+        "suggest_type": adapter.suggest_type("acme", feel=["warm"]),
+        "get_logo_brief": adapter.get_logo_brief("acme"),
+        "check_logo": adapter.check_logo("acme"),
+        "get_starter_patterns": adapter.get_starter_patterns("acme"),
+        "get_rivals": adapter.get_rivals("acme"),
+    }
+
+
+def test_builder_results_about_a_brand_carry_brand_version_and_lineage(acme):
+    """FR-P0-10 for every new tool about one brand, on a sub-brand too: the chain reads child first."""
+    from brandos import scaffold
+    version = acme.core("acme").version
+    for name, out in _brand_results(acme).items():
+        assert (out["brand"], out["version"], out["lineage"]) == ("acme", version, [{"id": "acme", "version": version}]), name
+    scaffold.new_brand(acme, "acme-kids", "Acme Kids", "acme")
+    kids = adapter.get_builder_steps("acme-kids")
+    assert [r["id"] for r in kids["lineage"]] == ["acme-kids", "acme"]
+
+
+def test_the_read_only_builder_tools_write_nothing(acme):
+    """BR-BB-01: every builder tool except propose_changes leaves the repo's brand files byte for byte."""
+    folder = acme.brands_dir / "acme"
+    before = _tree(folder)
+    _brand_results(acme)
+    adapter.get_builder_dialogue("colors")
+    adapter.check_strategy("Small cafes", "For small roasters, the scale that logs every batch.", "Every batch logged")
+    assert _tree(folder) == before
+
+
+def test_propose_changes_saves_one_set_and_names_the_approve_command(acme, monkeypatch):
+    """FR-BB-09, FR-BB-14: the chosen palette's own changes, with evidence on the locked ones, become one open
+    change set; next_step names the person's approve command. The brand itself does not change."""
+    monkeypatch.setenv("BRANDOS_CLI", "/plugin/data/brandos")
+    pick = adapter.suggest_palettes("acme", hues=["green"], seed=7)["palettes"][0]
+    assert pick["needs_evidence"] == ["colors.lead"]  # the sample's lead is locked (OQ-BB-04, OQ-BB-09)
+    changes = [{**c, "evidence": [EVIDENCE]} if c["path"] in pick["needs_evidence"] else c for c in pick["changes"]]
+    core = acme.core("acme")
+    out = adapter.propose_changes("acme", changes, "The palette the founder chose", "test-agent")
+    assert out["kind"] == "change_set" and out["status"] == "open" and out["summary"].startswith(f"{len(changes)} changes")
+    assert out["next_step"].endswith(f"/plugin/data/brandos approve acme {out['id']}")
+    assert [p.id for p in acme.proposals("acme")] == [out["id"]] and acme.core("acme") == core
+
+
+def test_propose_changes_refuses_and_saves_nothing(acme):
+    """A pair naming an unknown colour, a locked change without its own evidence, an unknown op: each is refused
+    with a readable message and proposals/ stays as it was."""
+    from mcp.server.mcpserver.exceptions import ToolError
+    folder = acme.brands_dir / "acme"
+    before = _tree(folder)
+    for changes, message in (
+            ([{"op": "replace", "path": "pairs", "value": [{"foreground": "nope", "background": "paper", "use": "text"}]}], "nope"),
+            ([{"op": "set", "path": "colors.lead", "value": "#2A6F4E"}], "needs evidence of its own"),
+            ([{"op": "rename", "path": "colors.lead"}], "a change needs op"),
+            ([], "at least one change")):
+        with pytest.raises(ToolError, match=message):
+            adapter.propose_changes("acme", changes, "x", "test-agent", [EVIDENCE])
+    assert _tree(folder) == before
+
+
+def test_check_voice_with_a_brand_follows_the_sub_brand_rule(acme):
+    """Wave 1 decision D2: on a sub-brand an empty avoid list changes nothing; on the main brand it removes the item."""
+    from brandos import scaffold
+    scaffold.new_brand(acme, "acme-kids", "Acme Kids", "acme")
+    lines = ["Weigh it once.", "Every batch, written down.", "Your scale keeps the log."]
+    main = adapter.check_voice(["plain"], [], [], lines, brand="acme")
+    kids = adapter.check_voice(["plain"], [], [], lines, brand="acme-kids")
+    assert {"op": "remove", "path": "voice.avoid", "evidence": []} in main["changes"]
+    assert not [c for c in kids["changes"] if c["op"] == "remove"]
+    assert "changes" not in adapter.check_voice(["plain"], [], [], lines)
+
+
+def test_check_names_flags_other_brands_but_not_this_one(acme):
+    """A name equal to this brand's own id names this brand; one equal to another brand's id is refused."""
+    from brandos import scaffold
+    scaffold.new_brand(acme, "lumen", "Lumen")
+    by = {n["name"]: n for n in adapter.check_names("acme", ["Acme", "Lumen", "Rivala"])["names"]}
+    assert by["Acme"]["passed"] and not by["Lumen"]["passed"] and not by["Rivala"]["passed"]
+    assert all(n["person"] == ["Trademark, domain and language checks need a person."] for n in by.values())
+
+
+def test_get_builder_dialogue_gives_questions_or_says_where_the_step_lives(acme):
+    from mcp.server.mcpserver.exceptions import ToolError
+
+    from brandos.models import DIALOGUE_STEPS
+    for step in DIALOGUE_STEPS:
+        out = adapter.get_builder_dialogue(step)
+        assert out["step"] == step and out["questions"] and out["how"]
+    with pytest.raises(ToolError, match="get_art_dialogue"):
+        adapter.get_builder_dialogue("art")
+    with pytest.raises(ToolError, match="brandos rival add"):
+        adapter.get_builder_dialogue("rivals")
+
+
+def test_get_rivals_inherits_and_warns(acme):
+    """FR-BB-11, FR-BB-12: a sub-brand reads its parent's rivals; the warnings name competitors with no folder."""
+    from brandos import scaffold
+    from brandos.models import Rival
+    acme.add_rival("acme", Rival(schema_version=1, id="northlight", name="Northlight", lead_color="#1D3F8F"))
+    scaffold.new_brand(acme, "acme-kids", "Acme Kids", "acme")
+    out = adapter.get_rivals("acme-kids")
+    assert [r["id"] for r in out["rivals"]] == ["northlight"]
+    assert any("Northlight" in w for w in out["warnings"]) and any("Rival A" in w for w in out["warnings"])
+    assert "never a template" in out["note"]
+
+
+def test_builder_tools_over_stdio_name_their_errors(program, tmp_path):
+    """The real server as an agent sees it: a refused change set is an error message, not a crash."""
+    from brandos import scaffold
+    root = tmp_path / "acme-brand"
+    (root / ".git").mkdir(parents=True)
+    scaffold.init(root, "acme", "Acme")
+
+    async def session():
+        env = clean_env(BRANDOS_HOME=str(program), PYTHONPATH=str(PROJECT), HOME=str(tmp_path))
+        params = StdioServerParameters(command=sys.executable, args=["-m", "brandos.server"], env=env, cwd=str(root))
+        async with Client(params) as c:
+            steps = (await c.call_tool("get_builder_steps", {"brand": "acme"})).structured_content
+            assert steps["next"] == "strategy"
+            bad = await c.call_tool("propose_changes", {"brand": "acme", "reason": "x", "proposed_by": "agent",
+                                                        "changes": [{"op": "set", "path": "colors.lead", "value": "#2A6F4E"}]})
+            assert bad.is_error and "needs evidence" in bad.content[0].text
+    anyio.run(session)
+
+
+def test_wheel_ships_the_builder_data(installed, tmp_path):
+    """Wave 2 exit: the installed wheel (no source checkout) runs `brandos builder dialogue strategy`."""
+    run = subprocess.run([installed / "bin" / "brandos", "builder", "dialogue", "strategy", "--format", "json"],
+                         cwd=tmp_path, env=clean_env(HOME=str(tmp_path)), capture_output=True, text=True, timeout=120)
+    assert run.returncode == 0, run.stdout + run.stderr
+    assert json.loads(run.stdout)["step"] == "strategy"
+
+
+def test_the_builder_skill_and_agents_section_follow_the_served_tools():
+    """FR-BB-15: skills/brand-builder/SKILL.md walks the steps in STEP_ORDER, names only tools the server serves (a
+    renamed tool breaks the skill here, not in an agent's hands), and both it and AGENTS.md "Building a brand" keep
+    the rules: options for the person, propose_changes, and approval by a person in their terminal."""
+    import re
+    skill = (PROJECT / "skills" / "brand-builder" / "SKILL.md").read_text(encoding="utf-8")
+    agents = (PROJECT / "AGENTS.md").read_text(encoding="utf-8")
+    section = agents[agents.index("## Building a brand"):]
+    section = section[: section.index("\n## ", 1)]
+    tools = _listed_tools()
+    named = set(re.findall(r"`([a-z]+(?:_[a-z]+)+)(?:\(|`)", skill + section))
+    fields = {"needs_evidence", "next_step", "not_started"}  # result keys and statuses, not tools
+    assert len(named - fields) >= 12 and named - fields <= tools.keys(), named - fields - tools.keys()
+    walk = skill[skill.index("## The steps, in order"):]
+    labels = {"colors": "Colours"}
+    places = [walk.index(f"**{labels.get(s, s.capitalize())}.**") for s in STEP_ORDER]
+    assert places == sorted(places)
+    for text in (skill, section):
+        assert "propose_changes" in text and "two or three" in text.lower() and "Never decide" in text
+        assert "terminal" in text and "needs_evidence" in text
+
+
+def test_check_names_refuses_too_many_or_too_long_names(acme):
+    """Audit finding 6: 20 000 names or a million-letter name made the tool work for seconds. At most 50 names of
+    at most 200 characters, refused with a message the agent can act on."""
+    from mcp.server.mcpserver.exceptions import ToolError
+    with pytest.raises(ToolError, match="at most 50 names at a time; you gave 51"):
+        adapter.check_names("acme", ["Moorlamp"] * 51)
+    with pytest.raises(ToolError, match="at most 200 characters; name 2 has 201"):
+        adapter.check_names("acme", ["Moorlamp", "M" * 201])
+    assert len(adapter.check_names("acme", ["Moorlamp"] * 50)["names"]) == 50

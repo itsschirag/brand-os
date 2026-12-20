@@ -14,7 +14,8 @@ from pydantic import BaseModel, ValidationError
 
 from .. import service
 from ..art import Answers, suggest
-from ..models import Use
+from ..builder.contracts import PaletteAnswers, StrategyDraft, TypeAnswers, VoiceGuide
+from ..models import Step, Use
 from ..review import review
 from ..store import Store, errors_text
 from ..studio import Studio
@@ -36,9 +37,12 @@ Afterwards read the real values back from that tool and pass them to check_desig
 To change the brand, call propose_change. Never approve or edit brand files yourself: by policy only a person
 approves, by typing the proposal id in their own terminal. That step prevents accidents; it cannot stop an agent
 that has shell access, so it relies on you following it.
-To choose the brand's art, ask the questions from get_art_dialogue, then call suggest_art and offer the person 2 or 3 options."""
+To choose the brand's art, ask the questions from get_art_dialogue, then call suggest_art and offer the person 2 or 3 options.
+To build a new brand step by step, call get_builder_steps and follow each step's `how`: ask the step's questions in
+plain words, check or suggest, offer 2 or 3 options, record the person's choice with propose_changes, and wait for a
+person to approve it before the next step. Rivals, logo files and patterns are written by a person in their terminal."""
 
-VERSION = "0.3.0"  # kept equal to pyproject.toml and .claude-plugin/plugin.json (tests/test_adapters.py)
+VERSION = "0.4.0"  # kept equal to pyproject.toml and .claude-plugin/plugin.json (tests/test_adapters.py)
 mcp = MCPServer("brand-os", instructions=INSTRUCTIONS, version=VERSION)
 store = Store()
 
@@ -175,21 +179,123 @@ def suggest_art(jobs: list[str] | None = None, feel: list[str] | None = None, pl
     return suggest(catalog, dialogue, answers)
 
 
+def _cli() -> str:
+    return os.environ.get("BRANDOS_CLI", "brandos")
+
+
 @tool(WRITE)
 def propose_change(brand: str, path: str, new_value: str, reason: str, proposed_by: str,
                    evidence: list[str] | None = None) -> dict[str, Any]:
     """Suggest a change such as path 'colors.lead' or 'art.medium'. Locked items need evidence.
     The brand does not change until a person approves it in their terminal."""
-    p = store.propose(brand, path, new_value, reason, evidence or [], proposed_by)
-    cli = os.environ.get("BRANDOS_CLI", "brandos")
-    return {**p.model_dump(exclude_none=True),
-            "next_step": f"Ask the user to review it by running, from the project folder: {cli} approve {brand} {p.id}"}
+    return service.proposal_made(store, brand, path, new_value, reason, proposed_by, evidence or [], _cli())
 
 
 @tool()
 def list_proposals(brand: str) -> dict[str, Any]:
     """List changes waiting for a person's decision."""
-    return {"proposals": [p.model_dump(exclude_none=True) for p in store.proposals(brand)]}
+    return service.proposal_list(store, brand)
+
+
+# --- the Brand Builder: step-by-step checks and suggestions for a new brand (FR-BB-14) ----------------------
+# Read-only except propose_changes, which saves a proposal only. Rivals, logo files and patterns are written by a
+# person with brandos commands; no tool here can write them or approve anything (BR-BB-01).
+
+@tool()
+def get_builder_steps(brand: str) -> dict[str, Any]:
+    """The builder's steps in order (strategy, rivals, name, voice, colors, type, art, logo, patterns, book), each
+    with its status (not_started, proposed, approved) and how to do it, and the next step to work on."""
+    return service.builder_steps_view(store, brand)
+
+
+@tool()
+def get_builder_dialogue(step: Step) -> dict[str, Any]:
+    """The questions to ask a person for one builder step, in plain words, with why each is asked, the rules the
+    step applies and what to do after. Fill in what the brand already answers and confirm it with the person."""
+    return service.dialogue_view(store, step)
+
+
+@tool()
+def check_strategy(audience: str, positioning: str, promise: str, proof: str | None = None,
+                   brand: str | None = None) -> dict[str, Any]:
+    """Check a draft strategy: positioning is one sentence naming who and why, the promise is provable. Returns the
+    rules someone must still judge. With brand: also the changes to pass to propose_changes."""
+    draft = StrategyDraft(audience=audience, positioning=positioning, promise=promise, proof=proof)
+    return service.strategy_report(store, draft, brand)
+
+
+@tool()
+def check_names(brand: str, names: list[str]) -> dict[str, Any]:
+    """Check name options against the house naming rules, the brand's rivals and the other brands in the repo.
+    Trademark, domain and language checks always need a person: never say a name is clear to use."""
+    return service.names_report(store, brand, names)
+
+
+@tool()
+def check_voice(tone: list[str], use: list[str], avoid: list[str], examples: list[str],
+                brand: str | None = None) -> dict[str, Any]:
+    """Check a voice guide: tone words, words to use, words to avoid and 3 to 10 example lines. Example lines must
+    not use an avoid word and stay under 25 words. With brand: also the changes to pass to propose_changes."""
+    guide = VoiceGuide(tone=tone, use=use, avoid=avoid, examples=examples)
+    return service.voice_report(store, guide, brand)
+
+
+@tool()
+def suggest_palettes(brand: str, feel: list[str] | None = None, hues: list[str] | None = None,
+                     avoid_hues: list[str] | None = None, keep_lead: str | None = None, seed: int = 0,
+                     count: int = 3) -> dict[str, Any]:
+    """Suggest palettes (lead, support, two neutrals, alert) that pass contrast, colour-blind and rival checks with
+    the company's settings. The same answers and seed give the same palettes. Each carries its checks with numbers,
+    why each colour was placed, and the changes to pass to propose_changes. Offer 2 or 3; the person chooses."""
+    answers = PaletteAnswers(feel=feel or [], hues=hues or [], avoid_hues=avoid_hues or [], keep_lead=keep_lead, seed=seed)
+    return service.palette_suggestions(store, brand, answers, count)
+
+
+@tool()
+def suggest_type(brand: str, feel: list[str] | None = None, scripts: list[str] | None = None,
+                 avoid: list[str] | None = None) -> dict[str, Any]:
+    """Suggest display and body font pairs from open-licence families, with reasons, a licence note per family and
+    the changes to pass to propose_changes. A person must confirm each licence at its source before use."""
+    answers = TypeAnswers(feel=feel or [], avoid=avoid or [], **({"scripts": scripts} if scripts else {}))
+    return service.type_suggestions(store, brand, answers)
+
+
+@tool()
+def get_logo_brief(brand: str) -> dict[str, Any]:
+    """A logo brief in Markdown, from the approved brand: name, positioning, voice, colours, art, rivals to stand
+    apart from, the three required versions, minimum size and clear space. For a designer or AI tool."""
+    return service.logo_brief_view(store, brand)
+
+
+@tool()
+def check_logo(brand: str) -> dict[str, Any]:
+    """Check the brand's logo files: SVG or PNG, brand colours only, full-colour, one-colour and reversed versions,
+    minimum size and clear space set. Anything it cannot check is an error."""
+    return service.logo_report(store, brand)
+
+
+@tool()
+def get_starter_patterns(brand: str) -> dict[str, Any]:
+    """A draft patterns.yaml (social post, website hero, business card) built from the approved brand. Show it to
+    the person; only a person writes it, with `brandos patterns start`."""
+    return service.starter_view(store, brand)
+
+
+@tool()
+def get_rivals(brand: str) -> dict[str, Any]:
+    """The brand's rivals and examples of their real work, with any mismatch against the brand's competitors.
+    Evidence to compare with, never a template. Only a person adds rivals and examples."""
+    return service.rivals_view(store, brand)
+
+
+@tool(WRITE)
+def propose_changes(brand: str, changes: list[dict[str, Any]], reason: str, proposed_by: str,
+                    evidence: list[str] | None = None) -> dict[str, Any]:
+    """Suggest several changes that a person approves or rejects together, such as a whole palette. Each change:
+    {op: set, path, value, reason?, evidence?}, {op: add, path, item}, {op: remove, path} or
+    {op: replace, path: pairs | competitors, value: [...]}. Locked items need evidence on their own change.
+    Nothing is saved if the set is invalid. The brand does not change until a person approves it in their terminal."""
+    return service.change_set_made(store, brand, changes, reason, proposed_by, evidence or [], _cli())
 
 
 # --- the studio: specialist agents that create, review, challenge and evaluate brand work -----------

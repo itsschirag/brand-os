@@ -22,6 +22,21 @@ For the reasoning behind a decision, open the matching box in `knowledge/`. Boxe
 4. Record the person's choice with `propose_change` on `art.medium` and `art.style`. A person approves it like any other change.
 5. Follow the rules each suggestion lists, especially the must-pass ones on rights, consent, AI and living traditions.
 
+## Building a brand
+
+To take a new brand from the sample values to an approved brand, follow `skills/brand-builder/SKILL.md`.
+
+1. Call `get_builder_steps` and work on its `next` step: strategy, rivals, name, voice, colors, type, art, logo,
+   patterns, then the book.
+2. Ask the step's questions from `get_builder_dialogue` in plain words. Fill in what the brand already answers and
+   confirm it with the person.
+3. Run the step's check or suggestion. Offer two or three options with reasons and watch-outs. Never decide for them.
+4. Record the person's choice with `propose_changes`, using the `changes` the check or suggestion returned. Put the
+   person's answers and the date as evidence on each change listed in `needs_evidence`; never make it up.
+5. Stop at each step until a person approves the proposal in their terminal.
+6. Only a person adds rivals, logo files and starter patterns, with `brandos rival`, `brandos logo` and
+   `brandos patterns start`. Trademark, domain, language and font licence checks are always theirs.
+
 ## Running the studio
 
 To build or review a brand with the specialist team, follow `skills/studio/SKILL.md`. Use the smallest scope
