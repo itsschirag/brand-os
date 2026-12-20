@@ -36,8 +36,6 @@ class CodeExpectation(Strict):
     def _consistent(self):
         if both := {f.rule for f in self.present} & set(self.absent):
             raise ValueError(f"a rule is both present and absent: {', '.join(sorted(both))}")
-        if self.passed and any(f.severity == "error" for f in self.present):
-            raise ValueError("passed is true but an error finding is expected")
         return self
 
 

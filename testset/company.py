@@ -131,7 +131,7 @@ def _patterns(store: Store) -> None:
 
 
 def build(target: Path) -> Store:
-    """Lay out the sample company in the empty folder `target` and return a store on it."""
+    """Lay out the sample company in the existing empty folder `target` and return a store on it."""
     target = Path(target)
     with pinned_clock():
         scaffold.init(target, BRAND, NAME)
