@@ -204,7 +204,7 @@ For people, in a terminal. Approving and rejecting only happen here.
 | `brandos rival add <id> <rival-id> --name NAME --lead-color HEX` | Adds a rival; `brandos rival example` adds an example of its work. You type the brand id to confirm. |
 | `brandos logo add <id> <version-id> --kind KIND --file F` | Adds a logo version; `brandos logo size <id> --min-px 24 --clear-space 0.25` sets its sizes. You type the brand id to confirm. |
 | `brandos patterns start <id>` | Writes the starter patterns while the brand has none. You type the brand id to confirm. |
-| `brandos book <id> [--out FILE]` | Makes the brand book: one self-contained HTML page of the approved brand. |
+| `brandos book <id> [--out FILE] [--force]` | Makes the brand book: one self-contained HTML page of the approved brand. |
 | `brandos studio list` | Lists studio runs. |
 | `brandos studio status <run>` | Shows a run's tasks, open disagreements, items waiting for you, and token use. |
 | `brandos studio report <run> [--html FILE]` | Prints the four separate results and can write the HTML dashboard. |

@@ -166,7 +166,9 @@ check, so after adding rivals (`--site URL` is optional), propose a change that 
 ## Validate
 
 `brandos validate` now warns when rival folders and `competitors` disagree, and checks the logo once there is one.
-A logo error (a colour outside the brand, a missing version, sizes not set) fails it.
+A colour outside the brand, or a file it cannot read, fails it. A missing version or an unset size only warns, so a
+logo you are still adding does not fail CI. A sub-brand that uses its parent's logo gets warnings only, each saying
+"logo inherited from" the parent.
 
 ```text
   rivals: 1 rival folders
@@ -187,4 +189,5 @@ Wrote the brand book to acme-book.html. Open it in a browser; print it to make a
 
 One HTML file with no network links, fonts or scripts: name, strategy, voice, colours with their pairs and contrast,
 type, art, logo, patterns and the rules a designer must know. It shows approved values only; proposals still waiting
-for a person are listed apart. Without `--out` it prints the page.
+for a person are listed apart. Without `--out` it prints the page. It never writes inside a brands folder, through a
+link or over a folder, and it replaces an existing file only with `--force`.

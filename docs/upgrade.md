@@ -92,7 +92,8 @@ Every file is current; nothing changed.
   one exists. Change the pin in `.github/workflows/brand.yml`, update the plugin, then start using the builder.
 - Your files keep `schema_version: 1`; `brandos migrate` changes nothing.
 - New folders a person may add: `brands/<id>/rivals/` and `brands/<id>/logo/`. Commit them like `core.yaml`.
-- `brandos validate` now also warns about rivals and checks the logo once there is one; a logo error fails it.
+- `brandos validate` now also warns about rivals and checks the logo once there is one: a wrong colour or an
+  unreadable file fails it; a missing version, an unset size or a parent's logo only warns.
 - New commands: `brandos builder steps` and the other builder commands, `brandos rival add`, `brandos rival example`,
   `brandos logo add`, `brandos logo size`, `brandos patterns start` and `brandos book`.
   Nothing you used before was removed.

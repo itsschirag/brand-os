@@ -30,13 +30,15 @@ reader of the brand repo to 0.4.0 (CI's `brandos validate`, each person's `brand
   `brandos rival example`. A sub-brand reads its parent's rivals until it has its own.
 - Logo files in `brands/<id>/logo/`: `brandos logo add` and `brandos logo size`.
 - `brandos patterns start <id>` writes starter patterns while the brand has none.
-- `brandos book <id> [--out FILE]`: the brand book as one HTML page with no network links.
+- `brandos book <id> [--out FILE] [--force]`: the brand book as one HTML page with no network links. It never
+  writes inside a brands folder, through a link or over a folder, and replaces a file only with `--force`.
 - The `brand-builder` skill for agents, and "Building a brand" in AGENTS.md.
 
 ### Changed
 
 - `brandos validate` warns when rival folders and `competitors` disagree, and checks the logo once a brand has one.
-  A logo error fails it.
+  A colour outside the brand or a file it cannot read or check fails it; a missing version or an unset size only
+  warns, so a half-added logo does not fail CI. A logo a sub-brand inherits from its parent only warns.
 - Person commands (`rival`, `logo`, `patterns start`) need a terminal and the typed brand id, like `approve`.
 
 ## [0.3.0] - unreleased
