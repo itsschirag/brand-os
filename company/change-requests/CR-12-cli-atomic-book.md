@@ -1,7 +1,7 @@
 # CR-12: cli-atomic-book
 
 _Requesting agent/task: developer, bb-lane-e. Date: 2026-12-20._
-_Status: PROPOSED_
+_Status: REJECTED_
 
 ## Frozen surface affected
 `company/checks/single_writer.py`, the `ALLOW` entry for `brandos/cli.py` (registry entry "Gate and allow-table for
@@ -41,3 +41,4 @@ no - an allow-table entry for a person's own output file outside the brand recor
 
 ---
 _CEO decision and remarks:_
+REJECTED (CEO, 2026-12-20): os.replace and unlink in cli.py are what the single-writer gate watches. Fallback used: after every refusal, a plain `open(target, "w")` with the link check repeated just before opening; no temp file, no rename.

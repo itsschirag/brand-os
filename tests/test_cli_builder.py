@@ -404,17 +404,39 @@ def test_book_refuses_a_link_a_folder_and_an_existing_file_without_force(repo, t
     assert sorted(p.name for p in out.iterdir()) == ["elsewhere.txt", "link.html", "old.html"]  # no temp file left
 
 
-def test_book_failing_to_rename_keeps_the_old_file_and_no_temp(repo, tmp_path, monkeypatch):
-    """Written to a temp file beside the target, then renamed: a failure leaves the old book as it was."""
+def test_book_writes_only_the_target_and_never_a_temp_file(repo, tmp_path, monkeypatch):
+    """CR-12 rejected: the book is one plain write to the target. Every file opened for writing is the target, and
+    the folder holds only it afterwards, also when replacing an old book with --force."""
+    import builtins
     (tmp_path / "out").mkdir()
     target = tmp_path / "out" / "book.html"
     target.write_text("old book")
+    opened = []
+    real_open = builtins.open
 
-    def broken(src, dst):
-        raise OSError(28, "No space left on device")
-    monkeypatch.setattr(cli.os, "replace", broken)
-    assert cli.main(["book", "acme", "--out", str(target), "--force"]) == 1
-    assert target.read_text() == "old book" and [p.name for p in target.parent.iterdir()] == ["book.html"]
+    def spy(file, mode="r", *args, **kwargs):
+        if set(str(mode)) & set("wax+"):
+            opened.append(Path(file))
+        return real_open(file, mode, *args, **kwargs)
+    monkeypatch.setattr(builtins, "open", spy)
+    assert cli.main(["book", "acme", "--out", str(target), "--force"]) == 0
+    assert opened == [target.resolve()] and [p.name for p in target.parent.iterdir()] == ["book.html"]
+    assert target.read_text().startswith("<!DOCTYPE html>")
+
+
+def test_book_does_not_follow_a_link_made_after_the_checks(repo, tmp_path, monkeypatch, capsys):
+    """The link check runs again right before opening: a link put at the target meanwhile is refused."""
+    (tmp_path / "out").mkdir()
+    target, victim = tmp_path / "out" / "book.html", tmp_path / "out" / "victim.txt"
+    victim.write_text("keep me")
+    real = service.brand_book
+
+    def racing(store, brand):
+        target.symlink_to(victim)  # appears after _book_target passed
+        return real(store, brand)
+    monkeypatch.setattr(service, "brand_book", racing)
+    assert cli.main(["book", "acme", "--out", str(target)]) == 2
+    assert "is a link" in capsys.readouterr().err and victim.read_text() == "keep me"
 
 
 def test_book_out_writes_one_self_contained_file(repo, tmp_path, monkeypatch, capsys):

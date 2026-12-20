@@ -727,8 +727,9 @@ def _book_target(store: Store, out: str, force: bool) -> Path:
 
 
 def _book(store: Store, args) -> int:
-    """Print the book, or write it to --out: a temp file in the same folder, renamed into place, so a reader never
-    sees half a page and a failure leaves the old file as it was."""
+    """Print the book, or write it to --out once every refusal in _book_target has passed. The link check is
+    repeated right before opening, so a link put in place meanwhile is not followed. One plain write, no temp file
+    (CR-12 rejected: cli.py renames and deletes nothing)."""
     try:
         target = _book_target(store, args.out, args.force) if args.out else None
     except BrandError as e:
@@ -738,14 +739,11 @@ def _book(store: Store, args) -> int:
     if target is None:
         sys.stdout.write(html)
         return 0
-    temp = target.parent / f".{target.name}.{os.getpid()}.tmp"
-    try:
-        with open(temp, "w", encoding="utf-8") as f:
-            f.write(html)
-        os.replace(temp, target)  # CR-12: the one rename cli.py makes
-    finally:
-        if temp.exists():
-            os.unlink(temp)
+    if Path(args.out).is_symlink() or target.is_symlink():
+        print(f"Error: {_safe(args.out)} is a link; give a plain file path", file=sys.stderr)
+        return EXIT_ERROR
+    with open(target, "w", encoding="utf-8") as f:
+        f.write(html)
     print(f"Wrote the brand book to {_safe(args.out)}. Open it in a browser; print it to make a PDF.")
     return 0
 
