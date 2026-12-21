@@ -326,7 +326,7 @@ SEAMS = {
     exceptions.active_exceptions: ["entries", "today"],
     exceptions.apply_exceptions: ["findings", "entries", "pattern", "today", "rules", "patterns"],
     checks.check_project: ["project", "history", "exceptions", "company", "today", "rules", "patterns"],
-    checks.check_submission: ["submission", "revisions", "decisions", "hashes", "company"],
+    checks.check_submission: ["submission", "revisions", "decisions", "hashes", "company", "project"],
     checks.check_memory: ["entries", "decisions"],
     patterns.merge_patterns: ["brand", "project", "project_id", "core", "rule_ids"],
     references.pick_references: ["memory", "brand", "project", "pattern", "source", "company", "person"],

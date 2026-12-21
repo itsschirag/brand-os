@@ -30,7 +30,7 @@ def check_project(project: Project, history: list[ProjectChange], exceptions: li
 
 
 def check_submission(submission: Submission, revisions: list[Revision], decisions: list[SubmissionDecision],
-                     hashes: dict[str, dict[str, str | None]], company: Company | None) -> list[Finding]:
+                     hashes: dict[str, dict[str, str | None]], company: Company | None, project: Project) -> list[Finding]:
     """Errors: a missing file (hash None), a file whose sha256 differs from its revision record, a submitter or
     decider not in company.yaml, a decision on a revision that does not exist or was not the latest when decided,
     records that break the transition table (read from contracts, not workflow), and every decision re-checked
@@ -38,8 +38,7 @@ def check_submission(submission: Submission, revisions: list[Revision], decision
     revision, no recorded decider_role, a recorded role that is not a decider role, a withdrawal by someone other
     than the submitter or the lead); a warning when the recorded role was a decider role but the decider's role in
     today's company.yaml is not (// OQ-P2-15 assumption). `hashes` maps revision id to file name to the sha256 of the
-    bytes on disk.
-    name to the sha256 of the bytes on disk."""
+    bytes on disk. `project` is the submission's project, for the lead in the withdrawal check (CR-14)."""
     raise NotImplementedError("lane B: checks.check_submission")
 
 
