@@ -746,15 +746,32 @@ def _book_target(store: Store, out: str, force: bool, what: str = "book") -> Pat
     if target.is_dir():
         raise BrandError(f"{out} is a folder; give a file path, such as {Path(out) / f'brand-{what}.html'}")
     where = target.resolve()
-    folders = [store.brands_dir, *([store.company_root / "brands"] if store.company_root else [])]
-    for folder in folders:
-        if where.is_relative_to(folder.resolve()):
+    for folder in service.brands_folders(store):
+        if where.is_relative_to(folder):
             raise BrandError(f"{out} is inside the brands folder {folder}; write the {what} somewhere else")
+    if _hard_linked(target):
+        raise BrandError(f"{out} is a hard link (it may be a brand file); give a plain file path")
     if target.exists() and not force:
         raise BrandError(f"{out} already exists; add --force to replace it")
     if not where.parent.is_dir():
         raise BrandError(f"{where.parent} is not a folder")
     return where
+
+
+def _hard_linked(target: Path) -> bool:
+    """A file with a second name: writing it with --force would change the other file too, a brand file perhaps."""
+    try:
+        return target.is_file() and target.stat().st_nlink > 1
+    except OSError:
+        return False
+
+
+def _target_changed(out: str, target: Path) -> bool:
+    """Checked again right before opening: a link or a hard link put in place since _book_target is not written."""
+    if Path(out).is_symlink() or target.is_symlink() or _hard_linked(target):
+        print(f"Error: {_safe(out)} is a link; give a plain file path", file=sys.stderr)
+        return True
+    return False
 
 
 def _book(store: Store, args) -> int:
@@ -770,8 +787,7 @@ def _book(store: Store, args) -> int:
     if target is None:
         sys.stdout.write(html)
         return 0
-    if Path(args.out).is_symlink() or target.is_symlink():
-        print(f"Error: {_safe(args.out)} is a link; give a plain file path", file=sys.stderr)
+    if _target_changed(args.out, target):
         return EXIT_ERROR
     with open(target, "w", encoding="utf-8") as f:
         f.write(html)
@@ -1028,8 +1044,7 @@ def _brief(store: Store, args) -> int:
         print(f"Error: {_safe(e)}", file=sys.stderr)
         return EXIT_ERROR
     page = service.brief_page(store, brand, project, args.as_person)
-    if Path(args.out).is_symlink() or target.is_symlink():
-        print(f"Error: {_safe(args.out)} is a link; give a plain file path", file=sys.stderr)
+    if _target_changed(args.out, target):
         return EXIT_ERROR
     with open(target, "w", encoding="utf-8") as f:
         f.write(page)
@@ -1263,28 +1278,43 @@ def _validate_projects(store: Store, brand: str) -> int:
 
 def _records_current(store: Store, brand: str | None) -> int:
     """FR-P2-21: every Phase 2 file is read with its schema (schema_version 1, the only version so far) and listed as
-    current; one this program cannot read is an error. Nothing is rewritten."""
+    current; one this program cannot read is an error. Each project, and the memory, is read on its own, so one bad
+    file stops nothing else being listed. Nothing is rewritten."""
     problems = 0
     for b in [brand] if brand is not None else store.brands():
         try:
-            for project in store.projects(b):
-                store.project(b, project)
-                store.project_history(b, project)
-                store.project_patterns(b, project)
-                store.exception_log(b, project)
-                counts = [0, 0]
-                for s in store.submissions(b, project):
-                    counts[0] += 1
-                    counts[1] += len(store.revisions(b, project, s.id))
-                    store.submission_decisions(b, project, s.id)
-                print(f"Current (schema_version 1): {b}/{project} project, history, patterns and exceptions; "
-                      f"{counts[0]} submissions with {counts[1]} revisions and their decisions")
+            projects = store.projects(b)
+        except (ValueError, OSError) as e:
+            projects, problems = [], problems + 1
+            print(f"ERROR   {b}: {_safe(e)}")
+        for project in projects:
+            try:
+                print(_project_current(store, b, project))
+            except (ValueError, OSError) as e:
+                problems += 1
+                print(f"ERROR   {b}/{project}: {_safe(e)}")
+        try:
             if store.memory(b):
                 print(f"Current (schema_version 1): {b} memory/index.yaml")
         except (ValueError, OSError) as e:
             problems += 1
-            print(f"ERROR   {b}: {_safe(e)}")
+            print(f"ERROR   {b} memory/index.yaml: {_safe(e)}")
     return problems
+
+
+def _project_current(store: Store, brand: str, project: str) -> str:
+    """Read every file of one project with its schema; the line saying they are current."""
+    store.project(brand, project)
+    store.project_history(brand, project)
+    store.project_patterns(brand, project)
+    store.exception_log(brand, project)
+    submissions = revisions = 0
+    for s in store.submissions(brand, project):
+        submissions += 1
+        revisions += len(store.revisions(brand, project, s.id))
+        store.submission_decisions(brand, project, s.id)
+    return (f"Current (schema_version 1): {brand}/{project} project, history, patterns and exceptions; "
+            f"{submissions} submissions with {revisions} revisions and their decisions")
 
 
 def _projects_parsers(sub) -> None:

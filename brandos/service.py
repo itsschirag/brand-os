@@ -438,8 +438,32 @@ def looking(person: str | None = None) -> str | None:
 
 
 def _visible(store: Store, brand: str, person: str | None) -> list[str]:
-    """The brand's project ids the person may see (policy.visible_projects); every one for nobody."""
-    return policy.visible_projects(store.company(), person, brand, store.projects(brand))
+    """The brand's project ids the person may see (policy.visible_projects); every one for nobody. A name that is not
+    a person is refused without listing anyone (policy.person_of would list everyone, as review._may_see avoids)."""
+    company = store.company()
+    if person is not None and company is not None and not any(p.id == person for p in company.people):
+        raise BrandError(f"'{person}' is not a person in company.yaml")
+    return policy.visible_projects(company, person, brand, store.projects(brand))
+
+
+def _seen(store: Store, brand: str, person: str | None) -> set[str] | None:
+    """The projects whose work the person may see in a review, or None for nobody named (every project)."""
+    return None if person is None else set(_visible(store, brand, person))
+
+
+def _shown_review(found: dict[str, Any], seen: set[str] | None) -> dict[str, Any]:
+    """A review (stored or fresh) as the person sees it (BR-P2-07): references, discouraged work and withheld lines
+    of projects they may not see are left out, so a hidden project looks the same as one that does not exist. A
+    stored review lists what its submitter could see, which may be more than the reader may."""
+    if seen is None:
+        return found
+    out = dict(found)
+    for key in ("references", "discouraged"):
+        if key in out:
+            out[key] = [r for r in out[key] if r["project"] in seen]
+    if "references_withheld" in out:   # each line is "<project>/s<n> withheld: <why>"
+        out["references_withheld"] = [w for w in out["references_withheld"] if w.partition("/")[0] in seen]
+    return out
 
 
 def _may_see(store: Store, brand: str, project: str, person: str | None) -> None:
@@ -604,6 +628,7 @@ def submission_view(store: Store, brand: str, project: str, submission: str, as_
         paths = {r.id: {name: str(path) for name, path in store.revision_files(brand, project, submission, r.id).items()}
                  for r in revisions}
         changed = workflow.stale(revisions[-1].review.basis, store.basis(brand, project)).fields
+        seen = _seen(store, brand, person)
     if state == "open":
         step = decide_step(cli, brand, project, submission)
     elif state == "changes-requested":
@@ -613,8 +638,12 @@ def submission_view(store: Store, brand: str, project: str, submission: str, as_
         step = f"{submission} is {state}; nothing more can happen to it."
     return {**about, "project": project, "submission": found.model_dump(exclude_none=True), "state": state,
             "latest": revisions[-1].id, "changed_since_review": changed,
-            "revisions": [{**r.model_dump(exclude_none=True), "paths": paths[r.id]} for r in revisions],
+            "revisions": [_shown_revision(r.model_dump(exclude_none=True), paths[r.id], seen) for r in revisions],
             "decisions": [d.model_dump(exclude_none=True) for d in decisions], "next_step": step}
+
+
+def _shown_revision(found: dict[str, Any], paths: dict[str, str], seen: set[str] | None) -> dict[str, Any]:
+    return {**found, "review": _shown_review(found["review"], seen), "paths": paths}
 
 
 def _brief_inputs(store: Store, brand: str, project: str, person: str | None):
@@ -674,6 +703,7 @@ def submission_made(store: Store, brand: str, project: str, files: list[str], pa
     revision, the state, the full review and the person's next step. Nothing here decides (FR-P2-14)."""
     if not files:
         raise BrandError("give at least one file of the work")
+    _outside_brands(store, files)
     checked = _values(values)
     with store.pinned():
         if revise is not None:
@@ -693,9 +723,25 @@ def submission_made(store: Store, brand: str, project: str, files: list[str], pa
         state = workflow.state_of([r.id for r in store.revisions(brand, project, sub.id)],
                                   store.submission_decisions(brand, project, sub.id))
         about = _about(store, brand, store.core(brand).version)
+        seen = _seen(store, brand, looking())   # the review is the submitter's; BRANDOS_AS may name someone who sees less
+    revision = made.model_dump(exclude_none=True)
     return {**about, "project": project, "submission": sub.model_dump(exclude_none=True),
-            "revision": made.model_dump(exclude_none=True), "state": state, "review": result,
-            "next_step": decide_step(cli, brand, project, sub.id)}
+            "revision": {**revision, "review": _shown_review(revision["review"], seen)}, "state": state,
+            "review": _shown_review(result, seen), "next_step": decide_step(cli, brand, project, sub.id)}
+
+
+def brands_folders(store: Store) -> list[Path]:
+    """The brands folder in use and the company repo's, by realpath: the folders Brand OS keeps its records in."""
+    return [f.resolve() for f in [store.brands_dir, *([store.company_root / "brands"] if store.company_root else [])]]
+
+
+def _outside_brands(store: Store, files: list[str]) -> None:
+    """BrandError for a file whose realpath is inside a brands folder: a file of another submission or project is
+    not new work, and copying it would show a hidden project's work to a person who may not see it (BR-P2-07)."""
+    folders = brands_folders(store)
+    for name in files:
+        if any(Path(name).resolve().is_relative_to(folder) for folder in folders):
+            raise BrandError(f"{name} is inside the brands folder; submit your own file from outside it")
 
 
 def _revised_pattern(store: Store, brand: str, project: str, submission: str, pattern: str | None) -> str:
@@ -719,36 +765,61 @@ def project_findings(store: Store, brand: str) -> list[Finding]:
     out: list[Finding] = []
     company, today, rules, core = (store.company(), store.today(), store.rules(), store.core(brand)) if names else (None,) * 4
     decided: dict[tuple[str, str], list] = {}
+    unread: set[tuple[str, str | None]] = set()   # (project, None): none of its submissions could be listed
+
+    def read(where: str, get, *args):
+        """get(*args), or None with the record's error added to `out`: one unreadable file stops nothing else."""
+        try:
+            return get(*args)
+        except (ValueError, OSError) as e:
+            out.append(problem(where, e))
+            return None
+
     for name in names:
-        try:
-            current = store.project(brand, name)
-            history, entries = store.project_history(brand, name), store.exception_log(brand, name)
-        except (ValueError, OSError) as e:
-            out.append(problem(f"projects/{name}", e))
-            continue
-        try:
-            sourced = _sourced(store, brand, core, name)
-        except (ValueError, OSError) as e:
-            out.append(problem(f"projects/{name}/patterns.yaml", e))
-            sourced = _brand_patterns(store, brand)   # the exceptions are still checked against the brand's
-        out += checks.check_project(current, history, entries, company, today, rules, sourced)
-        try:
-            found = store.submissions(brand, name)
-        except (ValueError, OSError) as e:
-            out.append(problem(f"projects/{name}/submissions", e))
+        folder = f"projects/{name}"
+        current = read(f"{folder}/project.yaml", store.project, brand, name)
+        history = read(f"{folder}/history.yaml", store.project_history, brand, name)
+        entries = read(f"{folder}/exceptions.yaml", store.exception_log, brand, name)
+        if current is not None and history is not None:
+            try:
+                sourced = _sourced(store, brand, core, name)
+            except (ValueError, OSError) as e:
+                out.append(problem(f"{folder}/patterns.yaml", e))
+                sourced = _brand_patterns(store, brand)   # the exceptions are still checked against the brand's
+            # an unreadable exceptions.yaml is reported above; the rest of the project is still checked
+            out += checks.check_project(current, history, entries or [], company, today, rules, sourced)
+        owner = current if current is not None else (history[-1].project if history else None)
+        found = read(f"{folder}/submissions", store.submissions, brand, name)
+        if found is None:
+            unread.add((name, None))
             continue
         for s in found:
-            try:
-                revisions = store.revisions(brand, name, s.id)
-                recorded = store.submission_decisions(brand, name, s.id)
-                hashes = {r.id: store.file_hashes(brand, name, s.id, r.id) for r in revisions}
-            except (ValueError, OSError) as e:
-                out.append(problem(f"projects/{name}/submissions/{s.id}", e))
+            where = f"{folder}/submissions/{s.id}"
+            recorded = read(where, store.submission_decisions, brand, name, s.id)
+            if recorded is None:
+                unread.add((name, s.id))
                 continue
             decided[(name, s.id)] = recorded
-            out += checks.check_submission(s, revisions, recorded, hashes, company, current)
+            revisions = read(where, store.revisions, brand, name, s.id)
+            hashes = read(where, _file_hashes, store, brand, name, s.id, revisions) if revisions is not None else None
+            if owner is not None and hashes is not None:
+                out += checks.check_submission(s, revisions, recorded, hashes, company, owner)
     try:
-        out += checks.check_memory(store.memory(brand), decided)
+        out += _memory_findings(store.memory(brand), decided, unread)
     except (ValueError, OSError) as e:
         out.append(problem("memory/index.yaml", e))
     return out
+
+
+def _file_hashes(store: Store, brand: str, project: str, submission: str, revisions: list) -> dict[str, dict[str, str | None]]:
+    return {r.id: store.file_hashes(brand, project, submission, r.id) for r in revisions}
+
+
+def _memory_findings(memory: list, decided: dict[tuple[str, str], list], unread: set[tuple[str, str | None]]) -> list[Finding]:
+    """checks.check_memory, less its "there is no submission" error for an entry whose submission could not be read:
+    that record's error is already reported, and whether the submission exists is not known."""
+    out = checks.check_memory(memory, decided)
+    unknown = {f"{checks.MEMORY_FILE} entry {n} (" for n, e in enumerate(memory, start=1)
+               if (e.project, e.submission) not in decided and ((e.project, None) in unread or (e.project, e.submission) in unread)}
+    # an entry whose key is not in `decided` gets exactly one finding from check_memory: "there is no submission"
+    return [f for f in out if not (f.rule == checks.MEMORY_RECORD and f.message.startswith(tuple(unknown)))] if unknown else out

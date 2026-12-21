@@ -953,6 +953,69 @@ def test_a_freelancer_sees_only_their_projects_through_every_read_tool(company, 
     assert [r["project"] for r in refs] == ["spring", "secret"]   # nobody named: every project
 
 
+def _clone_merged(root: Path, project: str, sid: str) -> None:
+    """A second memory entry for one submission, as a git merge of two clones leaves it (ADR-015). Test files only."""
+    import yaml
+    index = root / "brands/acme/memory/index.yaml"
+    data = yaml.safe_load(index.read_text(encoding="utf-8"))
+    data["entries"].append(next(e for e in data["entries"] if (e["project"], e["submission"]) == (project, sid)))
+    index.write_text(yaml.safe_dump(data, sort_keys=False), encoding="utf-8")
+
+
+@pytest.mark.parametrize("how", ["as_person", "BRANDOS_AS"])
+def test_a_stored_review_shows_a_freelancer_only_their_projects_references(company, monkeypatch, how):
+    """BR-P2-07, the audit's leak_mcp.py: priya (sees every project) submits spring work whose stored review lists
+    secret's approved work, its reason and a withheld secret submission. As sam, get_submission and a submit_work
+    made by priya leave all three out, so the hidden project looks as if it did not exist; named nobody, they show."""
+    root, s = company
+    _submit(root, project="secret")
+    _approve(s, "secret", "s1", "SECRET-APPROVAL-REASON")
+    _submit(root, project="secret", files=[str(_svg(root / "b"))])
+    _approve(s, "secret", "s2", "Doubled secret look")
+    _clone_merged(root, "secret", "s2")
+    _submit(root, files=[str(_svg(root / "a"))])
+    stored = s.revisions("acme", "spring", "s1")[-1].review
+    assert [r.reason for r in stored.references] == ["SECRET-APPROVAL-REASON"] and stored.references_withheld
+    seen = "sam" if how == "as_person" else None
+    if how == "BRANDOS_AS":
+        monkeypatch.setenv("BRANDOS_AS", "sam")
+    view = adapter.get_submission("acme", "spring", "s1", seen)
+    assert "secret" not in json.dumps(view).lower() and "SECRET-APPROVAL" not in json.dumps(view)
+    review = view["revisions"][0]["review"]
+    assert (review["references"], review["discouraged"], review["references_withheld"]) == ([], [], [])
+    if how == "BRANDOS_AS":   # submit_work has no as_person; BRANDOS_AS names the reader of its result
+        made = _submit(root, files=[str(_svg(root / "c"))])
+        assert "secret" not in json.dumps(made).lower()
+        monkeypatch.delenv("BRANDOS_AS")
+    review = adapter.get_submission("acme", "spring", "s1")["revisions"][0]["review"]
+    assert [r["reason"] for r in review["references"]] == ["SECRET-APPROVAL-REASON"]
+    assert review["references_withheld"][0].startswith("secret/s2 withheld")
+
+
+def test_an_unknown_as_person_lists_nobody(company):
+    """A name that is not a person is refused without listing the people in company.yaml."""
+    from mcp.server.mcpserver.exceptions import ToolError
+    for call in (lambda: adapter.list_projects("acme", "nobody"), lambda: adapter.get_submission("acme", "spring", "s1", "nobody"),
+                 lambda: adapter.list_submissions("acme", as_person="nobody")):
+        with pytest.raises(ToolError, match="'nobody' is not a person in company.yaml") as e:
+            call()
+        assert not any(p["id"] in str(e.value).replace("'nobody'", "") for p in PEOPLE)
+
+
+def test_submit_work_refuses_a_file_from_the_brands_folder(company):
+    """The audit's copyhidden.py: a stored file of a hidden project (inside the working folder, so files_inside lets
+    it through) cannot be submitted into a visible project; nothing is written."""
+    from mcp.server.mcpserver.exceptions import ToolError
+    root, s = company
+    _submit(root, project="secret")
+    stored = "brands/acme/projects/secret/submissions/s1/r1/poster.svg"
+    assert (root / stored).is_file()
+    before = _tree(root / "brands")
+    with pytest.raises(ToolError, match="inside the brands folder"):
+        adapter.submit_work("acme", "spring", [stored], "social-post", "sam")
+    assert _tree(root / "brands") == before
+
+
 def test_review_design_without_a_project_is_unchanged(company):
     """review_design's new trailing project is optional: without it the result has no project keys."""
     out = adapter.review_design("acme", "social-post", **_review_values())

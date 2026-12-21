@@ -360,6 +360,50 @@ def test_a_freelancer_sees_only_their_projects(repo, monkeypatch, capsys, how):
     assert [r["project"] for r in json.loads(run(capsys, *review)[1])["references"]] == ["secret"]   # nobody named
 
 
+@pytest.mark.parametrize("how", ["--as", "BRANDOS_AS"])
+def test_submission_show_leaves_out_references_a_freelancer_may_not_see(repo, monkeypatch, capsys, how):
+    """BR-P2-07: priya's spring submission stores a review naming secret's approved work and its reason. As sam,
+    `submission show` (Markdown and json) prints neither; named nobody, it does."""
+    root, store = repo
+    spring(store)
+    spring(store, "secret", ("priya",))
+    submitted(capsys, root, "secret")
+    assert decided(monkeypatch, capsys, "approve", "acme/secret/s1/r1", ref="acme/secret/s1", reason="SECRET-REASON")[0] == 0
+    submitted(capsys, root)
+    who = ["--as", "sam"] if how == "--as" else []
+    if how == "BRANDOS_AS":
+        monkeypatch.setenv("BRANDOS_AS", "sam")
+    for fmt in ("md", "json"):
+        code, out, _ = run(capsys, "submission", "show", "acme/spring/s1", *who, "--format", fmt)
+        assert code == 0 and "secret" not in out.lower(), fmt
+    monkeypatch.delenv("BRANDOS_AS", raising=False)
+    code, out, _ = run(capsys, "submission", "show", "acme/spring/s1")
+    assert code == 0 and "reference: secret/s1 (approved): \"SECRET-REASON\"" in out
+
+
+def test_an_unknown_as_name_lists_nobody(repo, capsys):
+    root, store = repo
+    spring(store)
+    code, _, err = run(capsys, "project", "list", "acme", "--as", "nobody")
+    assert code == 1 and "'nobody' is not a person in company.yaml" in err
+    assert not any(p["id"] in err for p in PEOPLE)
+
+
+def test_submit_refuses_a_file_from_the_brands_folder(repo, monkeypatch, capsys):
+    """A stored file of a hidden project cannot be submitted into another project, by path or through a link."""
+    root, store = repo
+    spring(store)
+    spring(store, "secret", ("priya",))
+    submitted(capsys, root, "secret")
+    stored = root / "brands/acme/projects/secret/submissions/s1/r1/poster.svg"
+    (root / "linked").symlink_to(stored.parent)
+    before = tree(root / "brands")
+    for name in (str(stored), "linked/poster.svg"):
+        code, _, err = run(capsys, "submit", "acme/spring", name, "--pattern", "social-post", "--by", "sam")
+        assert code == 1 and "inside the brands folder" in err, name
+    assert tree(root / "brands") == before
+
+
 # --- FR-P2-04: the brief ----------------------------------------------------------------------------------------
 
 def test_project_brief_on_screen_and_as_one_html_page(repo, capsys, tmp_path):
@@ -389,6 +433,19 @@ def test_project_brief_out_has_the_books_refusals(repo, capsys, tmp_path):
     assert "<!DOCTYPE html>" in (tmp_path / "taken.html").read_text(encoding="utf-8")
 
 
+@pytest.mark.parametrize("command", [("project", "brief", "acme/spring"), ("book", "acme")])
+def test_brief_and_book_out_refuse_a_hard_link_to_a_brand_file(repo, capsys, tmp_path, command):
+    """--out with --force must not write through a hard link: the other name may be core.yaml."""
+    import os
+    root, store = repo
+    spring(store)
+    core = root / "brands/acme/core.yaml"
+    before = core.read_bytes()
+    os.link(core, tmp_path / "out.html")
+    code, _, err = run(capsys, *command, "--out", str(tmp_path / "out.html"), "--force")
+    assert code == 2 and "hard link" in err and core.read_bytes() == before
+
+
 # --- FR-P2-20, FR-P2-21: validate and migrate ------------------------------------------------------------------
 
 def test_validate_prints_the_project_findings_and_fails_on_an_error(repo, monkeypatch, capsys):
@@ -413,6 +470,33 @@ def test_validate_reports_an_unreadable_record_and_checks_the_rest(repo, capsys)
     (root / "brands/acme/projects/autumn/project.yaml").write_text("schema_version: 1\nid: autumn\n", encoding="utf-8")
     code, out, _ = run(capsys, "validate")
     assert code == 1 and "ERROR   project-record: projects/autumn" in out
+
+
+def test_validate_checks_submissions_of_a_project_whose_exceptions_cannot_be_read(repo, monkeypatch, capsys):
+    """An unreadable exceptions.yaml is reported, and the project's submissions are still checked: the edited
+    file is an error, and the approved submission's memory entry is not reported as having no submission."""
+    root, store = repo
+    spring(store)
+    submitted(capsys, root)
+    assert decided(monkeypatch, capsys, "approve", "acme/spring/s1/r1")[0] == 0
+    (root / "brands/acme/projects/spring/submissions/s1/r1/poster.svg").write_text("<svg/>", encoding="utf-8")
+    (root / "brands/acme/projects/spring/exceptions.yaml").write_text("schema_version: 1\nentries: [{bad: 1}]\n",
+                                                                       encoding="utf-8")
+    code, out, _ = run(capsys, "validate", "acme")
+    assert code == 1 and "ERROR   project-record: projects/spring/exceptions.yaml" in out
+    assert "poster.svg" in out and "there is no submission" not in out
+
+
+def test_migrate_lists_every_project_when_one_cannot_be_read(repo, monkeypatch, capsys):
+    root, store = repo
+    spring(store, "autumn", ("priya",))
+    spring(store)
+    submitted(capsys, root)
+    assert decided(monkeypatch, capsys, "approve", "acme/spring/s1/r1")[0] == 0
+    (root / "brands/acme/projects/autumn/history.yaml").write_text("schema_version: 2\n", encoding="utf-8")
+    code, out, _ = run(capsys, "migrate", "acme")
+    assert code == 1 and "ERROR   acme/autumn" in out
+    assert "Current (schema_version 1): acme/spring" in out and "acme memory/index.yaml" in out
 
 
 def test_migrate_lists_the_phase2_files_as_current(repo, monkeypatch, capsys):
