@@ -328,6 +328,7 @@ BROKEN = [   # (reader, what breaks, the file the error must name)
     ("basis", "linked", "spring/patterns.yaml"), ("basis", "missing", "spring/history.yaml"),
     *[(name, "linked project", "projects/spring") for name in READS if name != "memory"],
 ]
+BROKEN += [(reader, "linked inside", names) for reader, how, names in BROKEN if how == "linked"]   # never followed
 
 
 def _break(root: Path, brand: str, reader: str, how: str, outside: Path) -> None:
@@ -348,6 +349,10 @@ def _break(root: Path, brand: str, reader: str, how: str, outside: Path) -> None
         target.unlink()
     elif how == "linked":
         _link_in_place(target, outside)
+    elif how == "linked inside":   # the copy sits inside the brand folder: only the link check refuses it
+        held = root / "brands" / brand / "held"
+        held.mkdir(exist_ok=True)
+        _link_in_place(target, held)
     elif reader == "project":
         _edit(target, "id: spring", "id: autumn")
     elif reader == "project_history":
@@ -486,10 +491,16 @@ def _within(seconds: float, call):
     return out["value"]
 
 
-REFUSALS = ["symlinked file", "file under a symlinked folder", "hard link", "fifo", "device", "folder",
-            "swapped between lstat and open", "one byte over 25 MB", "21 files", "bad extension", "upper-case extension",
-            "case-duplicate names", "no file", "review of another pattern", "review against an older basis",
-            "paused project", "done project"]
+REFUSALS = {   # case: what the refusal says
+    "symlinked file": "link", "file under a symlinked folder": "link", "hard link": "hard link",
+    "fifo": "not a regular file", "device": "not a regular file", "folder": "folder",
+    "swapped between lstat and open": "changed while", "one byte over 25 MB": "larger than", "21 files": "at most 20",
+    "bad extension": "must end in", "upper-case extension": "must end in", "case-duplicate names": "same name",
+    "no file": "at least one", "review of another pattern": "review is of pattern 'website-hero'",
+    "review against an older basis": "older", "paused project": "paused", "done project": "done",
+}
+NEVER_OPENED = {"symlinked file", "file under a symlinked folder", "hard link", "fifo", "device", "folder",
+                "one byte over 25 MB"}   # refused on lstat (ADR-016 steps 1 and 2), before any open
 
 
 @BRANDS
@@ -503,11 +514,15 @@ def test_submit_and_revise_refuse_and_leave_nothing_behind(repo, tmp_path, monke
     spring(store, brand)
     submit(store, brand, [work(tmp_path / "first")])   # s1, open: what revise adds to
     files, review = _refused_case(case, store, brand, tmp_path / "case", monkeypatch)
+    opened, real_open = [], os.open
+    if case in NEVER_OPENED:
+        monkeypatch.setattr(os, "open", lambda path, *a, **k: (opened.append(Path(path)), real_open(path, *a, **k))[1])
     before = _bytes(root / "brands")
-    with pytest.raises(BrandError):   # a FIFO opened by mistake would block for ever: it must return within 1 s
+    with pytest.raises(BrandError, match=REFUSALS[case]):   # a FIFO opened by mistake blocks: return within 1 s
         _within(1.0 if case == "fifo" else 60.0, lambda: submit(store, brand, files, revise="s1" if mode == "revise" else None,
                                                                 review=review))
     monkeypatch.undo()
+    assert not set(opened) & set(files)
     assert _bytes(root / "brands") == before
     assert staging_is_empty(root)
     assert [s.id for s in store.submissions(brand, "spring")] == ["s1"]
