@@ -9,7 +9,7 @@ import tempfile
 import threading
 from collections.abc import Callable, Iterator
 from contextlib import ExitStack, contextmanager
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any, Literal
 
@@ -38,22 +38,34 @@ from .models import (
     Company,
     Config,
     Core,
+    Basis,
     Decision,
+    ExceptionEnd,
     Finding,
     FontCatalog,
     Logo,
     LogoVersion,
+    MemoryEntry,
     Pattern,
     Patterns,
+    Project,
+    ProjectChange,
     Proposal,
+    Revision,
     Rival,
     RivalExample,
     Rule,
+    RuleException,
+    StoredReview,
+    Submission,
+    SubmissionDecision,
+    SubmittedValues,
     Slug,
     Strict,
     SubBrand,
     Text,
 )
+from .projects import not_built  # Phase 2 waist stubs only; removed when lane A lands
 
 try:
     import fcntl
@@ -1427,3 +1439,118 @@ class Store:
                 elif not _write_new(path, text):
                     raise BrandError(f"{path} already exists")
                 return path
+
+    # --- Phase 2: projects, submissions, memory and exceptions (FR-P2-01 to FR-P2-21, ADR-012 to ADR-023).
+    # Seams from the waist (CR-13); lane A replaces each stub. Signatures are pinned by tests/test_p2_waist.py.
+    # Every writer below works under the brand lock of the brand that holds the project (a sub-brand's own folder),
+    # writes only with _write, _write_new and the append-only _append_entry (ADR-013), and copies submitted files
+    # through _stage_files outside the lock (ADR-016). Person-only writers - new_project, change_project,
+    # decide_submission, add_exception, end_exception - are named only here and in cli.py; no MCP tool reaches them
+    # (FR-P2-14). submit and revise are what submit_work reaches.
+
+    def today(self) -> date:
+        """Today's date in UTC: the one clock exceptions and their expiry read (FR-P2-17, FR-P2-18). Tests patch it."""
+        return not_built("lane A: Store.today")
+
+    def project(self, brand: str, project: str) -> Project:
+        """projects/<project>/project.yaml, validated; its id must be its folder's name (FR-P2-01). Refused when the
+        project's folder or a file in it is a link (ADR-012)."""
+        return not_built("lane A: Store.project")
+
+    def project_history(self, brand: str, project: str) -> list[ProjectChange]:
+        """projects/<project>/history.yaml entries, oldest first (FR-P2-05, ADR-014)."""
+        return not_built("lane A: Store.project_history")
+
+    def project_patterns(self, brand: str, project: str) -> Patterns | None:
+        """projects/<project>/patterns.yaml as a person wrote it, or None (FR-P2-03). Not merged: see
+        brandos.projects.patterns.merge_patterns."""
+        return not_built("lane A: Store.project_patterns")
+
+    def exception_log(self, brand: str, project: str) -> list[RuleException | ExceptionEnd]:
+        """projects/<project>/exceptions.yaml entries, oldest first; empty when there is none (FR-P2-17)."""
+        return not_built("lane A: Store.exception_log")
+
+    def submissions(self, brand: str, project: str) -> list[Submission]:
+        """Every submission of the project, by number (s1, s2, ... s10), read from submission.yaml (FR-P2-10)."""
+        return not_built("lane A: Store.submissions")
+
+    def submission(self, brand: str, project: str, submission: str) -> Submission:
+        """One submission's record; its id must be its folder's name."""
+        return not_built("lane A: Store.submission")
+
+    def revisions(self, brand: str, project: str, submission: str) -> list[Revision]:
+        """The submission's revisions, r1 first (FR-P2-08)."""
+        return not_built("lane A: Store.revisions")
+
+    def submission_decisions(self, brand: str, project: str, submission: str) -> list[SubmissionDecision]:
+        """s<n>/decisions.yaml entries, oldest first; empty while none was made (FR-P2-11)."""
+        return not_built("lane A: Store.submission_decisions")
+
+    def revision_files(self, brand: str, project: str, submission: str, revision: str) -> dict[str, Path]:
+        """Each file the revision lists, name to its path in r<k>/, for a person or an agent to open. Read-only."""
+        return not_built("lane A: Store.revision_files")
+
+    def file_hashes(self, brand: str, project: str, submission: str, revision: str) -> dict[str, str | None]:
+        """Each file the revision lists, name to the sha256 of the bytes on disk now (None when missing), read in
+        chunks; for validate (FR-P2-20)."""
+        return not_built("lane A: Store.file_hashes")
+
+    def memory(self, brand: str) -> list[MemoryEntry]:
+        """<brand>/memory/index.yaml entries, oldest first; empty when there is none (FR-P2-15). The brand's own
+        memory only: a sub-brand does not read its parent's (ADR-019)."""
+        return not_built("lane A: Store.memory")
+
+    def basis(self, brand: str, project: str) -> Basis:
+        """What a review or decision made now is made against (FR-P2-07, ADR-018): the lineage, each patterns.yaml in
+        the chain with its version and sha256, the project's version, its patterns.yaml's, the brandos version and
+        the sha256 of the switched-on rule set and settings."""
+        return not_built("lane A: Store.basis")
+
+    def submit(self, brand: str, project: str, files: list[Path], pattern: str, submitted_by: str,
+               review: StoredReview, values: SubmittedValues | None = None, note: str | None = None
+               ) -> tuple[Submission, Revision]:
+        """Create submission s<n> with revision r1 (FR-P2-06, FR-P2-07). The files are copied and hashed into a
+        staging folder before the lock (ADR-016); under the lock the store checks workflow.may_submit, that
+        `pattern` is one the project sees, that review.pattern is `pattern` and review.basis equals basis() now (else
+        nothing is written: the brand changed while the review ran), takes the next id and publishes the folder by one
+        rename. Reached by submit_work (FR-P2-14)."""
+        return not_built("lane A: Store.submit")
+
+    def revise(self, brand: str, project: str, submission: str, files: list[Path], submitted_by: str,
+               review: StoredReview, values: SubmittedValues | None = None, note: str | None = None) -> Revision:
+        """Add revision r<k+1> to an open or changes-requested submission (FR-P2-08, FR-P2-09), as submit does: the
+        transition (workflow.after "revise") and the person (workflow.may_act) are checked under the lock. Earlier
+        revisions are never touched. Reached by submit_work with `revise`."""
+        return not_built("lane A: Store.revise")
+
+    def new_project(self, brand: str, project: Project, login: str, reason: str) -> Project:
+        """Person only (FR-P2-02): create projects/<id>/ with project.yaml and history.yaml (entry "created", version
+        1). The lead and team must be people in company.yaml; an existing id is refused."""
+        return not_built("lane A: Store.new_project")
+
+    def change_project(self, brand: str, project: str, update: dict[str, Any], changed_by: str, login: str,
+                       reason: str) -> Project:
+        """Person only (FR-P2-05): set the given ProjectField keys, raise version by one, append the change (with
+        the whole new record) to history.yaml, then write project.yaml from it (ADR-014). Nothing changes when the
+        update sets nothing new."""
+        return not_built("lane A: Store.change_project")
+
+    def decide_submission(self, brand: str, project: str, submission: str, action: str, decided_by: str, login: str,
+                          reason: str, feedback: str | None = None, accept_stale: bool = False) -> SubmissionDecision:
+        """Person only (FR-P2-11 to FR-P2-13, FR-P2-15): the one kernel entry for approve, request-changes, reject and
+        withdraw (ADR-017). Under the lock: the transition from contracts.TRANSITIONS (workflow.after), the person
+        (workflow.may_act), staleness against the latest revision's review basis (workflow.stale; refused unless
+        accept_stale, which records `current`), then the decision is appended; a final approved or rejected decision
+        then appends its memory entry. Memory entries missing for earlier final decisions are appended first (the
+        repair of an interrupted decision, ADR-014)."""
+        return not_built("lane A: Store.decide_submission")
+
+    def add_exception(self, brand: str, project: str, rule: str, owner: str, reason: str, until: str,
+                      pattern: str | None, login: str) -> RuleException:
+        """Person only (FR-P2-17, FR-P2-19): append exception e<n> after exceptions.check_exception passes."""
+        return not_built("lane A: Store.add_exception")
+
+    def end_exception(self, brand: str, project: str, exception: str, ended_by: str, login: str,
+                      reason: str) -> ExceptionEnd:
+        """Person only (FR-P2-17): append an end entry for an active exception. The exception's entry is unchanged."""
+        return not_built("lane A: Store.end_exception")
