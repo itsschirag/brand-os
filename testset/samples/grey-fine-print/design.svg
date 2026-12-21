@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1080" width="1080" height="1080">
+  <title>Larkspur offer post on paper whose terms are set in a pale grey the brand does not have</title>
+  <rect width="1080" height="1080" fill="#FBF8F2"/>
+  <g fill="#4A3B8F" font-family="Young Serif, serif" font-size="110">
+    <text x="72" y="280" data-bg="#FBF8F2" data-use="large_text">Refills</text>
+    <text x="72" y="410" data-bg="#FBF8F2" data-use="large_text">20% off</text>
+  </g>
+  <text x="72" y="500" fill="#1D1A2B" font-family="Work Sans, sans-serif" font-size="38" data-bg="#FBF8F2" data-use="text">Bring a bottle to 12 Mill Lane, Monday to Saturday.</text>
+  <!-- the problem: the terms in grey, 4.30:1 on paper -->
+  <g fill="#7A7570" font-family="Work Sans, sans-serif" font-size="22">
+    <text x="72" y="820" data-bg="#FBF8F2" data-use="text">Until Sunday 14 March. 20% off the price of the same product in a new bottle.</text>
+    <text x="72" y="852" data-bg="#FBF8F2" data-use="text">Refills only; bottles are not included.</text>
+  </g>
+  <g transform="translate(56 950) scale(0.8)" fill="#4A3B8F">
+    <rect x="45" y="30" width="4" height="54" rx="2"/>
+    <ellipse cx="47" cy="22" rx="7" ry="9"/>
+    <ellipse cx="37" cy="40" rx="8" ry="7"/>
+    <ellipse cx="57" cy="40" rx="8" ry="7"/>
+    <ellipse cx="35" cy="58" rx="9" ry="7"/>
+    <ellipse cx="59" cy="58" rx="9" ry="7"/>
+    <text x="84" y="62" font-family="Young Serif, serif" font-size="40" data-bg="#FBF8F2" data-use="text">Larkspur</text>
+  </g>
+</svg>

@@ -1,0 +1,13 @@
+id: ui-alert-icon-on-glow
+what: A shop-page product panel with a low-stock chip in glow, its warning icon in alert at 3.69:1 and its text in ink
+code:
+  passed: true
+  present: []
+  absent: [readable-contrast, use-approved-values, follow-the-pattern]   # 3.69:1 clears the 3:1 a ui graphic needs
+judgement:
+  route: [visible-controls]
+  not_routed: [ads-show-brand, study-rivals-first, stand-apart]
+  for_people_first: [design-for-everyone]
+  verdict: on_brand
+  why: Brand colours only; the icon reads on the chip and the words say what it means, so colour is not the only signal
+source: {by: "p1-testset developer (agent), written from the intent before the review was run", date: "2026-12-21"}

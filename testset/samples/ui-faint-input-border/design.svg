@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 800" width="1440" height="800">
+  <title>Larkspur counter finder hero: the search field's only edge is a glow outline on paper, too faint to find</title>
+  <rect width="1440" height="800" fill="#FBF8F2"/>
+  <g transform="translate(60 20) scale(0.7)" fill="#4A3B8F">
+    <rect x="45" y="30" width="4" height="54" rx="2"/>
+    <ellipse cx="47" cy="22" rx="7" ry="9"/>
+    <ellipse cx="37" cy="40" rx="8" ry="7"/>
+    <ellipse cx="57" cy="40" rx="8" ry="7"/>
+    <ellipse cx="35" cy="58" rx="9" ry="7"/>
+    <ellipse cx="59" cy="58" rx="9" ry="7"/>
+    <text x="84" y="62" font-family="Young Serif, serif" font-size="40" data-bg="#FBF8F2" data-use="text">Larkspur</text>
+  </g>
+  <g fill="#1D1A2B" font-family="Young Serif, serif" font-size="68">
+    <text x="96" y="260" data-bg="#FBF8F2" data-use="large_text">Find your nearest</text>
+    <text x="96" y="340" data-bg="#FBF8F2" data-use="large_text">refill counter</text>
+  </g>
+  <text x="96" y="410" fill="#1D1A2B" font-family="Work Sans, sans-serif" font-size="26" data-bg="#FBF8F2" data-use="text">Every refill costs less than the same product in a new bottle.</text>
+  <!-- the problem: the field is outlined in glow on paper (1.67:1) -->
+  <rect x="96" y="470" width="620" height="72" rx="8" fill="#FBF8F2" stroke="#F4B942" stroke-width="2" data-bg="#FBF8F2" data-use="ui"/>
+  <text x="124" y="516" fill="#1D1A2B" font-family="Work Sans, sans-serif" font-size="24" data-bg="#FBF8F2" data-use="text">Postcode or town</text>
+  <rect x="736" y="470" width="220" height="72" rx="36" fill="#4A3B8F"/>
+  <text x="846" y="516" fill="#FBF8F2" font-family="Work Sans, sans-serif" font-size="24" font-weight="600" text-anchor="middle" data-bg="#4A3B8F" data-use="text">Search</text>
+</svg>

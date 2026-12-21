@@ -1,0 +1,16 @@
+id: alert-on-ink-headline
+what: A post on ink whose 110px headline is set in alert red, 2.6:1, too dark to read even at that size
+code:
+  passed: false
+  present:
+    - {rule: readable-contrast, severity: error}      # large text needs 3:1; alert on ink is 2.6:1
+    - {rule: follow-the-pattern, severity: warning}   # social-post does not use alert
+  absent: [use-approved-values]
+judgement:
+  route: [judge-color-in-place]
+  not_routed: [study-rivals-first, stand-apart, undo-and-keep-work]
+  pattern_rules: [one-lead-message]
+  for_people_first: [design-for-everyone, one-focal-point]
+  verdict: needs_changes
+  why: The headline nearly disappears; set it in paper on ink, or move the post to the lead background
+source: {by: "p1-testset developer (agent), written from the intent before the review was run", date: "2026-12-21"}

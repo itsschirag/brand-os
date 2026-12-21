@@ -1,0 +1,15 @@
+id: ui-faint-input-border
+what: The counter-finder hero whose search field is outlined only in glow on paper, 1.67:1, so the field is hard to find
+code:
+  passed: false
+  present:
+    - {rule: readable-contrast, severity: error}   # a ui edge needs 3:1; glow on paper is 1.67:1
+  absent: [use-approved-values, follow-the-pattern]
+judgement:
+  route: [visible-controls]
+  not_routed: [ads-show-brand, study-rivals-first, stand-apart]
+  pattern_rules: [headline-tells-offer]
+  for_people_first: [one-main-button, design-for-everyone]
+  verdict: needs_changes
+  why: People must see where to type; outline the field in ink or lead, which read on paper
+source: {by: "p1-testset developer (agent), written from the intent before the review was run", date: "2026-12-21"}
