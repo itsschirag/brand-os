@@ -42,7 +42,10 @@ def exception_problem(exception: RuleException, rules: list[Rule], patterns: lis
         return f"rule '{exception.rule}' is not a loaded rule"
     if rule.level == "must_pass":
         return f"rule '{rule.id}' is must_pass; no exception may cover it"
-    by_id = {s.pattern.id: s.pattern for s in patterns}
+    by_id = {}
+    for s in patterns:  # fail closed (CR-15): a locked pattern wins over any other with the same id
+        if s.pattern.id not in by_id or s.pattern.status == "locked":
+            by_id[s.pattern.id] = s.pattern
     for named in dict.fromkeys(p for p in (exception.pattern, pattern) if p is not None):
         if named not in by_id:
             return f"pattern '{named}' is not a pattern this project sees"
