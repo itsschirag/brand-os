@@ -22,7 +22,7 @@ Next free number: **ADR-025**
 | [ADR-012](ADR-012-phase2-record-layout.md) | Phase 2 records live in the brand's own folder, one folder per project, submission and revision | proposed | FR-P2-01, FR-P2-06, FR-P2-15, FR-P2-17, BR-P2-06 |
 | [ADR-013](ADR-013-append-only-format.md) | Append-only records are a YAML mapping whose last key is an entries list, appended as text | proposed | BR-P2-02, FR-P2-21 |
 | [ADR-014](ADR-014-derived-state.md) | Mutable state is derived from append-only records, journal first | proposed | FR-P2-05, FR-P2-09, FR-P2-15 |
-| [ADR-015](ADR-015-ids.md) | Submission, revision and exception ids are per-scope sequences taken under the brand lock; a duplicate never stops a read | proposed | FR-P2-06, FR-P2-08, FR-P2-11, FR-P2-20, OQ-P2-05 |
+| [ADR-015](ADR-015-ids.md) | Submission, revision and exception ids are per-scope sequences taken under the brand lock; a duplicate never stops a read and memory duplicates fail closed | proposed | FR-P2-06, FR-P2-08, FR-P2-11, FR-P2-20, OQ-P2-05 |
 | [ADR-016](ADR-016-submission-file-copy.md) | Submitted files are checked, copied and hashed into <company root>/.brandos-tmp/ outside the lock and published by one rename under it | proposed | FR-P2-06, FR-P2-20, BR-P2-02, OQ-P2-12 |
 | [ADR-017](ADR-017-one-decision-kernel.md) | One kernel entry takes every submission transition on a named revision, from a table, and enforces who may act | proposed | FR-P2-09, FR-P2-11, FR-P2-12, BR-P2-01, OQ-P2-01, OQ-P2-08 |
 | [ADR-018](ADR-018-basis-and-staleness.md) | A review records a Basis; a decision is stale when its compared fields differ, by content hash | proposed | FR-P2-07, FR-P2-13, BR-P2-05, OQ-P2-06 |

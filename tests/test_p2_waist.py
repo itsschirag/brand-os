@@ -321,14 +321,15 @@ SEAMS = {
     policy.may_manage: ["company", "person", "act", "project"],
     policy.exception_problem: ["exception", "rules", "patterns", "pattern"],
     policy.check_exception: ["exception", "rules", "patterns", "company", "today"],
-    policy.visible_projects: ["company", "person", "projects"],
+    policy.visible_projects: ["company", "person", "brand", "projects"],
+    policy.decision_problem: ["company", "decision", "submission", "revisions", "project"],
     exceptions.active_exceptions: ["entries", "today"],
     exceptions.apply_exceptions: ["findings", "entries", "pattern", "today", "rules", "patterns"],
     checks.check_project: ["project", "history", "exceptions", "company", "today", "rules", "patterns"],
     checks.check_submission: ["submission", "revisions", "decisions", "hashes", "company"],
     checks.check_memory: ["entries", "decisions"],
     patterns.merge_patterns: ["brand", "project", "project_id", "core", "rule_ids"],
-    references.pick_references: ["memory", "project", "pattern", "source", "company", "person"],
+    references.pick_references: ["memory", "brand", "project", "pattern", "source", "company", "person"],
     record.stored_review: ["result"],
     brief.brief_md: ["core", "lineage", "project", "patterns", "work"],
     brief.brief_html: ["core", "lineage", "project", "patterns", "work"],
@@ -593,9 +594,18 @@ def test_models_still_do_no_io():
 # --- negative space added after the audit HALT on 7f70178 (CEO ruling 5) -----------------------------------------
 
 AGENT_WRITERS = {"submit", "revise"}   # the store writers submit_work reaches (FR-P2-14)
-# What an agent-reachable writer may never name: a person-only operation, or a decision or memory record.
+# Store methods the closure may call without entering, each a reader that writes nothing (proven below). Allow-list:
+# a method not here is entered, whatever its name.
+CLOSURE_READERS = {
+    "submission_decisions": "revise folds the decisions into a state (workflow.state_of); it reads decisions.yaml",
+}
+# What the closure may never name: a person-only operation, a log append or an overwrite (agent writers only create
+# new files and rename a staged folder, ADR-016), a decision or memory record type, or a dynamic lookup.
+LOG_WRITERS = {"_append_entry", "_append_decision", "_snapshot", "_write"}
 DECISION_RECORDS = {"SubmissionDecision", "SubmissionDecisions", "MemoryEntry", "MemoryIndex"}
-DECISION_FILES = {"decisions.yaml", "index.yaml", "memory"}
+DYNAMIC_NAMES = {"getattr", "setattr", "delattr", "eval", "exec", "compile", "__import__", "vars", "globals", "locals",
+                 "__getattribute__", "__dict__"}
+CLOSURE_WORDS = ("decision", "memory")   # no string constant or f-string part in the closure contains one
 
 
 def _store_parts(tree: ast.AST) -> tuple[dict[str, ast.AST], dict[str, ast.AST]]:
@@ -607,49 +617,99 @@ def _store_parts(tree: ast.AST) -> tuple[dict[str, ast.AST], dict[str, ast.AST]]
 
 
 def _writer_offenders(tree: ast.AST) -> list[str]:
-    """Store.submit, Store.revise and every store-private method or function they call, transitively (names
-    starting with '_': `self._x(...)` or `_x(...)`): none names a person-only operation, a decision or memory
-    record type, or a decision or memory file. Public readers they call are not entered; they write nothing."""
+    """Store.submit, Store.revise and every function they refer to, transitively: any `<x>.<name>` naming a Store
+    method (called or not, any receiver, private or public, passed as an argument or bound to a name) and any name
+    of a store.py function, except the readers in CLOSURE_READERS. None may name a person-only operation, a log
+    append or overwrite, a decision or memory record type, a dynamic lookup, or import anything; no string constant
+    or f-string part may contain "decision" or "memory"."""
     methods, functions = _store_parts(tree)
     todo = [(f"Store.{n}", methods[n]) for n in AGENT_WRITERS if n in methods]
     seen, out = set(), []
-    forbidden = P2_PERSON_ONLY | DECIDING | PERSON_ONLY
+    names = P2_PERSON_ONLY | DECIDING | PERSON_ONLY | LOG_WRITERS | DECISION_RECORDS | DYNAMIC_NAMES
     while todo:
         where, node = todo.pop()
         if where in seen:
             continue
         seen.add(where)
-        out += [f"{where}:{line} {what}" for line, what in _names(node, forbidden)]
+        docs = {id(b.value) for b in ast.walk(node) if isinstance(b, ast.Expr) and isinstance(b.value, ast.Constant)}
+        # getattr(x, "constant") as the existing helpers use it (`_read`, `pinned`, `_where`, `_settings`): allowed
+        # when the constant is not itself a forbidden name.
+        constant_lookups = {id(c.func) for c in ast.walk(node) if isinstance(c, ast.Call) and isinstance(c.func, ast.Name)
+                            and c.func.id == "getattr" and len(c.args) > 1 and isinstance(c.args[1], ast.Constant)
+                            and c.args[1].value not in names}
         for n in ast.walk(node):
-            if isinstance(n, ast.Name) and n.id in forbidden | DECISION_RECORDS:
-                out.append(f"{where}:{n.lineno} {n.id}")
-            elif isinstance(n, ast.Attribute) and n.attr in DECISION_RECORDS:
-                out.append(f"{where}:{n.lineno} {n.attr}")
-            elif isinstance(n, ast.Constant) and isinstance(n.value, str) and n.value in DECISION_FILES:
-                out.append(f"{where}:{n.lineno} '{n.value}'")
-            elif isinstance(n, ast.Call):
-                f = n.func
-                if (isinstance(f, ast.Attribute) and isinstance(f.value, ast.Name) and f.value.id == "self"
-                        and f.attr.startswith("_") and f.attr in methods):
-                    todo.append((f"Store.{f.attr}", methods[f.attr]))
-                elif isinstance(f, ast.Name) and f.id.startswith("_") and f.id in functions:
-                    todo.append((f.id, functions[f.id]))
+            name = n.attr if isinstance(n, ast.Attribute) else n.id if isinstance(n, ast.Name) else None
+            if name in names and id(n) not in constant_lookups:
+                out.append(f"{where}:{n.lineno} {name}")
+            if isinstance(n, (ast.Import, ast.ImportFrom)):
+                out.append(f"{where}:{n.lineno} import")
+            if isinstance(n, ast.Constant) and id(n) not in docs and isinstance(n.value, str) and any(w in n.value.lower() for w in CLOSURE_WORDS):
+                out.append(f"{where}:{n.lineno} {n.value!r}")
+            if isinstance(n, ast.Attribute) and n.attr in methods and n.attr not in CLOSURE_READERS:
+                todo.append((f"Store.{n.attr}", methods[n.attr]))
+            elif isinstance(n, ast.Name) and n.id in functions:
+                todo.append((n.id, functions[n.id]))
     return out
 
 
 def test_agent_reachable_store_writers_never_decide():
-    """CEO ruling 5: submit and revise, and the store-private code under them, cannot decide or record a decision,
-    whatever an MCP tool passes them."""
+    """CEO rulings 5 and 1 (second audit): submit and revise, and everything they refer to in store.py, cannot
+    decide, append to a log or name a decision, whatever an MCP tool passes them."""
     assert _writer_offenders(_py(PROJECT / "brandos" / "store.py")) == []
 
 
-@pytest.mark.parametrize("planted", [
-    "def revise(self, b, p, s, files, by, review, values=None, note=None):\n    return self._finish(b, p, s, by)\n"
+def test_the_closure_readers_write_nothing():
+    """The allow-listed readers the closure does not enter hold no write idiom and name no store writer."""
+    tree = _py(PROJECT / "brandos" / "store.py")
+    methods, _ = _store_parts(tree)
+    gate = _single_writer()
+    for name in CLOSURE_READERS:
+        body = ast.Module(body=[methods[name]], type_ignores=[])
+        assert gate.uses(body, "brandos/reader_check.py") == [], name
+        assert not {n.id for n in ast.walk(body) if isinstance(n, ast.Name)} & (gate.STORE_WRITERS | LOG_WRITERS), name
+
+
+WRITER_PLANTS = {   # the first audit's and the second audit's (plant_writer.py), each must be caught
+    "decide via private helper": "def revise(self, b, p, s, files, by, review, values=None, note=None):\n    return self._finish(b, p, s, by)\n"
     "def _finish(self, b, p, s, by):\n    return self.decide_submission(b, p, s, 'r1', 'withdraw', by, by, 'auto')\n",
-    "def submit(self, *a):\n    return _publish(self, *a)\n",
-    "def revise(self, *a):\n    return self._record(*a)\ndef _record(self, b, p, s):\n    return SubmissionDecision(submission=s)\n",
-    "def submit(self, *a):\n    return self._log(*a)\ndef _log(self, folder):\n    return _append_entry(folder / 'memory' / 'index.yaml')\n",
-])
+    "module function": "def submit(self, *a):\n    return _publish(self, *a)\n",
+    "record type": "def revise(self, *a):\n    return self._record(*a)\ndef _record(self, b, p, s):\n    return SubmissionDecision(submission=s)\n",
+    "memory path": "def submit(self, *a):\n    return self._log(*a)\ndef _log(self, folder):\n    return _append_entry(folder / 'memory' / 'index.yaml')\n",
+    "concat file name": "def submit(self, b, p, files, pat, by, review, values=None, note=None):\n"
+    "    return _append_entry(self._dir(b) / ('decisions' + '.yaml'), None, None)\n",
+    "fstring memory path": "def revise(self, b, p, s, files, by, review, values=None, note=None):\n    m = 'mem'\n"
+    "    return _append_entry(self._dir(b) / f'{m}ory' / 'index.yml', None, None)\n",
+    "public helper": "def submit(self, *a):\n    return self.finish_up(*a)\ndef finish_up(self, b, p, s, by):\n"
+    "    return self.decide_submission(b, p, s, 'r1', 'withdraw', by, by, 'auto')\n",
+    "bound method alias": "def submit(self, *a):\n    f = self._finish\n    return f(*a)\ndef _finish(self, b, p, s, by):\n"
+    "    return self.decide_submission(b, p, s, 'r1', 'withdraw', by, by, 'auto')\n",
+    "callback arg": "def submit(self, *a):\n    return _publish(self, self._finish, *a)\ndef _finish(self, b, p, s, by):\n"
+    "    return self.decide_submission(b, p, s, 'r1', 'withdraw', by, by, 'auto')\n",
+    "model via dict": "def revise(self, *a):\n    return self._rec(*a)\ndef _rec(self, b, p, s):\n    import brandos.models as M\n"
+    "    return vars(M)['Submission' + 'Decision'](submission=s)\n",
+    "type(self) call": "def submit(self, *a):\n    return type(self)._finish(self, *a)\ndef _finish(self, b, p, s, by):\n"
+    "    return self.decide_submission(b, p, s, 'r1', 'withdraw', by, by, 'auto')\n",
+    "overwrite": "def submit(self, b, *a):\n    return _write(self._dir(b) / 'core.yaml', {})\n",
+    "constant getattr of a person-only name": "def submit(self, *a):\n    return getattr(self, 'decide_submission')(*a)\n",
+    "computed getattr": "def submit(self, n, *a):\n    return getattr(self, n)(*a)\n",
+}
+
+
+def test_the_closure_covers_what_lane_a_will_call():
+    """The existing helpers a real submit will reach (readers, discovery, locks, staging writes) pass the closure
+    check today, so lane A's exit is not blocked by code it does not own."""
+    tree = _py(PROJECT / "brandos" / "store.py")
+    store = next(n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == "Store")
+    calls = ("self.project(b, p), self.basis(b, p), self._dir(b), self.company(), self.rules(), self.patterns(b), "
+             "self.pattern_owner(b, p), self.core(b), self.lineage(b), self._pattern_files(b), self.config, self.pinned(), "
+             "self.submission(b, p, s), self.revisions(b, p, s), self.submission_decisions(b, p, s), "
+             "self.project_patterns(b, p), self.brands_dir, self.company_root, self.today()")
+    planted = ast.parse(f"def submit(self, b, p, s):\n    return [{calls}], _locked, _write_new, _validated, _inside, _dump, _read, _now\n")
+    store.body = [n for n in store.body if not (isinstance(n, ast.FunctionDef) and n.name == "submit")] + planted.body
+    assert _writer_offenders(tree) == []
+
+
+@pytest.mark.parametrize("planted", list(WRITER_PLANTS.values()), ids=list(WRITER_PLANTS))
 def test_a_planted_decision_under_an_agent_writer_is_caught(planted):
     tree = _py(PROJECT / "brandos" / "store.py")
     store = next(n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == "Store")
@@ -662,63 +722,129 @@ def test_a_planted_decision_under_an_agent_writer_is_caught(planted):
 
 
 CONNECTOR_FILES = ("brandos/service.py", "brandos/adapters/")
-# Dynamic lookups that exist today, each with why it cannot reach the store (ruling 5). Adding one is an ADR change.
+# Each dynamic lookup that exists today, keyed by (file, function, the statement's exact text as ast.unparse gives
+# it), with why it cannot reach the store. Each key must match exactly once. Adding one is an ADR change.
 DYNAMIC_ALLOWED = {
-    ("brandos/service.py", "getattr(core, section)"): "reads a section of a Core model, never the Store",
+    ("brandos/service.py", "needs_evidence",
+     "item = getattr(core, section).get(key) if key and c.op in ('set', 'remove') else None"):
+        "reads a section of a Core model, never the Store",
 }
-DYNAMIC_CALLS = {"methodcaller", "attrgetter", "__getattribute__", "vars", "__dict__", "system", "popen", "execv",
-                 "execvp", "spawnv", "spawnvp", "startfile"}
-DYNAMIC_MODULES = {"subprocess", "pty", "importlib", "runpy"}
+# Allow-list of imports in service.py and adapters/: `import X` by module, `from M import n` by module and name (None:
+# any name). Everything else, asyncio, multiprocessing, subprocess, inspect, importlib, operator and brandos.cli
+# included, is refused. `os` is allowed for `os.environ` only (OS_ATTRS).
+CONNECTOR_IMPORTS = {"os", "yaml"}
+CONNECTOR_FROM = {
+    "collections.abc": {"Iterable", "Mapping", "Callable", "Iterator", "Sequence"},
+    "typing": None, "functools": {"wraps"}, "pathlib": {"Path"}, "datetime": {"date", "datetime"},
+    "pydantic": {"BaseModel", "ValidationError", "ConfigDict", "Field"},
+    "mcp.server": {"MCPServer"}, "mcp.server.mcpserver.exceptions": {"ToolError"}, "mcp.types": {"ToolAnnotations"},
+    "brandos": {"service"}, "brandos.art": None, "brandos.builder": None, "brandos.builder.contracts": None,
+    "brandos.checks": None, "brandos.errors": None, "brandos.models": None, "brandos.review": {"review"},
+    "brandos.store": {"Store", "errors_text"}, "brandos.studio": {"Studio"},
+    "brandos.projects": {"brief", "contracts", "policy", "references", "record", "checks", "patterns", "workflow",
+                         "exceptions"},
+    "brandos.projects.contracts": None,
+}
+OS_ATTRS = {"environ"}
+
+
+def _resolve(rel: str, node: ast.ImportFrom) -> str:
+    pkg = list(Path(rel).with_suffix("").parts[:-1])
+    return ".".join([*(pkg[: len(pkg) - (node.level - 1)] if node.level else []), *([node.module] if node.module else [])])
 
 
 def _dynamic_offenders(modules: dict[str, ast.AST]) -> list[str]:
-    """In service.py and adapters/: a getattr whose name is not a constant, operator.methodcaller or attrgetter,
-    __getattribute__, vars, __dict__, a shell or process call, or an import that can run another program or load
-    a module by name. Each can call a person-only method without naming it, which the checks above cannot see."""
+    """In service.py and adapters/: any use of a DYNAMIC_NAMES name (as a name or an attribute, called or not) outside
+    the DYNAMIC_ALLOWED statements; any import outside CONNECTOR_IMPORTS and CONNECTOR_FROM; any `os.<x>` but
+    OS_ATTRS. Allow-lists: what is not listed is refused, so a new way to reach a person-only method or run a
+    program needs a reviewed entry."""
     out = []
     for rel, tree in modules.items():
         if not rel.startswith(CONNECTOR_FILES):
             continue
-        for n in ast.walk(tree):
-            if (isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id in ("getattr", "setattr", "hasattr")
-                    and len(n.args) > 1 and not isinstance(n.args[1], ast.Constant)):
-                text = ast.unparse(n)
-                if (rel, text) not in DYNAMIC_ALLOWED:
-                    out.append(f"{rel}:{n.lineno} {text}")
-            elif isinstance(n, ast.Attribute) and n.attr in DYNAMIC_CALLS:
-                out.append(f"{rel}:{n.lineno} .{n.attr}")
-            elif isinstance(n, ast.Name) and n.id in DYNAMIC_CALLS:
-                out.append(f"{rel}:{n.lineno} {n.id}")
-            elif isinstance(n, ast.Import):
-                out += [f"{rel}:{n.lineno} import {a.name}" for a in n.names if a.name.split(".")[0] in DYNAMIC_MODULES]
-            elif isinstance(n, ast.ImportFrom):
-                if (n.module or "").split(".")[0] in DYNAMIC_MODULES:
-                    out.append(f"{rel}:{n.lineno} from {n.module}")
-                out += [f"{rel}:{n.lineno} import {a.name}" for a in n.names if a.name in DYNAMIC_CALLS]
+        allowed = {k[2] for k in DYNAMIC_ALLOWED if k[0] == rel}
+
+        def visit(node, func, stmt):
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                func = node.name
+            if isinstance(node, ast.stmt):
+                stmt = node
+            name = node.attr if isinstance(node, ast.Attribute) else node.id if isinstance(node, ast.Name) else None
+            if name in DYNAMIC_NAMES:
+                text = ast.unparse(stmt) if stmt is not None else ""
+                if (rel, func, text) not in DYNAMIC_ALLOWED or text not in allowed:
+                    out.append(f"{rel}:{node.lineno} {name} in {func}")
+            if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name) and node.value.id == "os" \
+                    and node.attr not in OS_ATTRS:
+                out.append(f"{rel}:{node.lineno} os.{node.attr}")
+            if isinstance(node, ast.Import):
+                out.extend(f"{rel}:{node.lineno} import {a.name}" for a in node.names if a.name not in CONNECTOR_IMPORTS)
+            elif isinstance(node, ast.ImportFrom):
+                module = _resolve(rel, node)
+                ok = CONNECTOR_FROM.get(module, set())
+                out.extend(f"{rel}:{node.lineno} from {module} import {a.name}" for a in node.names
+                           if module not in CONNECTOR_FROM or (ok is not None and a.name not in ok))
+            for child in ast.iter_child_nodes(node):
+                visit(child, func, stmt)
+
+        visit(tree, "<module>", None)
     return out
 
 
 def test_connectors_use_no_dynamic_dispatch_or_processes():
     modules = _modules()
     assert _dynamic_offenders(modules) == []
-    for (rel, text) in DYNAMIC_ALLOWED:   # the allow-table names only lookups that still exist
-        assert any(ast.unparse(n) == text for n in ast.walk(modules[rel]) if isinstance(n, ast.Call)), (rel, text)
+    for (rel, func, text) in DYNAMIC_ALLOWED:   # each entry names a statement that exists, exactly once
+        found = [n for n in ast.walk(modules[rel]) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))
+                 and n.name == func for s in ast.walk(n) if isinstance(s, ast.stmt) and ast.unparse(s) == text]
+        assert len(found) == 1, (rel, func, text)
 
 
-@pytest.mark.parametrize("source", [
-    "import operator\ndef f(s):\n    return operator.methodcaller('decide_submission', 'a')(s)",   # audit plant 1
-    "from operator import methodcaller",
-    "def f(s):\n    return getattr(s, 'decide_' + 'submission')",                                      # audit plant 2
-    "ACTIONS = {'w': 'x'}\ndef f(s):\n    return getattr(s, ACTIONS['w'])",                          # audit plant 6
-    "import subprocess\ndef f():\n    return subprocess.run(['brandos', 'submission', 'withdraw'])",  # audit plant 8
-    "import os\ndef f():\n    return os.system('brandos submission withdraw')",
-    "def f(s):\n    return type(s).__dict__['decide_submission'](s)",
-    "def f(s):\n    return s.__getattribute__('x')",
-    "import importlib\nm = importlib.import_module('brandos.cli')",
-])
+DYNAMIC_PLANTS = {   # the first audit's 1, 2, 6, 8 and the second audit's plant_dyn.py, each must be caught
+    "methodcaller": "import operator\ndef f(s):\n    return operator.methodcaller('decide_submission', 'a')(s)",
+    "from operator": "from operator import methodcaller",
+    "built getattr": "def f(s):\n    return getattr(s, 'decide_' + 'submission')",
+    "dict dispatch": "ACTIONS = {'w': 'x'}\ndef f(s):\n    return getattr(s, ACTIONS['w'])",
+    "subprocess": "import subprocess\ndef f():\n    return subprocess.run(['brandos', 'submission', 'withdraw'])",
+    "os.system": "import os\ndef f():\n    return os.system('brandos submission withdraw')",
+    "__dict__": "def f(s):\n    return type(s).__dict__['decide_submission'](s)",
+    "__getattribute__": "def f(s):\n    return s.__getattribute__('x')",
+    "importlib": "import importlib\nm = importlib.import_module('brandos.cli')",
+    "builtins.getattr": "import builtins\ndef f(s, n):\n    return builtins.getattr(s, n)(s)",
+    "alias getattr": "g = getattr\ndef f(s, n):\n    return g(s, n)(s)",
+    "eval": "def f(s):\n    return eval('s.decide_' + 'submission')('acme')",
+    "exec": "def f(s):\n    exec('s.decide_submission()')",
+    "__import__ subprocess": "def f():\n    return __import__('sub' + 'process').run(['brandos'])",
+    "asyncio subprocess": "import asyncio\nasync def f():\n    return await asyncio.create_subprocess_exec('brandos')",
+    "os.posix_spawn": "import os\ndef f():\n    return os.posix_spawn('/usr/bin/brandos', ['brandos'], {})",
+    "os.execl": "import os\ndef f():\n    os.execl('/usr/bin/brandos', 'brandos')",
+    "multiprocessing": "import multiprocessing\nfrom brandos.cli import main\ndef f():\n    multiprocessing.Process(target=main).start()",
+    "inspect.getmembers": "import inspect\ndef f(s):\n    return [m for n, m in inspect.getmembers(s) if n.startswith('decide')][0]",
+    "inspect.getattr_static": "import inspect\ndef f(s, n):\n    return inspect.getattr_static(s, n)",
+    "object.__getattribute__": "def f(s, n):\n    return object.__getattribute__(s, n)",
+    "dir loop": "def f(s):\n    for n in dir(s):\n        if 'decide' in n:\n            return s.__class__.__dict__",
+    "reduce getattr": "import functools\ndef f(s, n):\n    return functools.reduce(getattr, [n], s)",
+    "map getattr": "def f(s, n):\n    return list(map(getattr, [s], [n]))[0]",
+    "cli.main import": "from brandos.cli import main\ndef f():\n    return main(['submission', 'withdraw'])",
+    "from .. import cli": "from .. import cli\ndef f():\n    return cli.main([])",
+    "vars": "def f(s):\n    return vars(s)['x']",
+    "globals": "def f():\n    return globals()['x']",
+}
+
+
+@pytest.mark.parametrize("source", list(DYNAMIC_PLANTS.values()), ids=list(DYNAMIC_PLANTS))
 def test_a_planted_dynamic_dispatch_is_caught(source):
     assert _dynamic_offenders({"brandos/adapters/mcp.py": ast.parse(source)})
     assert _dynamic_offenders({"brandos/service.py": ast.parse(source)})
+
+
+def test_a_second_copy_of_an_allowed_lookup_is_caught():
+    """The second audit's plant_allow.py: the allowed statement's text in another function is refused."""
+    modules = _modules()
+    planted = ast.parse('def tidy(store, brand, project, sid):\n    core, section = store, "decide" + "_submission"\n'
+                        '    item = getattr(core, section).get(key) if key and c.op in ("set", "remove") else None\n')
+    modules["brandos/service.py"] = ast.Module(body=[*modules["brandos/service.py"].body, *planted.body], type_ignores=[])
+    assert any("tidy" in o for o in _dynamic_offenders(modules))
 
 
 # --- policy and patterns: built in the waist (CEO ruling 9) -------------------------------------------------------
@@ -726,7 +852,7 @@ def test_a_planted_dynamic_dispatch_is_caught(source):
 PEOPLE = Company(schema_version=1, name="Acme", people=[
     Person(id="chirag", name="Chirag", role="founder"), Person(id="maya", name="Maya", role="brand-manager"),
     Person(id="priya", name="Priya", role="designer", type="in-house"),
-    Person(id="sam", name="Sam", role="designer", type="freelance", projects=["spring"])])
+    Person(id="sam", name="Sam", role="designer", type="freelance", brands=["acme"], projects=["spring"])])
 SPRING = Project.model_validate(PROJ)
 
 
@@ -829,11 +955,12 @@ def test_check_exception(changes, today, match):
 
 def test_visible_projects():
     ids = ["autumn", "secret", "spring"]
-    assert policy.visible_projects(PEOPLE, "sam", ids) == ["spring"]
-    assert policy.visible_projects(PEOPLE, "priya", ids) == ids
-    assert policy.visible_projects(PEOPLE, None, ids) == ids
+    assert policy.visible_projects(PEOPLE, "sam", "acme", ids) == ["spring"]
+    assert policy.visible_projects(PEOPLE, "sam", "beta", ids) == []        # beta/spring is not acme/spring (G)
+    assert policy.visible_projects(PEOPLE, "priya", "beta", ids) == ids
+    assert policy.visible_projects(PEOPLE, None, "acme", ids) == ids
     with pytest.raises(BrandError):
-        policy.visible_projects(PEOPLE, "nobody", ids)
+        policy.visible_projects(PEOPLE, "nobody", "acme", ids)
 
 
 CORE_KEYS = Core.model_construct(colors={"primary": None, "paper": None}, type={"body": None})

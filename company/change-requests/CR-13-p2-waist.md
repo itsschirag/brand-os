@@ -101,13 +101,24 @@ append-only). ADR-002 (one schema), ADR-006 (single writer), ADR-012 to ADR-023 
 | 4 mutants | golden tests for m01-m06, m09-m12; lane A exit owns all | throwaway kernel run (spec Part 2, Wave 0) |
 | 5 negative space | writer closure, dynamic-dispatch check, exact tool set | waist `test_agent_reachable_store_writers_never_decide`, `test_connectors_use_no_dynamic_dispatch_or_processes`; golden `test_mcp_adds_five_read_tools_and_submit_work` |
 | 6 file safety | ADR-016 steps 1-5 | golden `test_a_hard_link_a_fifo_or_a_linked_folder_is_refused` |
-| 7 clone merges | loaders keep the first; validate reports | golden clone-merge tests |
+| 7 clone merges | loaders return every entry; exception ids by first entry; memory duplicates withheld; validate reports | golden clone-merge tests |
 | 8 references | `pattern_source`; `pick_references(..., source, company, person)` | golden `test_D_...`, access test |
 | 9 lane dependencies | `policy.py`, `patterns.merge_patterns` built | waist policy and merge tests |
 | 10 who may | `contracts.MANAGE_BY`, `policy.may_manage`, `new_project(created_by)` | waist `test_may_manage_reads_the_table`, `test_store_names_no_role`; golden `test_who_may_create_or_change_a_project` |
 | 11 validate | `check_submission` re-checks deciders | golden `test_validate_rechecks_who_decided` |
 | 12 not_built | lane A removes it | golden `test_the_waist_stub_helper_is_gone` |
 | 13 staging | `<company root>/.brandos-tmp/` | golden `test_staging_is_outside_every_record_tree`, `test_init_ignores_the_staging_folder` |
+
+## Second audit of 48dc51b (SHIP-WITH-FIXES): what this CR now also carries
+- `brandos/models.py`: `SubmissionDecision.decider_role` (a `Role`, written by the kernel at decision time; optional
+  only so a hand-written entry loads), `StoredReview.references_withheld`.
+- `brandos/store.py` (docstrings only, stubs unchanged): `memory` returns every entry; `decide_submission` records
+  `decider_role` and repairs memory only for decisions `policy.decision_problem` passes.
+- `brandos/projects/policy.py` (frozen, built in the waist): `visible_projects(company, person, brand, projects)`
+  scoped by `Person.brands`; new `decision_problem`. `contracts.Picked`; `pick_references` takes `brand` and
+  returns `Picked`.
+- Tests: negative space rewritten as allow-lists; golden sequences E and F and the m25, m26, m28, m29 killers. The
+  item-by-item table is in spec Part 2, "Second audit response".
 
 ## Blast radius
 - Readers of `models.py`: every module; the change is additive, so no existing import or dump changes. Old records

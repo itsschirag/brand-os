@@ -1499,9 +1499,9 @@ class Store:
 
     def memory(self, brand: str) -> list[MemoryEntry]:
         """<brand>/memory/index.yaml entries, oldest first; empty when there is none (FR-P2-15). The brand's own
-        memory only: a sub-brand does not read its parent's (ADR-019). A second entry for one (project, submission)
-        (a clone merge) never stops the read or a review: the first is returned, the rest are dropped here and
-        reported by validate (ADR-015)."""
+        memory only: a sub-brand does not read its parent's (ADR-019). Every entry is returned: a second entry for one
+        (project, submission) (a clone merge) never stops the read or a review; references.pick_references withholds
+        that submission and validate reports it (ADR-015)."""
         return not_built("lane A: Store.memory")
 
     def basis(self, brand: str, project: str) -> Basis:
@@ -1551,9 +1551,11 @@ class Store:
         unless it is the latest, so a revision added after they looked is never decided. Under the lock: the
         transition from contracts.TRANSITIONS (workflow.after), the person (workflow.may_act with every revision:
         a decider who submitted any revision is refused), staleness against the latest revision's review basis (workflow.stale; refused unless
-        accept_stale, which records `current`), then the decision is appended; a final approved or rejected decision
-        then appends its memory entry. Memory entries missing for earlier final decisions are appended first (the
-        repair of an interrupted decision, ADR-014)."""
+        accept_stale, which records `current`), then the decision is appended with the decider's role in company.yaml
+        now (`decider_role`); a final approved or rejected decision then appends its memory entry. Memory entries
+        missing for earlier final decisions are appended first (the repair of an interrupted decision, ADR-014), but
+        only for a decision policy.decision_problem passes: a hand-written or invalid decision is never repaired into
+        memory (validate reports it)."""
         return not_built("lane A: Store.decide_submission")
 
     def add_exception(self, brand: str, project: str, rule: str, owner: str, reason: str, until: str,

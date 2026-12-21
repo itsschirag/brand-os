@@ -135,7 +135,8 @@ logins and real access control (Phase 10), email.
 
 ## Part 2 - Build readiness
 _Architect pass: 2026-12-21, branch `task/p2-waist`; revised the same day for the audit HALT on 7f70178 (see
-"Audit HALT response" below). Decisions: `company/adr/ADR-012` to `ADR-024` (proposed). CR:
+"Audit HALT response" below) and again for the second audit of 48dc51b (SHIP-WITH-FIXES, "Second audit
+response"). Decisions: `company/adr/ADR-012` to `ADR-024` (proposed). CR:
 `company/change-requests/CR-13-p2-waist.md`. Options memo: the appendix at the end of this spec (recommended: option
 2, pure rules around a thin kernel)._
 
@@ -166,13 +167,24 @@ the named lanes merge; each was run green against the throwaway kernel, see Wave
 | 4 | golden tests let a wrong kernel through | golden tests that kill m01, m02, m03, m09, m10, m11 (and m04, m05, m06, m12, m13); lane A's exit: every mutant fails a test, kept as `tests/test_p2_kernel_mutants.py` | golden `test_withdraw_by_the_submitter_or_the_lead_only` (m01), `test_a_changed_project_patterns_file_makes_a_decision_stale` (m02), `test_a_stale_decision_is_refused_unless_accepted` (m03, m10), `test_a_paused_project_takes_no_submission` (m09), `test_an_append_keeps_a_hand_formatted_entry_and_its_comment` (m11) |
 | 5 | negative space gaps | writer closure under `submit`/`revise`; no dynamic dispatch or process call in `service.py` and `adapters/`; the exact 42 tool names; ADR-023 | waist `test_agent_reachable_store_writers_never_decide` (4 plants), `test_connectors_use_no_dynamic_dispatch_or_processes` (9 plants, the audit's 1, 2, 6 and 8 among them); golden `test_mcp_adds_five_read_tools_and_submit_work`, `test_the_tool_list_before_phase_2_is_pinned` |
 | 6 | file safety | realpath of every component, `st_nlink == 1`, `fstat` after `O_NOFOLLOW` open equal to `lstat`; ADR-016, OQ-P2-12, lane A and E exits | golden `test_a_hard_link_a_fifo_or_a_linked_folder_is_refused` |
-| 7 | a clone merge makes the brand unreadable | no cross-entry rule in `MemoryIndex`/`ExceptionLog`; loaders keep the first; validate errors with a fix; ADR-015 | golden `test_a_clone_merge_duplicate_never_makes_the_brand_unreadable`, `test_validate_reports_clone_merge_duplicates_with_a_fix`; waist GOOD duplicates |
+| 7 | a clone merge makes the brand unreadable | no cross-entry rule in `MemoryIndex`/`ExceptionLog`; loaders return every entry; exceptions use the first per id; memory duplicates fail closed (second audit, item 5); validate errors with a fix; ADR-015 | golden `test_a_clone_merge_duplicate_never_makes_the_brand_unreadable`, `test_validate_reports_clone_merge_duplicates_with_a_fix`; waist GOOD duplicates |
 | 8 | references cross projects | `pattern_source` on `MemoryEntry` and `ReferenceRef`; `pick_references(memory, project, pattern, source, company, person=None)`; `review(..., person=)`; ADR-019 | golden `test_D_a_project_pattern_takes_references_only_from_its_own_project`, `test_references_leave_out_projects_the_person_may_not_see` |
 | 9 | lanes depend on each other's merge | `policy.py` and `patterns.merge_patterns` built in the waist; wave plan restated so no exit needs another lane's merge; ADR-021 | waist `test_merge_patterns_*`, `test_check_exception`, `test_visible_projects`, lane map |
 | 10 | who may manage | `contracts.MANAGE_BY`, `policy.may_manage`; `new_project(created_by)`, `add_exception(added_by)`; no role word in store.py; ADR-024 | waist `test_may_manage_reads_the_table`, `test_store_names_no_role`; golden `test_who_may_create_or_change_a_project` |
 | 11 | validate trusts recorded deciders | `checks.check_submission` re-checks own work (error) and role (warning, OQ-P2-15) for every decision | golden `test_validate_rechecks_who_decided` |
 | 12 | `not_built` may outlive the waist | lane A removes it | golden `test_the_waist_stub_helper_is_gone` (pending A) |
 | 13 | staging inside a record tree | `<company root>/.brandos-tmp/`; `brandos init` ignores it; ADR-016 | golden `test_staging_is_outside_every_record_tree`, `test_init_ignores_the_staging_folder` (pending E) |
+
+### Second audit response (48dc51b, SHIP-WITH-FIXES)
+
+| # | Finding | Change | Test |
+|---|---|---|---|
+| 1 | deny-lists let plants through | allow-lists: in `service.py` and `adapters/` no `getattr`, `setattr`, `delattr`, `eval`, `exec`, `compile`, `__import__`, `vars`, `globals`, `locals`, `__getattribute__`, `__dict__` outside `DYNAMIC_ALLOWED` keyed by (file, function, statement text), each matched exactly once; imports only from `CONNECTOR_IMPORTS`/`CONNECTOR_FROM`; `os` only for `environ`. The writer closure enters every Store method (any receiver, called or not) and store.py function `submit`/`revise` refer to, except write-free `CLOSURE_READERS`; it refuses log appends and overwrites, record types, dynamic lookups, imports, and any string or f-string part containing "decision" or "memory"; ADR-023 | waist `test_a_planted_dynamic_dispatch_is_caught` (28 plants: all 16 of plant_dyn.py plus the first audit's), `test_a_second_copy_of_an_allowed_lookup_is_caught` (plant_allow.py), `test_a_planted_decision_under_an_agent_writer_is_caught` (14 plants: all 7 of plant_writer.py), `test_the_closure_readers_write_nothing`, `test_the_closure_covers_what_lane_a_will_call`. The three audit scripts, run unchanged, report every plant CAUGHT |
+| 2 | the memory repair launders decisions | `SubmissionDecision.decider_role` recorded at decision time; `policy.decision_problem` (built in the waist) used by the repair and by validate; the repair skips any decision it refuses; validate errors on own work, a missing role, or a non-decider role, and warns only on a valid role changed since; ADR-014, ADR-017, OQ-P2-15 | golden `test_F_a_hand_written_self_approval_is_never_repaired_into_memory`, `test_a_decision_records_the_deciders_role`, `test_validate_rechecks_who_decided` (3 cases), `test_validate_only_warns_when_a_valid_deciders_role_changed_since` |
+| 3 | sibling mutants | golden tests for m25, m26, m28, m29 | golden `test_m25_...`, `test_m26_...`, `test_m28_...`, `test_m29_...`; fresh mutant run below (Wave 0) |
+| 4 | wave plan not provable per lane | each lane's mutants in its exit; the full set plus golden is the integrator's Wave 1 gate in `tests/test_p2_kernel_mutants.py`; C's tests fake the Store readers from their pinned docstrings; ADR-021 | the wave plan below |
+| 5 | duplicate memory entries pick a winner | fail closed: `Store.memory` returns every entry, `pick_references` withholds a doubled submission (`contracts.Picked.withheld`, `StoredReview.references_withheld`), validate errors; ADR-015 | golden `test_E_clones_that_decided_differently_give_no_reference`, `test_a_clone_merge_duplicate_never_makes_the_brand_unreadable` |
+| 6 | freelancer scope ignores the brand | `policy.visible_projects(company, person, brand, projects)`: freelance and agency see nothing of a brand outside `Person.brands`; `pick_references` takes `brand`; the validate docstring now matches its three cases | waist `test_visible_projects` (sequence G); golden `test_a_freelancer_sees_only_assigned_projects` (beta) |
 
 ### Known hazards
 - **The brand lock is shared.** Every project write takes the lock of the brand folder that holds the project, the
@@ -206,7 +218,8 @@ the named lanes merge; each was run green against the throwaway kernel, see Wave
 - **Exceptions are data a person can write by hand.** Every use re-checks the rule's level and the pattern's lock
   (ADR-020); `validate` reports an exception that may not apply.
 - **Clone merges.** git merges two appended entries "keep both" without a conflict. No schema rule spans entries of
-  the memory index or an exception log; loaders keep the first and `validate` reports the rest (ADR-015).
+  the memory index or an exception log; an exception id counts by its first entry, a doubled memory entry is
+  withheld from references, and `validate` reports both (ADR-015).
 - **review returns a dict, the store keeps a model.** `StoredReview` (ADR-022) is the persisted shape;
   `record.stored_review` converts; both sides are lane C's. A new review field reaches records only by a models.py CR.
 - **The brandos version is not single-sourced.** `importlib.metadata.version("brandos")` reports 0.1.0 in the dev
@@ -250,7 +263,8 @@ Modules interact through these three surfaces and nothing else.
    `Staleness`. Built in the waist (integrator, frozen; lanes consume them, CEO ruling 9):
    - `policy`: `person_of(company, person)`, `may_manage(company, person, act, project=None)`,
      `exception_problem(exception, rules, patterns, pattern=None) -> str | None`, `check_exception(exception, rules,
-     patterns, company, today)`, `visible_projects(company, person, projects)`.
+     patterns, company, today)`, `visible_projects(company, person, brand, projects)`,
+     `decision_problem(company, decision, submission, revisions, project) -> str | None`.
    - `patterns`: `merge_patterns(brand, project, project_id, core, rule_ids)`.
    Pure-function seams (stubs, signatures pinned by `tests/test_p2_waist.py::test_p2_seam_signatures`):
    - `workflow` (A): `state_of(revisions, decisions)`, `after(state, action)`, `may_submit(company, person, project)`,
@@ -260,7 +274,7 @@ Modules interact through these three surfaces and nothing else.
      rules, patterns) -> Applied`.
    - `checks` (B): `check_project(project, history, exceptions, company, today, rules, patterns)`,
      `check_submission(submission, revisions, decisions, hashes, company)`, `check_memory(entries, decisions)`.
-   - `references` (C): `pick_references(memory, project, pattern, source, company, person=None)`.
+   - `references` (C): `pick_references(memory, brand, project, pattern, source, company, person=None) -> Picked`.
    - `record` (C): `stored_review(result) -> StoredReview`.
    - `brief` (C): `brief_md(core, lineage, project, patterns, work)`, `brief_html(...)` same arguments.
 3. **Kernel** - `brandos/store.py` (ADR-006, ADR-013, ADR-014, ADR-016, ADR-017, ADR-018): the only writer.
@@ -333,7 +347,7 @@ Seams each lane guarantees upstream (and may assume downstream only from the wai
   `policy.may_manage` run in the kernel under the lock; a decision names the latest revision or is refused;
   `submit`/`revise` refuse a review whose `pattern` or `basis` is not current; a decision appends before its memory
   entry (with `pattern_source`) and a missing memory entry is appended before the next decision; readers return
-  records sorted by number, and `memory` keeps the first entry per submission; no link is followed below the brand
+  records sorted by number, and `memory` returns every entry; no link is followed below the brand
   folder or in a submitted path; staging is under `.brandos-tmp/`; no stub and no `not_built` is left.
 - B guarantees: `apply_exceptions` returns as many findings as it got, in order, none dropped, re-labelling only
   covered warnings, never applying an exception `policy.exception_problem` refuses (it lists it in `not_applied`);
@@ -358,39 +372,46 @@ integration, never as a lane's exit. E needs A, B and C merged.
 Every criterion is green on `main` (the CEO's ladder on integrated main) before the next wave's leads spawn.
 
 **Wave 0 - the waist (architect; this branch).**
-- W0-1 `tests/test_p2_waist.py` green (204 tests): existing models keep their fields; every Phase 2 record
+- W0-1 `tests/test_p2_waist.py` green (237 tests): existing models keep their fields; every Phase 2 record
   round-trips (clone-merge duplicates included) and refuses 47 bad inputs; the append-only prefix property for
   all four log models; the transition table is the schema's vocabulary, final states have no outgoing pair
   (generated complement), every state is reachable and every non-final state can end, revisions only from open and
-  changes-requested; 42 seam signatures; every `brandos/projects/` file has an owner; `policy` and
+  changes-requested; 43 seam signatures; every `brandos/projects/` file has an owner; `policy` and
   `merge_patterns` behave as documented; `MANAGE_BY` names only roles and the lead and store.py names no role;
-  negative space: no MCP tool reaches a Phase 2 person-only method (call graph, a planted decision goes red), no
-  tool is named like a person operation, only store.py and cli.py name the five person-only methods (three plants),
-  `submit`/`revise` and the store-private code under them never decide (four plants), `service.py` and `adapters/`
-  use no dynamic dispatch or process call (nine plants), no projects module writes a file, names a mutator or
+  negative space, all allow-lists: no MCP tool reaches a Phase 2 person-only method (call graph, a planted decision
+  goes red), no tool is named like a person operation, only store.py and cli.py name the five person-only methods
+  (three plants), the writer closure of `submit`/`revise` never decides (14 plants, a lane-A coverage check, a
+  write-free proof of its readers), `service.py` and `adapters/` hold no dynamic lookup, process call or unlisted
+  import (28 plants and a second copy of the allowed lookup), no projects module writes a file, names a mutator or
   reaches a connector, projects modules import only the allow-table (13 plants), models.py does no I/O.
 - W0-2 the existing tests pass unchanged.
-- W0-3 `tests/test_golden_p2.py` collected: 64 tests `@pending`, 2 passing (the fixture; the pinned pre-Phase-2
+- W0-3 `tests/test_golden_p2.py` collected: 74 tests `@pending`, 2 passing (the fixture; the pinned pre-Phase-2
   tool list).
 - W0-4 gates green on this branch: tests, models, agents-sync, no-mcp, single-writer, seams, trace-p0, golden-p0,
   trace-bb, golden-bb.
 - W0-5 ADR-012 to ADR-024 accepted by the CEO; CR-13 approved and its registry delta applied.
-- **Wave 0 acceptance (kernel sufficiency), re-run on the revised waist:** a throwaway kernel written only against
-  the waist (store methods, `workflow`, `active_exceptions`/`apply_exceptions`, `pick_references`, `stored_review`
-  and a `review(project=, person=)` wrapper over the real `policy` and `merge_patterns`; about 330 lines,
-  monkeypatched in, not committed) passes every golden test that needs no lane-E surface (53 of the 64 pending with
-  `--runxfail`). It fails only the 11 that need `service.py`, the CLI, `validate`, the MCP tools, `scaffold`'s
-  `.gitignore`, or lane A's removal of `not_built`. Then 24 mutants of that kernel (the audit's m01-m16 and eight
-  for the rulings: no revision check, cross-project references, no access filter, an exception ignoring the lock, a
-  duplicate memory entry raising, a hard link followed, staging in the record tree, anyone changing a project) were
-  run against the golden file: 22 of 24 fail at least one golden test, each of m01, m02, m03, m09, m10 and m11 among them. The survivors (m07 lexical ids, which needs ten submissions; m08 no lock in a decision, which needs a concurrency harness) need a concurrency, 10-submission or lane-E
-  harness and go to lane A's exit (`tests/test_p2_kernel_mutants.py`) or lane E's.
+- **Wave 0 acceptance (kernel sufficiency), re-run after the second audit, after the last edit to the golden
+  file:** a throwaway kernel written only against the waist (store methods with the ADR-014 repair through
+  `policy.decision_problem`, `workflow`, `active_exceptions`/`apply_exceptions`, `pick_references`, `stored_review`
+  and a `review(project=, person=)` wrapper over the real `policy` and `merge_patterns`; about 350 lines,
+  monkeypatched in, not committed) passes every golden test that needs no lane-E surface (60 of the 74 pending with
+  `--runxfail`). It fails only the 14 that need `service.py`, the CLI, `validate`, the MCP tools, `scaffold`'s
+  `.gitignore`, or lane A's removal of `not_built`. Then 33 mutants of that kernel were run against the final golden
+  file: m01-m16 (first audit), m17-m24 (first HALT rulings), m25-m31 (second audit), m32 (the repair trusts every
+  decision) and m33 (no `decider_role` recorded). Result: 31 of 33 fail at least one golden test that passes on the unmutated
+  kernel, each with the test written for it (m01, m02, m03, m09, m10, m11, m25, m26, m28, m29, m32 and m33 among
+  them; m27 and m21 by sequence E and the clone-merge test). Survivors: m07 (lexical ids, needs ten submissions)
+  and m08 (no lock in a decision, needs a concurrency harness); both are lane A's exit and the integrator's
+  mutant gate.
 
 **Wave 1 - lanes A, B, C in parallel.** Each lane proves its exit on its own branch, with its own tests, against
-the waist only. Golden tests are integration evidence, never a lane's exit criterion.
+the waist only. Golden tests are integration evidence, never a lane's exit criterion. Each lane's exit includes
+the mutants of its own code, each failing at least one of that lane's own tests: kernel mutants (m01-m12, m15-m17,
+m21-m26, m30-m33) are A's, `active_exceptions`/`apply_exceptions` mutants (m20, m28, m29) are B's, review and
+reference mutants (m13, m14, m18, m19, m27) are C's.
 - A exits when: `tests/test_projects_store.py` proves, on a main brand and a sub-brand: every reader on a missing,
-  linked or id-mismatched record raises BrandError naming the file; `memory` keeps the first entry per submission
-  and `exception_log` returns a duplicate id without raising; `new_project` refuses a creator outside
+  linked or id-mismatched record raises BrandError naming the file; `memory` and `exception_log` return every entry,
+  duplicates included, without raising; `new_project` refuses a creator outside
   `MANAGE_BY["create-project"]`, unknown people, an existing id and a company without company.yaml;
   `change_project` refuses a person who is neither the lead nor a decider, raises the version by one, appends the
   change with the whole record, refuses an update that sets nothing new and a field outside `ProjectField`;
@@ -403,14 +424,14 @@ the waist only. Golden tests are integration evidence, never a lane's exit crite
   publish is one directory rename from there; a file that grows while read is refused at the limit; the recorded
   sha256 is of the stored bytes; ids s1..s10 sort by number; the lock is not held while copying (a concurrent
   `approve` on the same brand completes while a submit's copy is paused); `decide_submission` refuses a revision
-  that is not the latest and a decider who made any revision, appends before memory (the entry carries
-  `pattern_source`), and a crash between the two (patch `_append_entry` to raise on the memory index once) is
-  repaired by the next decision with one memory entry; `add_exception` and `end_exception` refuse a person outside
+  that is not the latest and a decider who made any revision, records `decider_role`, appends before memory (the
+  entry carries `pattern_source`), and a crash between the two (patch `_append_entry` to raise on the memory index
+  once) is repaired by the next decision with one memory entry, while a hand-written decision that
+  `policy.decision_problem` refuses is never repaired; `add_exception` and `end_exception` refuse a person outside
   `MANAGE_BY` and an exception `policy.check_exception` refuses; every log keeps its old bytes as a prefix after
   each write, a hand-formatted entry with a comment included. `tests/test_projects_workflow.py` covers each function
-  against the table (generated complement included). `tests/test_p2_kernel_mutants.py` (like
-  `tests/test_testset_mutants.py`) plants every mutant in the audit's `mutate.py` (m01-m16) and the eight above
-  into the real kernel, and each fails at least one of lane A's own tests. The single-writer gate is green with
+  against the table (generated complement included). Lane A's tests plant each of A's mutants into the real kernel
+  and each fails at least one of them. The single-writer gate is green with
   `_append_entry` and `_stage_files` in `STORE_WRITERS` (CR-13 item 4). No Store method calls
   `brandos.projects.not_built`, store.py no longer imports it, and the helper is deleted.
 - B exits when: `tests/test_projects_exceptions.py` proves: `active_exceptions` uses the first entry for an id, drops
@@ -423,8 +444,9 @@ the waist only. Golden tests are integration evidence, never a lane's exit crite
   exception, an exception that may not apply, a duplicate memory entry and a duplicate exception id each with the
   fix, an end without its exception, a decision by the submitter or by any revision's submitter (error), a decision by
   a person whose role today is not a decider (warning, OQ-P2-15), a decision on a revision that was not the latest
-  at its date). B reads the
-  transition table from `contracts`, never from `workflow`.
+  at its date, a decision with no `decider_role` or a non-decider role (error, through `policy.decision_problem`),
+  a doubled memory entry whose references are withheld). B reads the transition table from `contracts`, never from
+  `workflow`. B's tests plant m20, m28 and m29 into `exceptions.py` and each fails one of them.
 - C exits when: `tests/test_projects_review.py` proves `review(...)` without a project returns exactly today's output
   for the existing review test cases (byte-equal JSON); with a project it sees brand plus project patterns with
   sources (through `merge_patterns`), resolves a project pattern's references in the project folder, refuses a
@@ -432,12 +454,19 @@ the waist only. Golden tests are integration evidence, never a lane's exit crite
   returns (tested with a stand-in that follows the seam's docstring, so B's merge is not needed), lists references
   by ADR-019 (same source and pattern, a project pattern's only from its project, same project first, newest first,
   5 and 3 limits, a parent's memory never, a freelancer's hidden projects never), and carries the basis;
-  `stored_review` validates on 50 generated reviews and refuses one without a project or pattern.
+  `stored_review` validates on 50 generated reviews and refuses one without a project or pattern. C's tests stand in
+  for every Store reader it calls (`memory`, `exception_log`, `project_patterns`, `basis`, `company`, `rules`) with
+  fakes written from the readers' pinned docstrings (`memory` returns duplicates; `exception_log` every entry), and
+  for `apply_exceptions` with a fake from its docstring, so neither A's nor B's merge is needed. `pick_references`
+  withholds a doubled submission and fills `references_withheld`; a freelancer sees nothing of a brand outside
+  `Person.brands`. C's tests plant m13, m14, m18, m19 and m27 and each fails one of them.
   `tests/test_projects_brief.py`: the brief names goal, channels, strategy, voice, colours, fonts, art, the patterns
   by channel (all when none), their examples and approved project work; `brief_html` has no `://` except the SVG
   namespace, no `<script`, `<link`, `@import`, and escapes a hostile brand name and project goal.
-- Wave 1 integrated: with A, B and C on main, every golden test not needing E passes and loses its marker
-  (54); full ladder green; the CEO applies CR-13 item 4.
+- Wave 1 integrated (integrator's gate): with A, B and C on main, every golden test not needing E passes and loses
+  its marker (61: the 60 above plus `test_the_waist_stub_helper_is_gone`); `tests/test_p2_kernel_mutants.py`
+  (integrator-owned, like `tests/test_testset_mutants.py`) plants the full set m01-m33 into the merged code and
+  each fails at least one test of the golden file or a lane's tests; full ladder green; the CEO applies CR-13 item 4.
 
 **Wave 2 - lane E.**
 - E exits when: the MCP server serves exactly the 42 tools of the golden `ALL_TOOLS` set, with parameters as in the
@@ -498,9 +527,9 @@ Owner policy (fallbacks stand unless vetoed): OQ-P2-01, OQ-P2-02, OQ-P2-03 as in
 - OQ-P2-14 Who may create a project and add or end an exception (FR-P2-02, FR-P2-17)? Fallback: a person whose role
   is in `DECIDER_ROLES` (`contracts.MANAGE_BY`, ADR-024). // OQ-P2-14 assumption
 - OQ-P2-15 A decider whose role later changes in company.yaml: does `validate` fail on their earlier decisions?
-  company.yaml has no history, so a role change and a hand-written decision look the same. Fallback: a decision by
-  the submitter or by anyone who made a revision of it, or by a person not in company.yaml, is an error; a decision
-  by a person whose role today is not a decider role is a warning naming both readings. // OQ-P2-15 assumption
+  Fallback: each decision records `decider_role` at decision time. An error when the decider made the submission or
+  any revision, is not in company.yaml, recorded no role, or recorded a role that is not a decider role; a warning
+  only when the recorded role was a decider role and today's role is not. // OQ-P2-15 assumption
 Structural (architect's recommendation; the CEO decides):
 - OQ-P2-04 "A locked brand value" in FR-P2-19. Fallback: a pattern with `status: locked`; an exception may name a
   pattern only when it is not locked. // OQ-P2-04 assumption

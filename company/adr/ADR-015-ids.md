@@ -1,4 +1,4 @@
-# ADR-015: Submission, revision and exception ids are per-scope sequences taken under the brand lock; a duplicate never stops a read
+# ADR-015: Submission, revision and exception ids are per-scope sequences taken under the brand lock; a duplicate never stops a read and memory duplicates fail closed
 
 Status: proposed
 Date: 2026-12-21
@@ -20,16 +20,18 @@ lock and creates the record by one rename (submissions, revisions) or one append
 by a person (a Slug). A submission is written `<brand>/<project>/s<n>` (`models.SUBMISSION_REF`); a revision
 `<brand>/<project>/s<n>/r<k>` (`models.REVISION_REF`).
 
-No schema rule spans entries of `MemoryIndex` or `ExceptionLog`. `Store.memory` keeps the first entry for a
-(project, submission) and drops the rest; `Store.exception_log` returns every entry and every consumer
-(`active_exceptions`, `pick_references`) uses the first entry for an id. `checks.check_memory` and
-`checks.check_project` report each later duplicate, and an end without its exception, as an error naming the kept
-entry and the fix ("remove the later entry by hand and commit"). Reviews and decisions still run.
+No schema rule spans entries of `MemoryIndex` or `ExceptionLog`; `Store.memory` and `Store.exception_log` return
+every entry. A memory duplicate fails closed: `pick_references` shows no entry of a (project, submission) that has
+more than one (two clones may have decided it differently, sequence E) and names it in `references_withheld`. An
+exception duplicate fails to the first entry: `active_exceptions` uses the first entry for an id, so a merged copy
+never extends or revives it. `checks.check_memory` and `checks.check_project` report every duplicate, and an end
+without its exception, as an error with the fix. Reviews and decisions still run.
 
 ## Consequences
 
 - Ids match the spec and read well in a terminal; `s10` sorts after `s9` everywhere through `next_id`'s order.
-- A clone merge degrades to a `validate` error with a fix, never an unreadable brand.
+- A clone merge degrades to a `validate` error with a fix and withheld references, never an unreadable brand and
+  never a reference the brand may not have approved.
 - Cost: ids are unique per clone, not across clones; two people submitting from two branches both make `s3`, and
   git reports an add/add conflict on the folder. Documented; the fallback is OQ-P2-05.
 

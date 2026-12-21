@@ -34,9 +34,11 @@ def check_submission(submission: Submission, revisions: list[Revision], decision
     """Errors: a missing file (hash None), a file whose sha256 differs from its revision record, a submitter or
     decider not in company.yaml, a decision on a revision that does not exist or was not the latest when decided,
     records that break the transition table (read from contracts, not workflow), and every decision re-checked
-    (ADR-017): an error when the decider submitted any revision of the submission or (withdraw) is neither the
-    submitter nor the lead; a warning when the decider's role in today's company.yaml is not in DECIDER_ROLES (a
-    role change and a hand-written decision look alike, // OQ-P2-15 assumption). `hashes` maps revision id to file
+    (ADR-014, ADR-017): an error for each decision policy.decision_problem refuses (decider unknown, own work in any
+    revision, no recorded decider_role, a recorded role that is not a decider role, a withdrawal by someone other
+    than the submitter or the lead); a warning when the recorded role was a decider role but the decider's role in
+    today's company.yaml is not (// OQ-P2-15 assumption). `hashes` maps revision id to file name to the sha256 of the
+    bytes on disk.
     name to the sha256 of the bytes on disk."""
     raise NotImplementedError("lane B: checks.check_submission")
 
@@ -44,7 +46,9 @@ def check_submission(submission: Submission, revisions: list[Revision], decision
 def check_memory(entries: list[MemoryEntry],
                  decisions: dict[tuple[str, str], list[SubmissionDecision]]) -> list[Finding]:
     """Errors: a memory entry with no submission, one that disagrees with the submission's final decision, and a
-    second entry for one (project, submission) (a clone merge, ADR-015), naming the kept first entry and the fix
-    ("remove the later entry by hand and commit"). Warnings: a final decision with no memory entry (an interrupted
-    decision, ADR-014). `decisions` maps (project, submission) to that submission's decisions."""
+    (project, submission) with more than one entry (a clone merge, ADR-015: its references are withheld until
+    fixed), naming every entry and the fix ("keep the entry that matches the submission's final decision, remove
+    the others by hand and commit"). Warnings: a final decision with no memory entry (an interrupted decision,
+    ADR-014; check_submission says whether the repair will take it). `decisions` maps (project, submission) to that
+    submission's decisions."""
     raise NotImplementedError("lane B: checks.check_memory")

@@ -22,7 +22,9 @@ CLI shows the latest revision and asks the person to type its full path, `acme/s
 (`models.REVISION_REF`). Under the brand lock both writers call `workflow.after` (refuses any pair not in the
 table) and `workflow.may_act(company, person, action, submission, project, revisions)`: deciders hold a role in
 `DECIDER_ROLES` and submitted no revision of the submission (any revision); withdraw is the submitter or the lead;
-revise is the lead or a team member. The CLI adds only the terminal and the typed path. A new action is a table
+revise is the lead or a team member. Each decision records `decider_role`, the decider's role in company.yaml at
+decision time. `policy.decision_problem` states the same rules over a recorded decision; the kernel's memory repair
+(ADR-014) and `validate` both use it. The CLI adds only the terminal and the typed path. A new action is a table
 entry plus a CR, never a new writer.
 
 ## Consequences
@@ -31,8 +33,9 @@ entry plus a CR, never a new writer.
   refused and changes no byte), sequence A and sequence B.
 - `decide_submission` is person-only: named only in `store.py` and `cli.py`, reached by no MCP tool
   (`tests/test_p2_waist.py`).
-- `validate` re-checks every recorded decision against the same rules (`checks.check_submission`), so a decision
-  written by hand is reported.
+- `validate` re-checks every recorded decision against the same rules (`checks.check_submission`): an error for own
+  work, a missing role or a recorded role that is not a decider role; a warning only when a recorded decider role
+  has since changed in company.yaml (OQ-P2-15).
 - Cost: `--as` is self-declared before logins (BR-P2-01); the role check stops accidents, not fraud.
 
 ## Scope

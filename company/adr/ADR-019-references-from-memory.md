@@ -15,10 +15,11 @@ picker without touching reviews or records.
 ## Decision
 
 `MemoryEntry` and `ReferenceRef` record `pattern_source`: `brand` (the pattern comes from the brand's chain) or
-`project` (it is the entry's project's own). `references.pick_references(memory, project, pattern, source,
-company, person=None)` is a pure function over the brand's `MemoryEntry` list: only entries of the same pattern
-and source count; for a project pattern, only entries of the same project; entries of projects
-`policy.visible_projects(company, person, ...)` leaves out are dropped. It reads the brand's own memory only: a
+`project` (it is the entry's project's own). `references.pick_references(memory, brand, project, pattern, source,
+company, person=None) -> contracts.Picked` is a pure function over the brand's `MemoryEntry` list: only entries of
+the same pattern and source count; for a project pattern, only entries of the same project; entries of projects
+`policy.visible_projects(company, person, brand, ...)` leaves out are dropped (a freelancer sees a brand's projects
+only when the brand is in their `brands:` list); a submission with two memory entries is withheld (ADR-015). It reads the brand's own memory only: a
 sub-brand does not list its parent's work (// OQ-P2-07 assumption). The review takes the person (`review(...,
 project=, person=)`; `submit_work` and `brandos submit` pass the submitter). Each pick is stored in the revision's
 review as a `ReferenceRef`; the files are found through the memory entry, never copied.

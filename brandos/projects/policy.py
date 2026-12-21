@@ -6,8 +6,8 @@ Pure: no file, no store, no connector. Every refusal is a BrandError a person ca
 from datetime import date, timedelta
 
 from ..errors import BrandError
-from ..models import MAX_EXCEPTION_DAYS, Company, Person, Project, Rule, RuleException
-from .contracts import MANAGE_BY, SourcedPattern
+from ..models import MAX_EXCEPTION_DAYS, Company, Person, Project, Revision, Rule, RuleException, Submission, SubmissionDecision
+from .contracts import DECIDER_ROLES, MANAGE_BY, SourcedPattern
 
 
 def person_of(company: Company | None, person: str) -> Person:
@@ -67,13 +67,38 @@ def check_exception(exception: RuleException, rules: list[Rule], patterns: list[
         raise BrandError(f"until {exception.until} is more than {MAX_EXCEPTION_DAYS} days after today ({today.isoformat()})")
 
 
-def visible_projects(company: Company | None, person: str | None, projects: list[str]) -> list[str]:
-    """The project ids `person` may see (BR-P2-07): all of them when person is None or not freelance or agency;
-    only those in their `projects:` list when freelance or agency. BrandError for a person not in company.yaml.
-    Recorded limits, not access control (Phase 10)."""
+def visible_projects(company: Company | None, person: str | None, brand: str, projects: list[str]) -> list[str]:
+    """The ids of `brand`'s projects `person` may see (BR-P2-07): all of them when person is None or not freelance or
+    agency; for freelance and agency, none unless `brand` is in their `brands:` list, and then only those in their
+    `projects:` list (a project id is per brand: acme/spring is not beta/spring). BrandError for a person not in
+    company.yaml. Recorded limits, not access control (Phase 10)."""
     if person is None:
         return list(projects)
     who = person_of(company, person)
     if who.type in ("freelance", "agency"):
-        return [p for p in projects if p in who.projects]
+        return [p for p in projects if p in who.projects] if brand in who.brands else []
     return list(projects)
+
+
+def decision_problem(company: Company | None, decision: SubmissionDecision, submission: Submission,
+                     revisions: list[Revision], project: Project) -> str | None:
+    """Why a recorded decision may not count, or None (ADR-014, ADR-017): the decider is not in company.yaml; for a
+    withdrawal, the decider is neither the submitter nor the project's lead; for any other outcome, the decider
+    submitted the submission or any revision of it, no `decider_role` is recorded, or the recorded role is not in
+    DECIDER_ROLES. Read by the kernel before it repairs a missing memory entry (it repairs nothing this refuses)
+    and by validate (an error). A valid recorded role that differs from today's is not a problem here: validate
+    warns about it (// OQ-P2-15 assumption)."""
+    if company is None or not any(p.id == decision.decided_by for p in company.people):
+        return f"{decision.decided_by} is not a person in company.yaml"
+    if decision.outcome == "withdrawn":
+        if decision.decided_by not in (submission.submitted_by, project.lead):
+            return f"{decision.decided_by} withdrew it but is neither the submitter nor the project's lead"
+        return None
+    makers = {submission.submitted_by, *(r.submitted_by for r in revisions)}
+    if decision.decided_by in makers:
+        return f"{decision.decided_by} decided on their own work"
+    if decision.decider_role is None:
+        return f"{decision.decided_by}'s decision records no decider_role (written by hand?)"
+    if decision.decider_role not in DECIDER_ROLES:
+        return f"{decision.decided_by} decided as {decision.decider_role}, which is not a decider role"
+    return None

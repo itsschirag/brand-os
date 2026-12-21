@@ -21,8 +21,10 @@ no lane could prove its exit on its own branch.
 `tests/test_p2_waist.py` (the builder's, without file access), write nothing, and name no store mutator or
 connector. The store calls `workflow` (its own lane's), `policy` and `patterns`; `review.py` calls `exceptions`,
 `patterns`, `references`, `policy`; `service.py` calls the rest. No lane's code calls another lane's module except
-through a seam pinned in `tests/test_p2_waist.py`, and each lane's exit tests replace the other lanes' modules with
-the seam's documented behaviour, not their merge.
+through a seam pinned in `tests/test_p2_waist.py`, and each lane's exit tests replace the other lanes' modules, and
+for lane C the Store readers, with fakes written from the pinned docstrings, not their merge. Each lane's exit
+includes the mutants of its own code (kernel: A; `apply_exceptions` and checks: B; review and references: C). The
+full mutant set with the golden tests is the integrator's Wave 1 gate, in `tests/test_p2_kernel_mutants.py`.
 
 ## Consequences
 

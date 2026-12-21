@@ -8,7 +8,7 @@ from typing import Literal, get_args
 
 from pydantic import BaseModel, ConfigDict
 
-from ..models import Basis, CodeFinding, Pattern, PatternSource, Role, SubmissionOutcome, SubmissionState
+from ..models import Basis, CodeFinding, Pattern, PatternSource, ReferenceRef, Role, SubmissionOutcome, SubmissionState
 
 Action = Literal["revise", "approve", "request-changes", "reject", "withdraw"]
 ACTIONS: tuple[str, ...] = get_args(Action)
@@ -80,6 +80,14 @@ class Applied(Contract):
     findings: list[CodeFinding]
     expired: list[str]
     not_applied: list[str]
+
+
+class Picked(Contract):
+    """What references.pick_references returns (FR-P2-16, ADR-019): approved and rejected work to show, and one line
+    per submission withheld, "<project>/s<n> withheld: <why>" (two memory entries from a clone merge, ADR-015)."""
+    approved: list[ReferenceRef]
+    discouraged: list[ReferenceRef]
+    withheld: list[str]
 
 
 class SubmissionSummary(Contract):

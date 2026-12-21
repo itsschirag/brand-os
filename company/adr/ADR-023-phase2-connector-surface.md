@@ -19,11 +19,15 @@ trailing optional `project`. No tool name contains approve, reject, decide, with
 
 ## Consequences
 
-- `tests/test_p2_waist.py` checks the call graph from every tool, the names, and a planted decision; that
-  `Store.submit`, `Store.revise` and every store-private method under them name no person-only method and no
-  decision or memory record; and that `service.py` and `adapters/` use no dynamic lookup (`getattr` with a computed
-  name, `operator.methodcaller`, `__dict__`, `vars`), no process call and no module loaded by name, against an
-  allow-table of today's one `getattr(core, section)`. Each check has planted violations, the audit's among them.
+- `tests/test_p2_waist.py` checks the call graph from every tool, the names, and a planted decision. It also checks,
+  by allow-lists (what is not listed is refused): `Store.submit`, `Store.revise` and every function they refer to
+  (any Store method by any receiver, called or not, and any store.py function, except the readers in
+  `CLOSURE_READERS`, proven write-free) name no person-only method, log append, overwrite, decision or memory
+  record or dynamic lookup, import nothing, and hold no string containing "decision" or "memory"; `service.py` and
+  `adapters/` name no `getattr`, `setattr`, `delattr`, `eval`, `exec`, `compile`, `__import__`, `vars`,
+  `globals`, `locals`, `__getattribute__` or `__dict__` outside `DYNAMIC_ALLOWED` entries keyed by (file, function,
+  statement text), each matching exactly once, import only from `CONNECTOR_IMPORTS` and `CONNECTOR_FROM`, and use
+  `os` only for `os.environ`. Both audits' plants are kept as parametrized tests that must go red.
 - `tests/test_golden_p2.py` pins the exact set of 42 tool names, so a synonym (`retract_work`) cannot slip in.
 - Tool count 36 to 42: `tests/test_adapters.py` (lane E) and frozen `tests/test_fixes.py` (CR by lane E) change.
 - Cost: a designer without a terminal cannot withdraw their own work through an agent.

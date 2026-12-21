@@ -479,6 +479,9 @@ def test_a_freelancer_sees_only_assigned_projects(repo):
                       "chirag", "chirag", "x")
     assert [p["id"] for p in service.project_list(store, "acme", as_person="sam")["projects"]] == ["spring"]
     assert [p["id"] for p in service.project_list(store, "acme", as_person="priya")["projects"]] == ["secret", "spring"]
+    scaffold.new_brand(store, "beta", "Beta")            # sequence G: beta/spring is not the acme/spring sam may see
+    spring(store, "beta")
+    assert service.project_list(store, "beta", as_person="sam")["projects"] == []
 
 
 # --- FR-P2-10, 11, 14, 20: the surface ------------------------------------------------------------------------
@@ -652,8 +655,8 @@ def test_an_exception_stops_applying_when_its_pattern_is_locked(repo, tmp_path):
 
 @pending("A", "C")
 def test_a_clone_merge_duplicate_never_makes_the_brand_unreadable(repo, tmp_path):
-    """Ruling 7 (sequence C): a second memory entry for s1 and a second e1, merged by hand; reads keep the first
-    and reviews still run."""
+    """Rulings 7 and 5 (sequence C): a second memory entry for s1 and a second e1, merged by hand. Reads and reviews
+    still run; the doubled submission is withheld from references (fail closed) and the review says so."""
     root, store = repo
     spring(store)
     submit(store, [work(tmp_path / "a")])
@@ -666,11 +669,125 @@ def test_a_clone_merge_duplicate_never_makes_the_brand_unreadable(repo, tmp_path
     exceptions = root / "brands/acme/projects/spring/exceptions.yaml"
     first = yaml.safe_load(exceptions.read_text(encoding="utf-8"))["entries"][0]
     _append_by_hand(exceptions, dict(first, reason="Other clone", until="2026-12-30"))
-    assert [e.reason for e in store.memory("acme")] == ["First clone"]
+    assert [e.reason for e in store.memory("acme")] == ["First clone", "Other clone"]
     assert len(store.exception_log("acme", "spring")) == 2
     stored = reviewed(store, "acme", "spring", "social-post", OFF_SIZE)
     [f] = [f for f in stored.code_findings if f.rule == "follow-the-pattern"]
-    assert f.until == "2026-12-31" and [r.reason for r in stored.references] == ["First clone"]
+    assert f.until == "2026-12-31" and stored.references == []
+    assert [line.split(" ")[0] for line in stored.references_withheld] == ["spring/s1"]
+
+
+@pending("A", "C")
+def test_E_clones_that_decided_differently_give_no_reference(repo, tmp_path):
+    """Ruling 5 (sequence E): clone X approved s1, clone Y rejected it; after a 'keep both' merge neither memory entry
+    is shown as approved or discouraged work."""
+    root, store = repo
+    spring(store)
+    submit(store, [work(tmp_path / "a")])
+    decide(store, "s1", "approve", reason="Clone X: on brand")
+    decisions = root / "brands/acme/projects/spring/submissions/s1/decisions.yaml"
+    memory = root / "brands/acme/memory/index.yaml"
+    d0 = yaml.safe_load(decisions.read_text(encoding="utf-8"))["entries"][0]
+    m0 = yaml.safe_load(memory.read_text(encoding="utf-8"))["entries"][0]
+    _append_by_hand(decisions, dict(d0, outcome="rejected", decided_by="maya", login="maya", reason="Clone Y: off brand"))
+    _append_by_hand(memory, dict(m0, outcome="rejected", decided_by="maya", reason="Clone Y: off brand"))
+    stored = reviewed(store, "acme", "spring", "social-post", ON_BRAND)
+    assert stored.references == [] and stored.discouraged == []
+    assert stored.references_withheld and stored.references_withheld[0].startswith("spring/s1")
+
+
+@pending("A", "C")
+def test_F_a_hand_written_self_approval_is_never_repaired_into_memory(repo, tmp_path):
+    """Ruling 2 (sequence F, ADR-014): priya writes an approval of her own s1 by hand; the next real decision repairs
+    only decisions policy.decision_problem passes, so s1 never reaches memory or a review's references."""
+    root, store = repo
+    spring(store)
+    _, rev = submit(store, [work(tmp_path / "a")], by="priya")
+    path = root / "brands/acme/projects/spring/submissions/s1/decisions.yaml"
+    path.write_text(yaml.safe_dump({"schema_version": 1, "entries": [{
+        "submission": "s1", "revision": "r1", "outcome": "approved", "decided_by": "priya", "decider_role": "founder",
+        "login": "priya", "reason": "Mine, approved by me", "date": "2026-12-21T10:00:00.000000+00:00",
+        "reviewed": rev.review.basis.model_dump()}]}), encoding="utf-8")
+    submit(store, [work(tmp_path / "b")], by="priya")
+    decide(store, "s2", "reject", by="chirag", reason="Off brand")
+    assert [(e.submission, e.outcome) for e in store.memory("acme")] == [("s2", "rejected")]
+    assert reviewed(store, "acme", "spring", "social-post", ON_BRAND).references == []
+
+
+@pending("A", "C")
+def test_a_decision_records_the_deciders_role(repo, tmp_path):
+    """Ruling 2: decider_role is written at decision time, from company.yaml."""
+    _, store = repo
+    spring(store)
+    submit(store, [work(tmp_path / "a")])
+    assert decide(store, "s1", "approve", by="maya").decider_role == "brand-manager"
+
+
+@pending("A", "C")
+def test_m25_a_revision_with_a_stale_or_wrong_review_is_refused(repo, tmp_path):
+    """Kills mutant m25 (revise skips the review check)."""
+    root, store = repo
+    spring(store)
+    submit(store, [work(tmp_path / "a")])
+    decide(store, "s1", "request-changes", reason="Redo")
+    v = SubmittedValues.model_validate(ON_BRAND)
+    other = reviewed(store, "acme", "spring", "website-hero", ON_BRAND)
+    before = _bytes(root / "brands")
+    with pytest.raises(BrandError):
+        store.revise("acme", "spring", "s1", [work(tmp_path / "b")], "priya", other, v, None)
+    old = reviewed(store, "acme", "spring", "social-post", ON_BRAND)
+    store.change_project("acme", "spring", {"due": "2027-04-01"}, "chirag", "chirag", "Later launch")
+    before = _bytes(root / "brands")
+    with pytest.raises(BrandError):
+        store.revise("acme", "spring", "s1", [work(tmp_path / "c")], "priya", old, v, None)
+    assert _bytes(root / "brands") == before
+
+
+@pending("A", "C")
+def test_m26_a_decider_who_made_a_middle_revision_may_not_decide(repo, tmp_path):
+    """Kills mutant m26 (own-work check on the latest revision only): r1 priya, r2 chirag, r3 priya."""
+    _, store = repo
+    spring(store)
+    submit(store, [work(tmp_path / "a")], by="priya")
+    decide(store, "s1", "request-changes", by="maya", reason="One")
+    submit(store, [work(tmp_path / "b")], by="chirag", revise="s1")
+    decide(store, "s1", "request-changes", by="maya", reason="Two")
+    submit(store, [work(tmp_path / "c")], by="priya", revise="s1")
+    with pytest.raises(BrandError, match="own"):
+        decide(store, "s1", "approve", by="chirag")
+
+
+@pending("A", "B", "C")
+def test_m28_the_first_entry_for_an_exception_id_counts(repo, tmp_path, monkeypatch):
+    """Kills mutant m28: a merged second e1 with a later `until` never keeps an expired e1 alive."""
+    root, store = repo
+    spring(store)
+    store.add_exception("acme", "spring", "follow-the-pattern", "chirag", "Square test", "2026-12-31", "social-post",
+                        "chirag", "chirag")
+    exceptions = root / "brands/acme/projects/spring/exceptions.yaml"
+    first = yaml.safe_load(exceptions.read_text(encoding="utf-8"))["entries"][0]
+    _append_by_hand(exceptions, dict(first, reason="Other clone", until="2027-06-30"))
+    monkeypatch.setattr(Store, "today", lambda self: date(2027, 1, 1))
+    later = reviewed(store, "acme", "spring", "social-post", OFF_SIZE)
+    assert [f.severity for f in later.code_findings if f.rule == "follow-the-pattern"] == ["warning"]
+    assert later.expired_exceptions == ["e1"]
+
+
+@pending("A", "B", "C")
+def test_m29_an_any_pattern_exception_never_loosens_a_locked_reviewed_pattern(repo, tmp_path):
+    """Kills mutant m29 (exception_problem without the reviewed pattern)."""
+    root, store = repo
+    spring(store)
+    _project_patterns(root, ["spring-post"])
+    path = root / "brands/acme/projects/spring/patterns.yaml"
+    data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    data["patterns"][0]["status"] = "locked"
+    path.write_text(yaml.safe_dump(data), encoding="utf-8")
+    e = store.add_exception("acme", "spring", "follow-the-pattern", "chirag", "Any pattern", "2026-12-31", None,
+                            "chirag", "chirag")
+    stored = reviewed(store, "acme", "spring", "spring-post", OFF_SIZE)
+    assert [f.severity for f in stored.code_findings if f.rule == "follow-the-pattern"] == ["warning"]
+    assert stored.exceptions_not_applied[0].startswith(f"exception {e.id} not applied")
 
 
 @pending("A", "B", "C", "E")
@@ -690,8 +807,11 @@ def test_validate_reports_clone_merge_duplicates_with_a_fix(repo, tmp_path, monk
 
 
 @pending("A", "B", "C", "E")
-def test_validate_rechecks_who_decided(repo, tmp_path, monkeypatch, capsys):
-    """Ruling 11: a decision written by hand by the submitter, or by someone with no decider role, is an error."""
+@pytest.mark.parametrize(("by", "role"), [("priya", "founder"), ("maya", None), ("maya", "designer")],
+                         ids=["own work", "no role recorded", "not a decider role"])
+def test_validate_rechecks_who_decided(repo, tmp_path, monkeypatch, capsys, by, role):
+    """Rulings 11 and 2: a decision written by hand by the submitter, one with no decider_role, and one recording a
+    role that is not a decider role are each an error."""
     from brandos import cli
     root, store = repo
     monkeypatch.chdir(root)
@@ -699,11 +819,29 @@ def test_validate_rechecks_who_decided(repo, tmp_path, monkeypatch, capsys):
     _, rev = submit(store, [work(tmp_path / "a")])
     assert cli.main(["validate"]) == 0
     decisions = root / "brands/acme/projects/spring/submissions/s1/decisions.yaml"
-    entry = {"submission": "s1", "revision": "r1", "outcome": "approved", "decided_by": "priya", "login": "priya",
-             "reason": "Mine", "date": "2026-12-21T10:00:00.000000+00:00", "reviewed": rev.review.basis.model_dump()}
+    entry = {"submission": "s1", "revision": "r1", "outcome": "approved", "decided_by": by, "login": by,
+             "reason": "By hand", "date": "2026-12-21T10:00:00.000000+00:00", "reviewed": rev.review.basis.model_dump()}
+    if role:
+        entry["decider_role"] = role
     decisions.write_text(yaml.safe_dump({"schema_version": 1, "entries": [entry]}), encoding="utf-8")
     capsys.readouterr()
-    assert cli.main(["validate"]) == 1 and "priya" in capsys.readouterr().out
+    assert cli.main(["validate"]) == 1 and by in capsys.readouterr().out
+
+
+@pending("A", "B", "C", "E")
+def test_validate_only_warns_when_a_valid_deciders_role_changed_since(repo, tmp_path, monkeypatch, capsys):
+    """OQ-P2-15: maya decided as brand-manager; company.yaml now says designer. A warning, not an error."""
+    from brandos import cli
+    root, store = repo
+    monkeypatch.chdir(root)
+    spring(store)
+    submit(store, [work(tmp_path / "a")])
+    decide(store, "s1", "approve", by="maya")
+    people = [dict(p, role="designer") if p["id"] == "maya" else p for p in PEOPLE]
+    (root / "company.yaml").write_text(yaml.safe_dump({"schema_version": 1, "name": "Acme", "people": people}),
+                                       encoding="utf-8")
+    capsys.readouterr()
+    assert cli.main(["validate"]) == 0 and "maya" in capsys.readouterr().out
 
 
 @pending("A", "C")

@@ -867,6 +867,7 @@ class StoredReview(Strict):
     code_findings: list[CodeFinding] = []
     expired_exceptions: list[ExceptionId] = []       # exceptions that matched but are past their date (FR-P2-18)
     exceptions_not_applied: list[Line] = []          # "exception e<n> not applied: <why>" (a must_pass rule, a locked pattern)
+    references_withheld: list[Line] = []             # "<project>/s<n> withheld: <why>" (two memory entries, ADR-015)
     judge_now: list[Slug] = []                       # rule ids left to an AI judge
     for_people: list[Slug] = []                      # rule ids a person judges
     not_checked: list[Text] = []
@@ -920,6 +921,8 @@ class SubmissionDecision(Strict):
     revision: RevisionId
     outcome: SubmissionOutcome
     decided_by: Slug          # the person id given with --as: self-declared before logins (BR-P2-01)
+    decider_role: Role | None = None  # their role in company.yaml at decision time; the kernel always writes it.
+                              # Optional only so a hand-written entry still loads; validate reports it missing (ADR-017)
     login: Line               # the terminal's login name; a record, not proof of identity
     reason: Text
     feedback: Feedback | None = None  # request-changes only (FR-P2-11)
@@ -967,8 +970,9 @@ class MemoryEntry(Strict):
 
 class MemoryIndex(Strict):
     """<brand>/memory/index.yaml: append-only (ADR-013). One entry per submission is written; a duplicate (two clones
-    merged, ADR-015) still loads: the store keeps the first entry for a (project, submission) and validate reports
-    the rest. No rule across entries lives here, so a merge never makes the brand unreadable."""
+    merged, ADR-015) still loads and fails closed: no entry of that (project, submission) is used as a reference,
+    and the review and validate report it. No rule across entries lives here, so a merge never makes the brand
+    unreadable."""
     schema_version: Literal[1]
     entries: list[MemoryEntry] = Field(min_length=1)
 
