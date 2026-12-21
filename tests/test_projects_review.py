@@ -1,9 +1,10 @@
 """Lane C: a review inside a project, the reference picker and the stored review (spec-phase2-projects.md, "C exits
 when"; FR-P2-03, FR-P2-07, FR-P2-16, FR-P2-18, BR-P2-03, BR-P2-04, BR-P2-05; ADR-018, ADR-019, ADR-020, ADR-022).
 
-Lanes A and B are built beside this one, so every Store reader lane A owns (`memory`, `exception_log`,
-`project_patterns`, `basis`, `today`) and lane B's `exceptions.apply_exceptions` are stood in for here by fakes written
-from their pinned docstrings: `memory` returns every entry of the brand's own index, duplicates included;
+Lane A is built beside this one, so every Store reader lane A owns (`memory`, `exception_log`, `project_patterns`,
+`basis`, `today`) is stood in for here by fakes written from their pinned docstrings. Lane B's
+`exceptions.apply_exceptions` is merged: every test using the `readers` fixture runs twice, once with lane B's real
+function and once with a stand-in written from its docstring, so the seam holds either way. The readers: `memory` returns every entry of the brand's own index, duplicates included;
 `exception_log` returns every entry, oldest first. `company` and `rules` are the real Phase 0 readers over a temp
 company whose company.yaml the tests write.
 
@@ -78,6 +79,7 @@ class Readers:
         self.patterns: dict[tuple[str, str], Patterns] = {}
         self.today = TODAY
         self.memory_reads: list[str] = []
+        self.reads: list[str] = []   # every project-level reader called, in order
 
     def install(self, monkeypatch) -> "Readers":
         fake = self
@@ -88,12 +90,15 @@ class Readers:
             return list(fake.memory.get(brand, []))
 
         def exception_log(store, brand, project):
+            fake.reads.append("exception_log")
             return list(fake.exceptions.get((brand, project), []))
 
         def project_patterns(store, brand, project):
+            fake.reads.append("project_patterns")
             return fake.patterns.get((brand, project))
 
         def basis(store, brand, project):
+            fake.reads.append("basis")
             return basis_of(store, brand, project)
 
         monkeypatch.setattr(Store, "memory", memory)
@@ -136,9 +141,10 @@ def apply_as_documented(findings, entries, pattern, today, rules, patterns) -> A
     return Applied(findings=out, expired=expired, not_applied=not_applied)
 
 
-@pytest.fixture
-def readers(monkeypatch) -> Readers:
-    monkeypatch.setattr(exceptions, "apply_exceptions", apply_as_documented)
+@pytest.fixture(params=["lane B", "stand-in"])
+def readers(request, monkeypatch) -> Readers:
+    if request.param == "stand-in":
+        monkeypatch.setattr(exceptions, "apply_exceptions", apply_as_documented)
     return Readers().install(monkeypatch)
 
 
@@ -576,6 +582,52 @@ def test_a_project_review_lists_references_from_the_brands_memory(acme, readers)
     assert review(store, "acme", project="spring")["references"] == []   # no pattern, nothing to compare with
 
 
+def test_a_project_patterns_references_come_through_review_from_its_own_project(acme, readers):
+    """FR-P2-16, ADR-019 end to end: a review of a project's own pattern lists that project's work of that pattern
+    (source "project"), never another project's pattern of the same id, nor brand work of that id (kills A6)."""
+    _, store = acme
+    readers.patterns[("acme", "spring")] = project_patterns(store, ["hero"])
+    readers.memory["acme"] = [entry("spring", "s1", pattern="hero", source="project", reason="Own hero"),
+                              entry("autumn", "s1", pattern="hero", source="project", reason="Autumn's hero", day=9),
+                              entry("winter", "s1", pattern="hero", source="brand", reason="A brand hero", day=8),
+                              entry("spring", "s2", "rejected", pattern="hero", source="project", reason="Too loud")]
+    result = review(store, "acme", "hero", **ON_BRAND, project="spring")
+    assert [(r["project"], r["reason"], r["pattern_source"]) for r in result["references"]] == [("spring", "Own hero", "project")]
+    assert [r["reason"] for r in result["discouraged"]] == ["Too loud"]
+    assert keys(record.stored_review(result).references) == ["spring/s1"]
+
+
+def test_a_project_pattern_may_name_a_switched_off_rule(acme, readers):
+    """As for the brand's own patterns, a project pattern may name a rule brandos.toml switches off (kills A9)."""
+    root, store = acme
+    toml = (root / "brandos.toml").read_text(encoding="utf-8")
+    assert toml.count("off = []") == 1
+    (root / "brandos.toml").write_text(toml.replace("off = []", 'off = ["one-lead-message"]'), encoding="utf-8")
+    store = Store(company=root)
+    assert "one-lead-message" not in {r.id for r in store.rules()}
+    readers.patterns[("acme", "spring")] = project_patterns(store, ["spring-post"], rules=["one-lead-message"])
+    result = review(store, "acme", "spring-post", **ON_BRAND, project="spring")
+    assert result["pattern"]["rules"] == ["one-lead-message"]
+    readers.patterns[("acme", "spring")] = project_patterns(store, ["spring-post"], rules=["no-such-rule"])
+    with pytest.raises(BrandError, match="no-such-rule"):
+        review(store, "acme", "spring-post", project="spring")
+
+
+def test_no_patterns_anywhere_keeps_the_old_wording(acme, readers):
+    """With no patterns.yaml in the brand and none in the project, a named pattern is refused as it is without a
+    project; with project patterns, the available ids are listed."""
+    root, store = acme
+    (root / "brands/acme/patterns.yaml").unlink()
+    for project in (None, "spring"):
+        with pytest.raises(BrandError, match="^brand 'acme' has no patterns.yaml; review without a pattern$"):
+            review(store, "acme", "social-post", project=project)
+    readers.patterns[("acme", "spring")] = Patterns.model_validate(
+        {"schema_version": 1, "version": "0.1", "patterns": [dict(starter.starter_patterns(store.core("acme")).patterns[0]
+                                                                   .model_dump(), id="spring-post")]})
+    with pytest.raises(BrandError, match="available: spring-post$"):
+        review(store, "acme", "social-post", project="spring")
+
+
 def check_no_parent_memory(review_fn, store: Store, readers: Readers) -> None:
     """ADR-019, // OQ-P2-07 assumption: a sub-brand's review reads its own memory only, never its parent's."""
     readers.memory["acme"] = [entry("spring", "s1", reason="Parent look"), entry("spring", "s2", "rejected")]
@@ -600,9 +652,36 @@ def test_a_freelancers_review_never_shows_a_hidden_project(acme, readers):
                                             person="priya")).references) == ["spring/s1", "secret/s1"]
     assert [r["project"] for r in review(store, "acme", "social-post", **ON_BRAND, project="spring",
                                          person="sam")["references"]] == ["spring"]
-    assert review(store, "acme", "social-post", **ON_BRAND, project="spring", person="otto")["references"] == []
     with pytest.raises(BrandError, match="nobody"):
         review(store, "acme", project="spring", person="nobody")
+
+
+SECRETS = ("secret-launch", "Secret launch direction", "CEO said so", "Secret approved look", "priya", "chirag", "spring")
+
+
+@pytest.mark.parametrize(("person", "project"), [("sam", "secret"), ("otto", "spring")])
+def test_a_person_may_not_review_inside_a_project_they_may_not_see(acme, readers, person, project):
+    """BR-P2-07, FR-P2-16 (lane C audit, leak): sam (freelance, projects [spring]) reviewing acme/secret, and otto
+    (agency, brands [kids]) reviewing acme/spring, are refused before any pattern, exception or memory is read, and
+    the refusal names only what the caller gave."""
+    _, store = acme
+    readers.patterns[("acme", project)] = project_patterns(store, ["secret-launch"], reason="Secret launch direction")
+    readers.exceptions[("acme", project)] = [exception("e1", "follow-the-pattern", reason="CEO said so")]
+    readers.memory["acme"] = [entry(project, "s1", pattern="secret-launch", source="project", reason="Secret approved look")]
+    for args in ({"pattern": "secret-launch", **OFF_SIZE}, {}, {"pattern": "nope"}):
+        with pytest.raises(BrandError) as refused:
+            review(store, "acme", **args, project=project, person=person)
+        assert str(refused.value) == f"'{person}' may not see project '{project}'"
+        assert not any(word in str(refused.value) for word in SECRETS if word != project)
+    assert readers.reads == [] and readers.memory_reads == []
+    assert review(store, "acme", "social-post", **ON_BRAND, project=project)["project"] == project  # no person: allowed
+
+
+def test_an_unknown_person_is_refused_without_listing_the_people(acme, readers):
+    _, store = acme
+    with pytest.raises(BrandError) as refused:
+        review(store, "acme", project="spring", person="nobody")
+    assert str(refused.value) == "'nobody' is not a person in company.yaml" and readers.reads == []
 
 
 @pytest.mark.parametrize("args", [{"project": "Spring"}, {"project": "x" * 81}, {"project": "a/../b"},
@@ -727,6 +806,32 @@ def test_the_picker_refuses_an_unknown_source_or_person():
         pick([entry("spring", "s1")], person="nobody")
 
 
+def test_a_clone_pair_differing_in_pattern_is_still_withheld():
+    """ADR-015: two entries for one submission are a clone merge whatever they disagree on, even the pattern. The
+    submission is withheld from a review of either pattern (kills audit mutant B4: counting only matching entries)."""
+    memory = [entry("spring", "s1", reason="Clone X"), entry("spring", "s1", pattern="website-hero", reason="Clone Y"),
+              entry("spring", "s2", day=2)]
+    for pattern in ("social-post", "website-hero"):
+        got = pick(memory, pattern=pattern)
+        assert "spring/s1" not in keys(got.approved) and [w.split(" ")[0] for w in got.withheld] == ["spring/s1"]
+    assert keys(pick(memory).approved) == ["spring/s2"]
+
+
+def test_an_unreadable_date_sorts_oldest():
+    """A hand-written date that does not parse never jumps ahead of real decisions (kills audit mutant B5)."""
+    junk = entry("spring", "s3").model_copy(update={"date": "last tuesday"})
+    assert keys(pick([junk, entry("spring", "s1", day=1), entry("spring", "s2", day=2)]).approved) == [
+        "spring/s2", "spring/s1", "spring/s3"]
+
+
+def test_naive_and_aware_dates_mix_without_error():
+    """A hand-written date without a zone is read as UTC, so a mixed index sorts and never raises (kills B6)."""
+    aware = entry("spring", "s1").model_copy(update={"date": "2026-12-01T10:00:00+00:00"})
+    naive = entry("spring", "s2").model_copy(update={"date": "2026-12-05T10:00:00"})
+    later = entry("spring", "s3").model_copy(update={"date": "2026-12-05T09:00:00-02:00"})   # 11:00 UTC
+    assert keys(pick([aware, naive, later]).approved) == ["spring/s3", "spring/s2", "spring/s1"]
+
+
 # --- the stored review (FR-P2-07, ADR-022) ----------------------------------------------------------------------
 
 def test_stored_review_refuses_a_review_without_a_project_or_a_pattern(acme, readers):
@@ -770,7 +875,7 @@ def _random_review(rng: random.Random, store: Store, readers: Readers) -> tuple[
         entry(rng.choice(["spring", "autumn", "secret"]), f"s{rng.randint(1, 9)}", rng.choice(["approved", "rejected"]),
               pattern=rng.choice([pattern, "social-post"]), source=rng.choice(["brand", "project"]), day=rng.randint(1, 28))
         for _ in range(rng.randint(0, 14))]
-    args = {"pattern": pattern, **values, "project": "spring", "person": rng.choice([None, "priya", "sam", "otto"])}
+    args = {"pattern": pattern, **values, "project": "spring", "person": rng.choice([None, "priya", "sam", "maya"])}
     return review(store, "acme", **args), args
 
 

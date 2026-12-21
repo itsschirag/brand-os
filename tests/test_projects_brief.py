@@ -167,3 +167,47 @@ def test_brief_md_keeps_a_multi_line_value_inside_its_list_item():
     [line] = [n for n, line in enumerate(text.splitlines()) if "One" in line]
     following = text.splitlines()[line + 1: line + 3]
     assert following == ["  \\# Two  ", "  \\- three  "]
+
+
+def _text_only(page: str) -> str:
+    """What a reader sees with no stylesheet: the tags and the style block gone."""
+    return html.unescape(re.sub(r"<[^>]+>", "\n", re.sub(r"<style>.*?</style>", "", page, flags=re.S)))
+
+
+def test_html_examples_are_labelled_in_words_not_by_colour():
+    """Lane C audit: approved and discouraged examples sit under their own headings, as in the Markdown, so the page
+    reads right without CSS, in print and to a screen reader."""
+    page = brief.brief_html(_core(), LINEAGE, _project(), _patterns(), [])
+    text = _text_only(page)
+    like, unlike = text.index("Like this"), text.index("Not like this")
+    approved, discouraged = text.index("Switch swap: one step"), text.index("Glow background, three steps")
+    assert like < approved < unlike < discouraged
+    assert "<h4>Like this</h4>" in page and "<h4>Not like this</h4>" in page
+    md = brief.brief_md(_core(), LINEAGE, _project(), _patterns(), [])
+    assert re.search(r"^- Like this: Switch swap", md, re.M) and re.search(r"^- Not like this: Glow background", md, re.M)
+    flyer = text[text.index("Spring flyer"):]
+    assert "The calm flyer" in flyer and "Not like this" not in flyer   # no heading for an empty list
+
+
+# The lane C audit's payloads (md_render.py, md_one.py): every one must come out with no character that a CommonMark
+# or GFM renderer, or a linkifier, could read as a URL, domain, e-mail address, tag, maths or emphasis.
+MD_PAYLOADS = [
+    "<script>alert(1)</script>", "[x](https://evil.example)", "![i](http://evil.example/a.png)", "<http://evil.example>",
+    "www.evil.example", "WWW.EVIL.EXAMPLE/x", "evil.example", "a@evil.example", "mailto:a@evil.example",
+    "[ref]: http://evil.example", "[x][ref]", "&#60;img src=x&#62;", "javascript:alert(1)", "data:text/html,<b>x</b>",
+    "`code`", "**b** __b__ *i* _i_ ~~s~~", "| a | b |", "ftp://evil.example", "http:\\/\\/evil.example",
+    "evil\uff0eexample", "\uff57\uff57\uff57.evil.example", "https\uff1a//evil.example", "evil.example/path?x=1",
+    "http://127.0.0.1", "$x^2$", "$$\\Huge X$$", "Visit evil.com today", "see //evil.com/x", "mail a.b@evil.com",
+    "ip 10.0.0.1/x", "evil.co.uk", "http\uff1a\uff0f\uff0fevil\u3002com", "x//evil.com", "a\uff20evil\uff0ecom",
+]
+
+
+@pytest.mark.parametrize("payload", MD_PAYLOADS)
+def test_brief_md_breaks_every_link_shape(payload):
+    text = brief.brief_md(_core(), LINEAGE, _project(goal=payload), [], [])
+    goal = text.split("## Goal\n\n", 1)[1].split("\n\n## ", 1)[0]
+    assert not re.search(r"(?<!\\)[.:/@$\[\]<>!*_`|~]", goal), goal          # every ASCII marker is escaped
+    assert not re.search("[\uff1a\uff0f\uff0e\u3002\uff20]", goal), goal    # look-alikes are character references
+    # a renderer resolves our character references (an unescaped '&#n;') and the backslash escapes, nothing else
+    shown = re.sub(r"\\(.)", r"\1", re.sub(r"(?<!\\)&#(\d+);", lambda m: chr(int(m.group(1))), goal))
+    assert shown == payload                                                      # and the reader sees it word for word

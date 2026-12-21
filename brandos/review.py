@@ -98,6 +98,8 @@ def _review(store: Store, brand: str, pattern: str | None, colors, pairs, fonts,
         if not SIZE.fullmatch(size):
             raise BrandError("size must be width x height in pixels, such as 1080x1080")
     _check_project_args(project, person)
+    if person is not None:
+        _may_see(store, brand, project, person)
     core, patterns = store.core(brand), store.patterns(brand)
     sourced = _sourced(store, brand, core, patterns, project) if project is not None else None
     choices = [s.pattern for s in sourced] if sourced is not None else patterns.patterns if patterns else None
@@ -106,6 +108,8 @@ def _review(store: Store, brand: str, pattern: str | None, colors, pairs, fonts,
         if choices is None:
             raise BrandError(f"brand '{brand}' has no patterns.yaml; review without a pattern")
         chosen = next((p for p in choices if p.id == pattern), None)
+        if not chosen and patterns is None and not choices:  # only in a project: the brand and the project have none
+            raise BrandError(f"brand '{brand}' has no patterns.yaml; review without a pattern")
         if not chosen:
             raise BrandError(f"no pattern '{pattern}'; available: {', '.join(p.id for p in choices)}")
     engine = engine or (chosen.engine if chosen else None)
@@ -167,6 +171,17 @@ def _check_project_args(project: str | None, person: str | None) -> None:
             raise BrandError("person must be a person id: lower case letters, digits, - and _, at most 80 characters")
 
 
+def _may_see(store: Store, brand: str, project: str, person: str) -> None:
+    """BR-P2-07, FR-P2-16: a person reviews only inside a project they may see. Checked before any pattern, exception
+    or memory is read, and the refusal names nothing but what the caller gave, so no pattern, reason or other
+    person's or project's name leaks through it."""
+    company = store.company()   # a broken company.yaml raises its own error here
+    if company is not None and not any(p.id == person for p in company.people):
+        raise BrandError(f"'{person}' is not a person in company.yaml")   # policy.person_of would list everyone
+    if project not in policy.visible_projects(company, person, brand, [project]):
+        raise BrandError(f"'{person}' may not see project '{project}'")
+
+
 def _sourced(store: Store, brand: str, core: Core, patterns: Patterns | None, project: str) -> list[SourcedPattern]:
     """The patterns a project sees, each with its source: the brand chain's, then the project's own. merge_patterns
     refuses a project pattern with a brand pattern's id (FR-P2-03, BR-P2-04)."""
@@ -183,8 +198,6 @@ def _in_project(store: Store, brand: str, project: str, person: str | None, out:
     for item in out.get("patterns_to_consider", []):
         item["source"] = source[item["id"]]
     company = store.company()
-    if person is not None:
-        policy.person_of(company, person)
     applied = exceptions.apply_exceptions(findings, store.exception_log(brand, project), chosen.id if chosen else None,
                                           store.today(), store.rules(), sourced)
     # the brand's own memory only: a sub-brand never lists its parent's work (ADR-019). // OQ-P2-07 assumption

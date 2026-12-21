@@ -2,10 +2,16 @@
 
 Lane C. Pure: markdown or one offline HTML page; the CLI writes the file (`brandos project brief --out`).
 
-Brand text is never markup. In Markdown every character that could start a link, an image, an autolink, inline HTML
-or emphasis is backslash-escaped, and '://', 'www.' and '@' are broken the same way; ids (slugs) and colour values
-(validated hex) go in code spans. In HTML every brand string goes through `_e`, as in the brand book (FR-BB-10):
-escaped, with '://' and '@' as character references, under a Content-Security-Policy that allows no fetch.
+Brand text is never markup. In Markdown, `_md` backslash-escapes every ASCII character that can open CommonMark or GFM
+markup (links, images, autolinks, inline HTML, emphasis, code, tables, maths) and also every '.', '/', ':' and '@',
+so a linkifier finds no scheme, domain or e-mail address; look-alike colons, slashes, dots and at-signs become numeric
+character references. Ids (slugs) and colour values (validated hex) go in code spans. Proven: tests/test_projects_brief.py
+checks the escaped text; the lane C audit rendered its payloads with markdown-it 3.0 (linkify and HTML on) and found no
+link and no image. Other renderers are not tested. In HTML every brand string goes through `_e`, as in the brand book
+(FR-BB-10): escaped, with '://' and '@' as character references, under a Content-Security-Policy that allows no fetch.
+
+Neither function takes a person: the caller shows a brief only to a person policy.visible_projects lets see the
+project (BR-P2-07; service.brief_view and brief_page, lane E).
 """
 import html
 import re
@@ -15,10 +21,12 @@ from ..models import BrandRef, Core, Item, MemoryEntry, Pattern, Project, Refere
 from .contracts import SourcedPattern
 from .references import newest_first
 
-_MD_SPECIAL = re.compile(r"([\\`*_\[\]<>!|#~&@{}])")
+_MD_SPECIAL = re.compile(r"([\\`*_\[\]<>!|#~&@{}$.:/])")
 _MD_LINE_START = re.compile(r"^([-+=])")
-_MD_NUMBERED = re.compile(r"^(\d+)([.)])")
-_WWW = re.compile(r"(www)\.", re.IGNORECASE)
+_MD_NUMBERED = re.compile(r"^(\d+)(\))")      # "1." is already broken: every '.' is escaped
+# Characters a reader or a lenient linkifier may take for ':', '/', '.' or '@': shown as themselves, never as syntax.
+_LOOK_ALIKES = re.compile("[\uff1a\ufe55\ufe13\u2236\ua789\u0589\u05c3\uff0f\u2215\u2044\u29f8\u2571"
+                          "\uff0e\u3002\uff61\u2024\ufe52\uff20\ufe6b]")
 
 
 # --- what the brief shows, for both formats ---------------------------------------------------------------------
@@ -52,7 +60,7 @@ def _md(value: object) -> str:
     lines = []
     for line in str(value).splitlines() or [""]:
         line = _MD_SPECIAL.sub(r"\\\1", line.strip())
-        line = _WWW.sub(r"\1\\.", line.replace("://", r"\:\/\/"))
+        line = _LOOK_ALIKES.sub(lambda m: f"&#{ord(m.group(0))};", line)
         line = _MD_NUMBERED.sub(r"\1\\\2", _MD_LINE_START.sub(r"\\\1", line))
         lines.append(line)
     return "  \n  ".join(lines)  # a hard break, indented to stay inside its list item
@@ -87,7 +95,7 @@ def _md_pattern(s: SourcedPattern, core: Core) -> list[str]:
     for title, entries in (("Always", p.must), ("Free to choose", p.free), ("Avoid", p.avoid)):
         if entries:
             out.append(f"- {title}: " + "; ".join(_md(e) for e in entries))
-    out.append(f"- Approved examples: {_md_refs(p.approved)}" if p.approved else "- Approved examples: none yet")
+    out.append(f"- Like this: {_md_refs(p.approved)}" if p.approved else "- Like this: no approved example yet")
     if p.discouraged:
         out.append(f"- Not like this: {_md_refs(p.discouraged)}")
     if p.rules:
@@ -100,7 +108,8 @@ def brief_md(core: Core, lineage: list[BrandRef], project: Project, patterns: li
     """Goal, channels, strategy, voice, colours, fonts, art direction, the patterns the project uses (its own, and
     the brand's whose channels meet the project's; all of them when it lists none, // OQ-P2-11 assumption), each
     pattern's approved and discouraged examples, and the project's approved work so far (`work`). Every brand string
-    is shown as text, never as Markdown that could become a link or an image."""
+    is shown as text, never as Markdown that could become a link or an image. It takes no person: the caller shows
+    it only to a person policy.visible_projects lets see the project (BR-P2-07)."""
     used = used_patterns(project, patterns)
     shown, left_out = approved_work(project, work)
     team = ", ".join(_code(t) for t in project.team) or "nobody else yet"
@@ -183,9 +192,8 @@ def _dot(value: str) -> str:
     return f'<span class="dot" style="background:{_e(value)}"></span>'  # a validated #RRGGBB from the core
 
 
-def _html_refs(refs: list[Reference], cls: str = "") -> str:
-    attr = f' class="{cls}"' if cls else ""
-    return "".join(f"<li{attr}>{_e(r.note)} <code>{_e(r.ref)}</code></li>" for r in refs)
+def _html_refs(refs: list[Reference]) -> str:
+    return "".join(f"<li>{_e(r.note)} <code>{_e(r.ref)}</code></li>" for r in refs)
 
 
 def _html_pattern(s: SourcedPattern, core: Core) -> str:
@@ -197,20 +205,24 @@ def _html_pattern(s: SourcedPattern, core: Core) -> str:
                       for k in p.fonts)
     rows = "".join(f"<li>{title}: {_e('; '.join(entries))}</li>"
                    for title, entries in (("Always", p.must), ("Free to choose", p.free), ("Avoid", p.avoid)) if entries)
-    examples = _html_refs(p.approved) + _html_refs(p.discouraged, "bad")
+    examples = (f"<h4>Like this</h4><ul>{_html_refs(p.approved)}</ul>" if p.approved
+                else '<p class="empty">No approved example yet.</p>')
+    if p.discouraged:
+        examples += f'<h4>Not like this</h4><ul class="bad">{_html_refs(p.discouraged)}</ul>'
     return (f'<article class="pattern"><h3>{_e(p.name)} <code>{_e(p.id)}</code></h3>'
             f'<p class="meta">From {_e(where)} &middot; {_e(p.status)} &middot; {_e(p.engine)} &middot; '
             f'{_e(", ".join(p.channels))}{" &middot; " + _e(", ".join(p.sizes)) if p.sizes else ""}</p>'
             f'<p class="why">{_e(p.reason)}</p><ul><li>Colours: {colours}</li><li>Fonts: {fonts}</li>{rows}'
             + (f"<li>Key rules: {_e(', '.join(p.rules))}</li>" if p.rules else "") + "</ul>"
-            + (f"<h4>Examples</h4><ul>{examples}</ul>" if examples else '<p class="empty">No approved examples yet.</p>')
+            + examples
             + "</article>")
 
 
 def brief_html(core: Core, lineage: list[BrandRef], project: Project, patterns: list[SourcedPattern],
                work: list[MemoryEntry]) -> str:
     """The same brief as one self-contained HTML page: every brand string escaped, no script, no external link or
-    stylesheet (the book's rules, FR-BB-10)."""
+    stylesheet (the book's rules, FR-BB-10). It takes no person: the caller shows it only to a person
+    policy.visible_projects lets see the project (BR-P2-07)."""
     used = used_patterns(project, patterns)
     shown, left_out = approved_work(project, work)
     team = ", ".join(project.team) or "nobody else yet"
