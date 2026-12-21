@@ -1,4 +1,13 @@
 {
   "version": 2,
-  "tasks": []
+  "tasks": [
+    {
+      "task": "p2-integ",
+      "type": "feature",
+      "brief": "company/briefs/brief-p2-integ.md",
+      "execution": "delegated",
+      "execution_why": "one developer; two new integrator test files",
+      "test_scope": true
+    }
+  ]
 }
