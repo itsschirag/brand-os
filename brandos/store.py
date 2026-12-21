@@ -2,19 +2,24 @@
 company.yaml (BR-P0-04, ADR-006, BR-BB-06): core.yaml, proposals (single path and change sets, ADR-007, ADR-008),
 decisions, history, patterns.yaml, and the person-only rivals/ and logo/ records (ADR-009)."""
 import hashlib
+import json
 import os
 import re
 import shutil
+import stat
 import tempfile
+import textwrap
 import threading
 from collections.abc import Callable, Iterator
 from contextlib import ExitStack, contextmanager
 from datetime import UTC, date, datetime
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any, Literal, get_args
 
 import yaml
-from pydantic import BaseModel, Field, ValidationError
+from pydantic import BaseModel, Field, TypeAdapter, ValidationError
+
+import brandos
 
 from . import config as settings
 from .art import Catalog, Dialogue
@@ -45,11 +50,21 @@ from .models import (
     FontCatalog,
     Logo,
     LogoVersion,
+    MAX_SUBMISSION_FILE_BYTES,
+    MAX_SUBMISSION_FILES,
+    REVISION_REF,
+    SUBMISSION_FILE_TYPES,
+    ExceptionLog,
+    FileName,
     MemoryEntry,
+    MemoryIndex,
     Pattern,
     Patterns,
+    PatternsRef,
     Project,
     ProjectChange,
+    ProjectField,
+    ProjectHistory,
     Proposal,
     Revision,
     Rival,
@@ -59,13 +74,17 @@ from .models import (
     StoredReview,
     Submission,
     SubmissionDecision,
+    SubmissionDecisions,
+    SubmittedFile,
     SubmittedValues,
     Slug,
     Strict,
     SubBrand,
     Text,
 )
-from .projects import not_built  # Phase 2 waist stubs only; removed when lane A lands
+from .projects import policy, workflow
+from .projects.contracts import DECIDER_ROLES, DECIDING_ACTIONS, MEMORY_OUTCOMES, OUTCOMES, PERSON_ACTIONS, SourcedPattern
+from .projects.patterns import merge_patterns
 
 try:
     import fcntl
@@ -395,6 +414,233 @@ def _upgraded(path: Path) -> tuple[str, str, int] | None:
     record = SCHEMAS[path.name](data, str(path))
     new = _core_text(record) if path.name == "core.yaml" else _dump(record.model_dump(exclude_defaults=path.name == COMPANY_FILE))
     return text, new, old
+
+
+# --- Phase 2 records: append-only logs and submitted files (ADR-012, ADR-013, ADR-016) ---------------------------
+
+STAGING = ".brandos-tmp"  # <company root>/.brandos-tmp/: outside every record tree (ADR-016)
+DEV_VERSION = "0.5.0.dev0"  # recorded in a Basis until brandos.__version__ exists (lane E)
+SUBMISSION_ID = re.compile(r"s[1-9][0-9]{0,5}")
+REVISION_ID = re.compile(r"r[1-9][0-9]{0,3}")
+_SUBMITTED_NAME = TypeAdapter(FileName(SUBMISSION_FILE_TYPES))
+_CHUNK = 1024 * 1024
+
+
+def _record_path(folder: Path, *parts: str) -> Path:
+    """folder/parts... for a Phase 2 record or file. Refused when any part below the brand folder is a link or the
+    path resolves outside the brand folder (ADR-012: no link is followed below the brand folder)."""
+    path = folder
+    for part in parts:
+        path = path / part
+        if path.is_symlink():
+            raise BrandError(f"{path} is a link; Brand OS never follows a link inside a brand folder")
+    if not path.resolve().is_relative_to(folder.resolve()):
+        raise BrandError(f"{path} is outside the brand folder {folder}")
+    return path
+
+
+def _parse(text: str, label: str):
+    """YAML text loaded like _read loads a file: safe, duplicate keys refused, errors a person can read."""
+    try:
+        return yaml.load(text, Loader=_Loader)
+    except yaml.YAMLError as e:
+        mark = getattr(e, "problem_mark", None) or getattr(e, "context_mark", None)
+        where = f" at line {mark.line + 1}, column {mark.column + 1}" if mark else ""
+        raise BrandError(f"{label} is not valid YAML{where}: {getattr(e, 'problem', None) or e}") from None
+
+
+def _log_entries(path: Path, model: type[BaseModel]) -> list:
+    """Every entry of an append-only log, oldest first; empty when the file does not exist. Entries are never
+    de-duplicated here: a clone merge's second entry is returned too (ADR-015)."""
+    if not path.exists():
+        return []
+    return _validated(model, _read(path), str(path)).entries
+
+
+def _entries_indent(text: str) -> int:
+    """How far the items under the top-level `entries:` key are indented (0 for the store's own dump), so an entry
+    appended to a hand-formatted file joins the same list."""
+    lines = text.splitlines()
+    start = next((i for i, line in enumerate(lines) if re.match(r"entries:\s*(#.*)?$", line)), None)
+    if start is None:
+        return 0
+    for line in lines[start + 1:]:
+        if line.strip() and not line.lstrip().startswith("#"):
+            found = re.match(r"( *)- ", line)
+            return len(found.group(1)) if found else 0
+    return 0
+
+
+def _appended_text(path: Path, model: type[BaseModel], entry: BaseModel) -> tuple[str, bool]:
+    """The text an append-only log will hold once `entry` is appended, and whether the file is new; writes nothing.
+    BrandError when the log cannot take the entry, so a caller with two appends to make can find out before either
+    (ADR-013, ADR-014)."""
+    data = entry.model_dump(exclude_none=True)
+    if not path.exists():
+        text = _dump({"schema_version": SCHEMA_VERSION, "entries": [data]})
+        _validated(model, _parse(text, str(path)), str(path))
+        return text, True
+    old = path.read_text(encoding="utf-8")
+    before = _validated(model, _parse(old, str(path)), str(path)).entries
+    piece = textwrap.indent(_dump([data]), " " * _entries_indent(old))
+    text = old + ("" if not old or old.endswith("\n") else "\n") + piece
+    cannot = f"cannot append to {path}: its entries list must be the file's last key, as the store writes it"
+    try:
+        after = _validated(model, _parse(text, str(path)), str(path)).entries
+    except BrandError:
+        raise BrandError(cannot) from None
+    if len(after) != len(before) + 1 or after[-1].model_dump(exclude_none=True) != data:
+        raise BrandError(cannot)
+    return text, False
+
+
+def _append_entry(path: Path, model: type[BaseModel], entry: BaseModel) -> None:
+    """Append one entry to an append-only log (ADR-013): history.yaml, exceptions.yaml, s<n>/decisions.yaml or
+    memory/index.yaml. The old text is kept byte for byte and the entry's YAML is added after it, so the old bytes are
+    always a prefix of the new ones (a person's comments and layout included). The whole new text is validated
+    against `model` first, and must read back as the old entries plus this one, or nothing is written. A missing file
+    is created with this entry as its first. Hold the brand lock."""
+    text, new = _appended_text(path, model, entry)
+    if not new:
+        _write(path, None, text)
+    elif not _write_new(path, text):
+        raise BrandError(f"{path} appeared while it was being written; try again")
+
+
+def _read_capped(fd: int, limit: int) -> bytes:
+    """At most limit + 1 bytes from an open file, so a file larger than the limit (or growing while read) shows as
+    too large instead of being cut."""
+    parts, size = [], 0
+    while size <= limit:
+        chunk = os.read(fd, min(_CHUNK, limit + 1 - size))
+        if not chunk:
+            break
+        parts.append(chunk)
+        size += len(chunk)
+    return b"".join(parts)
+
+
+def _plain_regular_file(source: Path) -> os.stat_result:
+    """The lstat of a submitted file, refused unless it is a regular file with one name and no link anywhere in its
+    path (ADR-016 steps 1 and 2): links, hard links, FIFOs, devices and folders never reach an open."""
+    if os.path.realpath(source) != os.path.abspath(source):
+        raise BrandError(f"{source}: its path goes through a link; submit the file itself, not a link to it")
+    try:
+        info = os.lstat(source)
+    except FileNotFoundError:
+        raise BrandError(f"{source} does not exist") from None
+    except OSError as e:
+        raise BrandError(f"cannot read {source}: {e}") from None
+    if stat.S_ISDIR(info.st_mode):
+        raise BrandError(f"{source} is a folder; submit the files in it")
+    if not stat.S_ISREG(info.st_mode):
+        raise BrandError(f"{source} is not a regular file (a pipe, a device or a socket); submit a plain file")
+    if info.st_nlink != 1:
+        raise BrandError(f"{source} has {info.st_nlink} names (a hard link); submit a plain copy of the file")
+    if info.st_size > MAX_SUBMISSION_FILE_BYTES:
+        raise BrandError(f"{source} is larger than {_megabytes(MAX_SUBMISSION_FILE_BYTES)}")
+    return info
+
+
+def _opened_path(fd: int) -> str | None:
+    """The path of the file an open descriptor refers to, as the system knows it now: /proc/self/fd on Linux,
+    fcntl F_GETPATH on macOS; None where neither exists (OQ-P2-12)."""
+    try:
+        return os.readlink(f"/proc/self/fd/{fd}")
+    except OSError:
+        pass
+    if (getpath := getattr(fcntl, "F_GETPATH", None)) is not None:
+        try:
+            return os.fsdecode(fcntl.fcntl(fd, getpath, bytes(1024)).split(b"\0", 1)[0])
+        except OSError:
+            return None
+    return None
+
+
+def _submitted_name(source: Path) -> str:
+    try:
+        return _SUBMITTED_NAME.validate_python(source.name)
+    except ValidationError as e:
+        raise BrandError(f"{source}: the file name {errors_text(e)}; rename the file and submit again") from None
+
+
+def _stage_files(sources: list[Path], dest: Path) -> list[SubmittedFile]:
+    """Copy submitted files into `dest`, a new folder inside a staging folder (ADR-016), and return what was kept.
+    Called before the brand lock is taken. Count, names, extensions, case-only duplicates and sizes are checked for
+    every file before any byte is kept. Then each file is opened O_NOFOLLOW | O_NONBLOCK, refused unless fstat shows
+    the same regular file lstat saw (no swap between check and open), read up to the limit plus one byte (more is
+    refused, never cut), hashed and written with _write_new. The sha256 recorded is of the bytes kept."""
+    sources = [Path(s) for s in sources]
+    if not sources:
+        raise BrandError("submit at least one file")
+    if len(sources) > MAX_SUBMISSION_FILES:
+        raise BrandError(f"{len(sources)} files; a submission or revision takes at most {MAX_SUBMISSION_FILES}")
+    names: dict[str, Path] = {}
+    checked = []
+    for source in sources:
+        seen = _plain_regular_file(source)
+        name = _submitted_name(source)
+        if name.casefold() in names:
+            raise BrandError(f"{source} and {names[name.casefold()]} have the same name (ignoring case); rename one")
+        names[name.casefold()] = source
+        checked.append((source, name, seen))
+    dest.mkdir(parents=True, exist_ok=True)
+    kept = []
+    for source, name, seen in checked:
+        try:
+            fd = os.open(source, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0))
+        except OSError as e:
+            raise BrandError(f"cannot open {source}: {e}") from None
+        try:
+            # O_NOFOLLOW guards only the last part of the path: a folder above it swapped for a link after the
+            # realpath check would carry another file in, so the file opened must still be at the path checked.
+            opened = _opened_path(fd)
+            if opened is None:
+                raise BrandError(f"{source}: this system cannot tell which file was opened, so Brand OS cannot check "
+                                 "that no folder above it changed; it refuses rather than guess")
+            if opened != os.path.abspath(source):
+                raise BrandError(f"{source}: a folder above it changed while it was being submitted (the file opened is "
+                                 f"{opened}); submit it again")
+            now = os.fstat(fd)
+            if not stat.S_ISREG(now.st_mode) or (now.st_dev, now.st_ino) != (seen.st_dev, seen.st_ino):
+                raise BrandError(f"{source} changed while it was being submitted; submit it again")
+            data = _read_capped(fd, MAX_SUBMISSION_FILE_BYTES)
+        finally:
+            os.close(fd)
+        if len(data) > MAX_SUBMISSION_FILE_BYTES:
+            raise BrandError(f"{source} is larger than {_megabytes(MAX_SUBMISSION_FILE_BYTES)} (it grew while it was "
+                             "read); it is refused, never cut")
+        if not data:
+            raise BrandError(f"{source} is empty")
+        if not _write_new(dest / name, data):
+            raise BrandError(f"{dest / name} already exists")
+        kept.append(SubmittedFile(name=name, sha256=hashlib.sha256(data).hexdigest(), bytes=len(data)))
+    return kept
+
+
+def _patterns_ref(holder: str, path: Path) -> PatternsRef:
+    """A patterns.yaml as a Basis records it: its holder, its stated version and the sha256 of its bytes, all from one
+    read (ADR-018)."""
+    try:
+        data = path.read_bytes()
+        text = data.decode("utf-8")
+    except (OSError, UnicodeDecodeError) as e:
+        raise BrandError(f"cannot read {path}: {e}") from None
+    record = _validated(Patterns, _parse(text, str(path)), str(path))
+    return PatternsRef(holder=holder, version=record.version, sha256=hashlib.sha256(data).hexdigest())
+
+
+def _file_sha(path: Path) -> str | None:
+    """sha256 of a file's bytes, read in chunks; None when it does not exist."""
+    if not path.exists():
+        return None
+    if not path.is_file():
+        raise BrandError(f"{path} is not a file")
+    digest = hashlib.sha256()
+    with open(path, "rb") as f:
+        while chunk := f.read(_CHUNK):
+            digest.update(chunk)
+    return digest.hexdigest()
 
 
 # --- rule data shapes that only the store checks -------------------------------------------
@@ -1441,85 +1687,262 @@ class Store:
                 return path
 
     # --- Phase 2: projects, submissions, memory and exceptions (FR-P2-01 to FR-P2-21, ADR-012 to ADR-023).
-    # Seams from the waist (CR-13); lane A replaces each stub. Signatures are pinned by tests/test_p2_waist.py.
-    # Every writer below works under the brand lock of the brand that holds the project (a sub-brand's own folder),
-    # writes only with _write, _write_new and the append-only _append_entry (ADR-013), and copies submitted files
-    # through _stage_files outside the lock (ADR-016). Person-only writers - new_project, change_project,
-    # decide_submission, add_exception, end_exception - are named only here and in cli.py; no MCP tool reaches them
-    # (FR-P2-14). submit and revise are what submit_work reaches.
+    # Signatures are pinned by tests/test_p2_waist.py. Every writer below works under the brand lock of the brand that
+    # holds the project (a sub-brand's own folder), writes only with _write, _write_new, the append-only _append_entry
+    # (ADR-013) and one rename of a staged folder, and copies submitted files through _stage_files outside the lock
+    # (ADR-016). Person-only writers - new_project, change_project, decide_submission, add_exception, end_exception -
+    # are named only here and in cli.py; no MCP tool reaches them (FR-P2-14). submit and revise are what submit_work
+    # reaches. Who may act is read from brandos.projects (workflow, policy, contracts); no role is named here.
 
     def today(self) -> date:
         """Today's date in UTC: the one clock exceptions and their expiry read (FR-P2-17, FR-P2-18). Tests patch it."""
-        return not_built("lane A: Store.today")
+        return datetime.now(UTC).date()
+
+    def _project_dir(self, brand: str, project: str) -> tuple[Path, Path]:
+        """The brand's folder and projects/<project>/ in it. BrandError for a bad id, a link or a missing project."""
+        folder = self._dir(brand)
+        if not isinstance(project, str) or not SLUG.fullmatch(project):
+            raise BrandError(f"'{project}' is not a valid project id (lower case letters, digits, - and _)")
+        home = _record_path(folder, PROJECTS, project)
+        if not home.is_dir():
+            raise BrandError(f"no project '{project}' in brand '{brand}' ({home}); projects: "
+                             f"{', '.join(self.projects(brand)) or 'none'}")
+        return folder, home
 
     def project(self, brand: str, project: str) -> Project:
         """projects/<project>/project.yaml, validated; its id must be its folder's name (FR-P2-01). Refused when the
-        project's folder or a file in it is a link (ADR-012)."""
-        return not_built("lane A: Store.project")
+        project's folder or a file in it is a link (ADR-012). This is the file as written: the kernel itself trusts
+        the last history entry (_current_project, ADR-014), and validate compares the two (checks.check_project)."""
+        _, home = self._project_dir(brand, project)
+        path = _record_path(home, "project.yaml")
+        if not path.is_file():
+            raise BrandError(f"{path} is missing")
+        record = _validated(Project, _read(path), str(path))
+        if record.id != project:
+            raise BrandError(f"{path} has id '{record.id}' but is in folder '{project}'")
+        return record
 
     def project_history(self, brand: str, project: str) -> list[ProjectChange]:
         """projects/<project>/history.yaml entries, oldest first (FR-P2-05, ADR-014)."""
-        return not_built("lane A: Store.project_history")
+        _, home = self._project_dir(brand, project)
+        path = _record_path(home, "history.yaml")
+        if not path.is_file():
+            raise BrandError(f"{path} is missing; every project keeps its history there")
+        entries = _log_entries(path, ProjectHistory)
+        if entries[0].project.id != project:
+            raise BrandError(f"{path} is the history of '{entries[0].project.id}' but is in folder '{project}'")
+        return entries
+
+    def _current_project(self, brand: str, project: str) -> Project:
+        """The project as the kernel trusts it: the record in the last history.yaml entry (ADR-014). project.yaml is a
+        copy written after that entry; when the two differ (a hand edit, or a write cut short) the history wins here
+        and validate reports the difference."""
+        return self.project_history(brand, project)[-1].project
 
     def project_patterns(self, brand: str, project: str) -> Patterns | None:
         """projects/<project>/patterns.yaml as a person wrote it, or None (FR-P2-03). Not merged: see
         brandos.projects.patterns.merge_patterns."""
-        return not_built("lane A: Store.project_patterns")
+        _, home = self._project_dir(brand, project)
+        path = _record_path(home, "patterns.yaml")
+        if not path.exists():
+            return None
+        return _validated(Patterns, _read(path), str(path))
+
+    def _sourced_patterns(self, brand: str, project: str) -> list[SourcedPattern]:
+        """The patterns a project sees (FR-P2-03): the brand chain's, child first, each with the brand holding it,
+        then the project's own; patterns.merge_patterns refuses a project pattern that clashes with a brand one."""
+        files = self._pattern_files(brand)
+        self._merged_patterns(brand, files)  # the chain's own checks: duplicate ids, unknown colours, fonts, rules
+        chain = [SourcedPattern(pattern=p, source="brand", holder=holder) for holder, _, found in files for p in found.patterns]
+        return merge_patterns(chain, self.project_patterns(brand, project), project, self.core(brand),
+                              {r.id for r in self._load_rules()[0]})
+
+    def _pattern_source(self, brand: str, project: str, pattern: str) -> str:
+        """Where the project's pattern comes from, "brand" or "project" (ADR-019)."""
+        found = next((s for s in self._sourced_patterns(brand, project) if s.pattern.id == pattern), None)
+        if found is None:
+            raise BrandError(f"pattern '{pattern}' is no longer one {brand}/{project} sees; restore it to record this")
+        return found.source
 
     def exception_log(self, brand: str, project: str) -> list[RuleException | ExceptionEnd]:
         """projects/<project>/exceptions.yaml entries, oldest first; empty when there is none (FR-P2-17). A
         duplicate id (a clone merge) never stops the read: every entry is returned and the first for an id counts
         (ADR-015); validate reports the rest."""
-        return not_built("lane A: Store.exception_log")
+        _, home = self._project_dir(brand, project)
+        return _log_entries(_record_path(home, "exceptions.yaml"), ExceptionLog)
+
+    def _submissions_dir(self, brand: str, project: str) -> Path:
+        _, home = self._project_dir(brand, project)
+        return _record_path(home, "submissions")
+
+    def _submission_dir(self, brand: str, project: str, submission: str) -> Path:
+        if not isinstance(submission, str) or not SUBMISSION_ID.fullmatch(submission):
+            raise BrandError(f"'{submission}' is not a submission id (s1, s2, ...)")
+        path = _record_path(self._submissions_dir(brand, project), submission)
+        if not path.is_dir():
+            raise BrandError(f"no submission {brand}/{project}/{submission} ({path})")
+        return path
 
     def submissions(self, brand: str, project: str) -> list[Submission]:
         """Every submission of the project, by number (s1, s2, ... s10), read from submission.yaml (FR-P2-10)."""
-        return not_built("lane A: Store.submissions")
+        folder = self._submissions_dir(brand, project)
+        if not folder.is_dir():
+            return []
+        ids = sorted((p.name for p in folder.iterdir() if SUBMISSION_ID.fullmatch(p.name)), key=lambda s: int(s[1:]))
+        return [self.submission(brand, project, s) for s in ids]
 
     def submission(self, brand: str, project: str, submission: str) -> Submission:
-        """One submission's record; its id must be its folder's name."""
-        return not_built("lane A: Store.submission")
+        """One submission's record; its id must be its folder's name, and its brand and project the folders above."""
+        path = _record_path(self._submission_dir(brand, project, submission), "submission.yaml")
+        if not path.is_file():
+            raise BrandError(f"{path} is missing")
+        record = _validated(Submission, _read(path), str(path))
+        if (record.brand, record.project, record.id) != (brand, project, submission):
+            raise BrandError(f"{path} names {record.brand}/{record.project}/{record.id} but is in "
+                             f"{brand}/{project}/{submission}")
+        return record
+
+    def _revision(self, folder: Path, submission: str, revision: str) -> Revision:
+        """s<n>/r<k>/revision.yaml, validated; its id and submission must be the folders it is in."""
+        if not isinstance(revision, str) or not REVISION_ID.fullmatch(revision):
+            raise BrandError(f"'{revision}' is not a revision id (r1, r2, ...)")
+        path = _record_path(folder, revision, "revision.yaml")
+        if not path.is_file():
+            raise BrandError(f"{path} is missing")
+        record = _validated(Revision, _read(path), str(path))
+        if (record.submission, record.id) != (submission, revision):
+            raise BrandError(f"{path} names {record.submission}/{record.id} but is in {submission}/{revision}")
+        return record
 
     def revisions(self, brand: str, project: str, submission: str) -> list[Revision]:
         """The submission's revisions, r1 first (FR-P2-08)."""
-        return not_built("lane A: Store.revisions")
+        folder = self._submission_dir(brand, project, submission)
+        ids = sorted((p.name for p in folder.iterdir() if REVISION_ID.fullmatch(p.name)), key=lambda r: int(r[1:]))
+        return [self._revision(folder, submission, r) for r in ids]
 
     def submission_decisions(self, brand: str, project: str, submission: str) -> list[SubmissionDecision]:
         """s<n>/decisions.yaml entries, oldest first; empty while none was made (FR-P2-11)."""
-        return not_built("lane A: Store.submission_decisions")
+        path = _record_path(self._submission_dir(brand, project, submission), "decisions.yaml")
+        entries = _log_entries(path, SubmissionDecisions)
+        if entries and entries[0].submission != submission:
+            raise BrandError(f"{path} holds entries about {entries[0].submission} but is in folder {submission}")
+        return entries
 
     def revision_files(self, brand: str, project: str, submission: str, revision: str) -> dict[str, Path]:
         """Each file the revision lists, name to its path in r<k>/, for a person or an agent to open. Read-only."""
-        return not_built("lane A: Store.revision_files")
+        folder = self._submission_dir(brand, project, submission)
+        record = self._revision(folder, submission, revision)
+        return {f.name: _record_path(folder, revision, f.name) for f in record.files}
 
     def file_hashes(self, brand: str, project: str, submission: str, revision: str) -> dict[str, str | None]:
         """Each file the revision lists, name to the sha256 of the bytes on disk now (None when missing), read in
         chunks; for validate (FR-P2-20)."""
-        return not_built("lane A: Store.file_hashes")
+        return {name: _file_sha(path) for name, path in self.revision_files(brand, project, submission, revision).items()}
 
     def memory(self, brand: str) -> list[MemoryEntry]:
         """<brand>/memory/index.yaml entries, oldest first; empty when there is none (FR-P2-15). The brand's own
         memory only: a sub-brand does not read its parent's (ADR-019). Every entry is returned: a second entry for one
         (project, submission) (a clone merge) never stops the read or a review; references.pick_references withholds
         that submission and validate reports it (ADR-015)."""
-        return not_built("lane A: Store.memory")
+        return _log_entries(_record_path(self._dir(brand), "memory", "index.yaml"), MemoryIndex)
 
     def basis(self, brand: str, project: str) -> Basis:
         """What a review or decision made now is made against (FR-P2-07, ADR-018): the lineage, each patterns.yaml in
         the chain with its version and sha256, the project's version, its patterns.yaml's, the brandos version and
         the sha256 of the switched-on rule set and settings."""
-        return not_built("lane A: Store.basis")
+        with self.pinned():
+            _, home = self._project_dir(brand, project)
+            current = self._current_project(brand, project)
+            chain = [_patterns_ref(own.id, path) for own, _ in self._resolved(brand)
+                     if (path := self.brands_dir / own.id / "patterns.yaml").exists()]
+            own_patterns = _record_path(home, "patterns.yaml")
+            rules = json.dumps({"rules": [r.model_dump(mode="json") for r in sorted(self.rules(), key=lambda r: r.id)],
+                                "settings": self.config.model_dump(mode="json")}, sort_keys=True)
+            return Basis(brand=brand, lineage=self.lineage(brand), patterns=chain, project=project,
+                         project_version=current.version,
+                         project_patterns=_patterns_ref(project, own_patterns) if own_patterns.exists() else None,
+                         brandos_version=getattr(brandos, "__version__", DEV_VERSION), rules_sha256=_sha(rules))
+
+    @contextmanager
+    def _staging(self, folder: Path) -> Iterator[Path]:
+        """A fresh, empty folder under <company root>/.brandos-tmp/, on the brand folder's disk so a rename publishes
+        it in one step; removed afterwards, whatever happened (ADR-016). Never inside a record tree."""
+        root = self.company_root
+        if root is None:
+            raise BrandError("projects need a company repo with company.yaml (brandos init); there is none here")
+        tmp = Path(root) / STAGING
+        if tmp.is_symlink():
+            raise BrandError(f"{tmp} is a link; remove it so Brand OS can stage files there")
+        if tmp.exists() and not tmp.is_dir():
+            raise BrandError(f"{tmp} is a file, but Brand OS stages submitted files in a folder of that name; move or "
+                             "delete the file and submit again")
+        tmp.mkdir(exist_ok=True)
+        if os.stat(tmp).st_dev != os.stat(folder).st_dev:
+            raise BrandError(f"{tmp} is on another disk than {folder}; files are staged on the brand's own disk")
+        staging = Path(tempfile.mkdtemp(dir=tmp, prefix="stage-"))
+        try:
+            yield staging
+        finally:
+            shutil.rmtree(staging, ignore_errors=True)  # already gone after a publish
+
+    def _check_review(self, brand: str, project: str, pattern: str, review: StoredReview) -> None:
+        """The review given with new work must be of this pattern, a pattern the project sees, and made against the
+        brand, patterns, project and rules as they are now (FR-P2-07, ADR-018). Otherwise nothing is written."""
+        if review.pattern != pattern:
+            raise BrandError(f"the review is of pattern '{review.pattern}', not '{pattern}'; review the work against "
+                             f"'{pattern}' and submit again")
+        seen = [s.pattern.id for s in self._sourced_patterns(brand, project)]
+        if pattern not in seen:
+            raise BrandError(f"no pattern '{pattern}' in {brand}/{project}; patterns: {', '.join(seen) or 'none'}")
+        reviewed, now = review.basis.model_dump(), self.basis(brand, project).model_dump()
+        if changed := [k for k in now if reviewed.get(k) != now[k]]:
+            raise BrandError(f"the review was made against an older {brand}/{project} ({', '.join(changed)} changed "
+                             "since); review the work again and submit again")
+
+    def _may_submit(self, brand: str, project: str, pattern: str, person: str, review: StoredReview) -> None:
+        workflow.may_submit(self.company(), person, self._current_project(brand, project))
+        self._check_review(brand, project, pattern, review)
 
     def submit(self, brand: str, project: str, files: list[Path], pattern: str, submitted_by: str,
                review: StoredReview, values: SubmittedValues | None = None, note: str | None = None
                ) -> tuple[Submission, Revision]:
         """Create submission s<n> with revision r1 (FR-P2-06, FR-P2-07). The files are copied and hashed into a
         staging folder under <company root>/.brandos-tmp/ before the lock (ADR-016: no link at any level, st_nlink 1,
-        a regular file opened O_NOFOLLOW whose fstat dev/ino equal the lstat); under the lock the store checks workflow.may_submit, that
-        `pattern` is one the project sees, that review.pattern is `pattern` and review.basis equals basis() now (else
-        nothing is written: the brand changed while the review ran), takes the next id and publishes the folder by one
-        rename. Reached by submit_work (FR-P2-14)."""
-        return not_built("lane A: Store.submit")
+        a regular file opened O_NOFOLLOW whose fstat dev/ino equal the lstat); under the lock the store checks
+        workflow.may_submit, that `pattern` is one the project sees, that review.pattern is `pattern` and
+        review.basis equals basis() now (else nothing is written: the brand changed while the review ran), takes the
+        next id and publishes the folder by one rename. Reached by submit_work (FR-P2-14)."""
+        review = _validated(StoredReview, _plain(review), "review")
+        values = None if values is None else _validated(SubmittedValues, _plain(values), "values")
+        with self.pinned():
+            folder, _ = self._project_dir(brand, project)
+            self._may_submit(brand, project, pattern, submitted_by, review)  # before copying: a refusal copies nothing
+            with self._staging(folder) as staging:
+                kept = _stage_files(files, staging / "r1")
+                with _locked(folder):
+                    self._may_submit(brand, project, pattern, submitted_by, review)  # again: things may have changed
+                    home = self._submissions_dir(brand, project)
+                    sid = workflow.next_id([p.name for p in home.iterdir()] if home.is_dir() else [], "s")
+                    made = _now()
+                    record = _validated(Submission, {"schema_version": SCHEMA_VERSION, "id": sid, "brand": brand,
+                                                     "project": project, "pattern": pattern, "submitted_by": submitted_by,
+                                                     "created": made, "note": note}, "submission")
+                    first = _revision_record("r1", sid, submitted_by, made, kept, values, note, review)
+                    _write_once(staging / "r1" / "revision.yaml", first)
+                    _write_once(staging / "submission.yaml", record)
+                    home.mkdir(exist_ok=True)
+                    _rename_into(staging, home / sid)
+        return record, first
+
+    def _may_revise(self, brand: str, project: str, submission: str, person: str, review: StoredReview) -> list[Revision]:
+        """The submission's revisions, after checking a revision may be added now (FR-P2-08, FR-P2-09, ADR-017)."""
+        record = self.submission(brand, project, submission)
+        earlier = self.revisions(brand, project, submission)
+        workflow.after(workflow.state_of([r.id for r in earlier], self.submission_decisions(brand, project, submission)),
+                       "revise")
+        workflow.may_act(self.company(), person, "revise", record, self._current_project(brand, project), earlier)
+        self._check_review(brand, project, record.pattern, review)
+        return earlier
 
     def revise(self, brand: str, project: str, submission: str, files: list[Path], submitted_by: str,
                review: StoredReview, values: SubmittedValues | None = None, note: str | None = None) -> Revision:
@@ -1527,21 +1950,96 @@ class Store:
         transition (workflow.after "revise") and the person (workflow.may_act) are checked under the lock. Earlier
         revisions are never touched. Reached by submit_work with `revise`. Neither submit nor revise, nor any
         store-private method they call, names a person-only method or appends a decision (tests/test_p2_waist.py)."""
-        return not_built("lane A: Store.revise")
+        review = _validated(StoredReview, _plain(review), "review")
+        values = None if values is None else _validated(SubmittedValues, _plain(values), "values")
+        with self.pinned():
+            folder, _ = self._project_dir(brand, project)
+            self._may_revise(brand, project, submission, submitted_by, review)  # before copying
+            with self._staging(folder) as staging:
+                kept = _stage_files(files, staging)
+                with _locked(folder):
+                    earlier = self._may_revise(brand, project, submission, submitted_by, review)
+                    home = self._submission_dir(brand, project, submission)
+                    rid = workflow.next_id([r.id for r in earlier] + [p.name for p in home.iterdir()], "r")
+                    made = _revision_record(rid, submission, submitted_by, _now(), kept, values, note, review)
+                    _write_once(staging / "revision.yaml", made)
+                    _rename_into(staging, home / rid)
+        return made
 
     def new_project(self, brand: str, project: Project, created_by: str, login: str, reason: str) -> Project:
         """Person only (FR-P2-02): create projects/<id>/ with project.yaml and history.yaml (entry "created", version
         1). policy.may_manage(created_by, "create-project"); the lead and team must be people in company.yaml; an
-        existing id is refused."""
-        return not_built("lane A: Store.new_project")
+        existing id is refused. Both files are staged and published by one rename, so a project is never half made."""
+        project = _validated(Project, _plain(project), "project")
+        if project.version != 1:
+            raise BrandError(f"a new project starts at version 1, not {project.version}")
+        with self.pinned():
+            folder = self._dir(brand)
+            with _locked(folder):
+                company = self.company()
+                policy.may_manage(company, created_by, "create-project")
+                for person in dict.fromkeys([project.lead, *project.team]):
+                    policy.person_of(company, person)
+                home = _record_path(folder, PROJECTS, project.id)
+                if home.exists() or home.is_symlink():
+                    raise BrandError(f"project '{project.id}' already exists in brand '{brand}' ({home})")
+                entry = _validated(ProjectChange, {"version": 1, "action": "created", "changed_by": created_by,
+                                                   "login": login, "reason": reason, "date": _now(),
+                                                   "project": project.model_dump()}, "project history")
+                with self._staging(folder) as staging:
+                    _append_entry(staging / "history.yaml", ProjectHistory, entry)
+                    _write_once(staging / "project.yaml", project)
+                    home.parent.mkdir(exist_ok=True)
+                    _rename_into(staging, home)
+        return project
 
     def change_project(self, brand: str, project: str, update: dict[str, Any], changed_by: str, login: str,
                        reason: str) -> Project:
         """Person only (FR-P2-05): policy.may_manage(changed_by, "change-project", project) under the lock; set the
         given ProjectField keys, raise version by one, append the change (with
         the whole new record) to history.yaml, then write project.yaml from it (ADR-014). Nothing changes when the
-        update sets nothing new."""
-        return not_built("lane A: Store.change_project")
+        update sets nothing new. A project.yaml that differs from the last history entry (a change cut short between
+        its two writes) is rewritten from the history first, once the person may change the project, so retrying a
+        change cut short heals it; the refusal then says so."""
+        fields = get_args(ProjectField)
+        if not isinstance(update, dict) or not update:
+            raise BrandError(f"say what to change; a project change may set: {', '.join(fields)}")
+        if unknown := [str(k) for k in update if k not in fields]:
+            raise BrandError(f"a project change may set only {', '.join(fields)}; not {', '.join(unknown)}")
+        with self.pinned():
+            folder, home = self._project_dir(brand, project)
+            with _locked(folder):
+                current = self._current_project(brand, project)
+                company = self.company()
+                policy.may_manage(company, changed_by, "change-project", current)
+                healed = _heal_project(home, current)  # ADR-014: a change cut short is finished from the history
+                changed = _validated(Project, {**current.model_dump(), **update, "version": current.version + 1},
+                                     f"project {project}")
+                names = [f for f in fields if getattr(changed, f) != getattr(current, f)]
+                if not names:
+                    raise BrandError(f"nothing changes: {brand}/{project} already has "
+                                     + ", ".join(f"{k} {update[k]}" for k in update)
+                                     + ("; project.yaml was behind its history.yaml (a change cut short, or an edit by "
+                                        "hand) and is now rewritten from it" if healed else ""))
+                for person in sorted({changed.lead, *changed.team} - {current.lead, *current.team}):
+                    policy.person_of(company, person)
+                entry = _validated(ProjectChange, {"version": changed.version, "action": "changed", "changed": names,
+                                                   "changed_by": changed_by, "login": login, "reason": reason,
+                                                   "date": _now(), "project": changed.model_dump()}, "project history")
+                _append_entry(_record_path(home, "history.yaml"), ProjectHistory, entry)  # the journal first (ADR-014)
+                _write(_record_path(home, "project.yaml"), None, _dump(changed.model_dump(exclude_none=True)))
+        return changed
+
+    def _seen_revision(self, brand: str, project: str, submission: str, revision: str) -> str:
+        """The revision id a person typed: r<k>, or its full path <brand>/<project>/s<n>/r<k> (models.REVISION_REF)."""
+        found = re.fullmatch(REVISION_REF, revision) if isinstance(revision, str) else None
+        if found:
+            if (found["brand"], found["project"], found["submission"]) != (brand, project, submission):
+                raise BrandError(f"{revision} is not a revision of {brand}/{project}/{submission}")
+            return found["revision"]
+        if isinstance(revision, str) and REVISION_ID.fullmatch(revision):
+            return revision
+        raise BrandError(f"'{revision}' is not a revision; type it as {brand}/{project}/{submission}/r1")
 
     def decide_submission(self, brand: str, project: str, submission: str, revision: str, action: str,
                           decided_by: str, login: str, reason: str, feedback: str | None = None,
@@ -1554,18 +2052,187 @@ class Store:
         accept_stale, which records `current`), then the decision is appended with the decider's role in company.yaml
         now (`decider_role`); a final approved or rejected decision then appends its memory entry. Memory entries
         missing for earlier final decisions are appended first (the repair of an interrupted decision, ADR-014), but
-        only for a decision policy.decision_problem passes: a hand-written or invalid decision is never repaired into
-        memory (validate reports it)."""
-        return not_built("lane A: Store.decide_submission")
+        only for a decision policy.decision_problem passes, whose records fold through the table and whose recorded
+        role is the decider's role today: a hand-written or invalid decision is never repaired into memory (validate
+        reports it). Both appends are checked before either is written, so a decision memory cannot take is refused
+        with nothing written. A project.yaml behind its history is rewritten from it (ADR-014). A withdrawal is not
+        checked for staleness: it judges nothing."""
+        if action not in PERSON_ACTIONS:
+            raise BrandError(f"'{action}' is not a decision; decisions: {', '.join(PERSON_ACTIONS)} "
+                             "(new work on a submission is a revision)")
+        with self.pinned():
+            folder, project_home = self._project_dir(brand, project)
+            with _locked(folder):
+                seen = self._seen_revision(brand, project, submission, revision)
+                current = self._current_project(brand, project)
+                record = self.submission(brand, project, submission)
+                revisions = self.revisions(brand, project, submission)
+                latest = revisions[-1]
+                if seen != latest.id:
+                    raise BrandError(f"{brand}/{project}/{submission}/{seen} is not the latest revision; the latest is "
+                                     f"{latest.id}: look at {brand}/{project}/{submission}/{latest.id} and decide on that")
+                workflow.after(workflow.state_of([r.id for r in revisions],
+                                                 self.submission_decisions(brand, project, submission)), action)
+                company = self.company()
+                workflow.may_act(company, decided_by, action, record, current, revisions)
+                now = self.basis(brand, project)
+                changed = workflow.stale(latest.review.basis, now).fields
+                if changed and action in DECIDING_ACTIONS and not accept_stale:
+                    raise BrandError(f"{latest.id} was reviewed against an older {brand}/{project}: "
+                                     f"{', '.join(changed)} changed since. Submit a revision with a new review, or "
+                                     "decide with --accept-stale to record both")
+                outcome = OUTCOMES[action]
+                source = self._pattern_source(brand, project, record.pattern) if outcome in MEMORY_OUTCOMES else None
+                decision = _validated(SubmissionDecision, {
+                    "submission": submission, "revision": latest.id, "outcome": outcome, "decided_by": decided_by,
+                    "decider_role": policy.person_of(company, decided_by).role, "login": login, "reason": reason,
+                    "feedback": feedback, "date": _now(), "reviewed": latest.review.basis.model_dump(),
+                    "current": now.model_dump() if changed else None}, "decision")
+                entry = None if source is None else _memory_entry(project, record, latest, decision, source)
+                index = _record_path(folder, "memory", "index.yaml")
+                # Both logs must take their entry before either is written: a decision is never recorded and then
+                # reported as refused because memory could not take it.
+                _appended_text(_record_path(self._submission_dir(brand, project, submission), "decisions.yaml"),
+                               SubmissionDecisions, decision)
+                if entry is not None:
+                    _appended_text(index, MemoryIndex, entry)
+                _heal_project(project_home, current)
+                self._repair_memory(brand, folder, company)  # ADR-014: before the next decision
+                home = self._submission_dir(brand, project, submission)
+                _append_entry(_record_path(home, "decisions.yaml"), SubmissionDecisions, decision)  # the journal first
+                if entry is not None:
+                    _append_entry(index, MemoryIndex, entry)
+        return decision
+
+    def _repair_memory(self, brand: str, folder: Path, company: Company | None) -> None:
+        """Append the memory entry of each earlier final decision that has none (a decision cut short between its two
+        appends, ADR-014), but only for a decision policy.decision_problem passes and whose records fold through the
+        transition table: a hand-written or invalid decision is never repaired into memory. A project or submission
+        that cannot be read is skipped here; validate reports it. Hold the brand lock."""
+        path = _record_path(folder, "memory", "index.yaml")
+        have = {(e.project, e.submission) for e in _log_entries(path, MemoryIndex)}
+        for project in self.projects(brand):
+            try:
+                current = self._current_project(brand, project)
+                records = self.submissions(brand, project)
+            except BrandError:
+                continue
+            for record in records:
+                if (project, record.id) in have:
+                    continue
+                try:
+                    entry = self._missing_entry(brand, project, current, record, company)
+                except BrandError:
+                    continue
+                if entry is not None:
+                    _append_entry(path, MemoryIndex, entry)
+
+    def _missing_entry(self, brand: str, project: str, current: Project, record: Submission,
+                       company: Company | None) -> MemoryEntry | None:
+        """The memory entry a submission's final decision should have, or None when it has no final decision or its
+        decision may not count: policy.decision_problem refuses it, its records break the transition table, or the
+        role it records is not the decider's role in company.yaml today."""
+        decided = self.submission_decisions(brand, project, record.id)
+        if not decided or decided[-1].outcome not in MEMORY_OUTCOMES:
+            return None
+        revisions = self.revisions(brand, project, record.id)
+        workflow.state_of([r.id for r in revisions], decided)  # records that break the table are never repaired from
+        last = decided[-1]
+        if policy.decision_problem(company, last, record, revisions, current) is not None:
+            return None
+        # Stricter than validate, which only warns when a valid role changed (OQ-P2-15): a repair writes memory without
+        # the person, so the role recorded must be the decider's role in company.yaml today (a forged role is not).
+        role_now = policy.person_of(company, last.decided_by).role
+        if role_now != last.decider_role or role_now not in DECIDER_ROLES:
+            return None
+        revision = next(r for r in revisions if r.id == last.revision)
+        return _memory_entry(project, record, revision, last, self._pattern_source(brand, project, record.pattern))
 
     def add_exception(self, brand: str, project: str, rule: str, owner: str, reason: str, until: str,
                       pattern: str | None, added_by: str, login: str) -> RuleException:
         """Person only (FR-P2-17, FR-P2-19): append exception e<n> after policy.check_exception passes (the rules and
         the patterns the project sees, with their lock state, read under the lock)."""
-        return not_built("lane A: Store.add_exception")
+        with self.pinned():
+            folder, home = self._project_dir(brand, project)
+            with _locked(folder):
+                current = self._current_project(brand, project)
+                path = _record_path(home, "exceptions.yaml")
+                taken = [e.id for e in _log_entries(path, ExceptionLog) if isinstance(e, RuleException)]
+                exception = _validated(RuleException, {
+                    "kind": "exception", "id": workflow.next_id(taken, "e"), "rule": rule, "pattern": pattern,
+                    "owner": owner, "reason": reason, "until": until, "added_by": added_by, "login": login,
+                    "added": _now()}, "exception")
+                policy.check_exception(exception, self.rules(), self._sourced_patterns(brand, project), self.company(),
+                                       self.today())
+                _append_entry(path, ExceptionLog, exception)
+                _heal_project(home, current)  # ADR-014
+        return exception
 
     def end_exception(self, brand: str, project: str, exception: str, ended_by: str, login: str,
                       reason: str) -> ExceptionEnd:
-        """Person only (FR-P2-17): policy.may_manage(ended_by, "end-exception"); append an end entry for an active
-        exception. The exception's entry is unchanged."""
-        return not_built("lane A: Store.end_exception")
+        """Person only (FR-P2-17): policy.may_manage(ended_by, "end-exception"); append an end entry for an
+        exception that is not ended yet (an expired one may be ended, which settles validate's warning). The
+        exception's entry is unchanged."""
+        with self.pinned():
+            folder, home = self._project_dir(brand, project)
+            with _locked(folder):
+                current = self._current_project(brand, project)
+                policy.may_manage(self.company(), ended_by, "end-exception", current)
+                path = _record_path(home, "exceptions.yaml")
+                entries = _log_entries(path, ExceptionLog)
+                added = [e.id for e in entries if isinstance(e, RuleException)]
+                if exception not in added:
+                    raise BrandError(f"no exception '{exception}' in {brand}/{project}; exceptions: "
+                                     f"{', '.join(dict.fromkeys(added)) or 'none'}")
+                if any(isinstance(e, ExceptionEnd) and e.exception == exception for e in entries):
+                    raise BrandError(f"exception {exception} of {brand}/{project} is already ended")
+                end = _validated(ExceptionEnd, {"kind": "end", "exception": exception, "ended_by": ended_by,
+                                                "login": login, "reason": reason, "date": _now()}, "exception end")
+                _append_entry(path, ExceptionLog, end)
+                _heal_project(home, current)  # ADR-014
+        return end
+
+
+def _revision_record(rid: str, submission: str, by: str, made: str, files: list[SubmittedFile],
+                     values: SubmittedValues | None, note: str | None, review: StoredReview) -> Revision:
+    return _validated(Revision, {"schema_version": SCHEMA_VERSION, "id": rid, "submission": submission,
+                                 "submitted_by": by, "created": made, "files": [f.model_dump() for f in files],
+                                 "values": values.model_dump() if values else None, "note": note,
+                                 "review": review.model_dump()}, "revision")
+
+
+def _write_once(path: Path, record: BaseModel) -> None:
+    """A record written once and never again (submission.yaml, revision.yaml, a new project.yaml; ADR-013)."""
+    if not _write_new(path, _dump(record.model_dump(exclude_none=True))):
+        raise BrandError(f"{path} already exists; a record is written once")
+
+
+def _heal_project(home: Path, current: Project) -> bool:
+    """ADR-014: project.yaml is a copy of the record in the last history entry. When it differs (a change cut short
+    between its two writes, or a hand edit) a project writer rewrites it from the history. True when it did. Hold the
+    brand lock. Never reached from submit or revise: they create files and never overwrite one."""
+    path = _record_path(home, "project.yaml")
+    try:
+        written = _validated(Project, _read(path), str(path)) if path.is_file() else None
+    except BrandError:
+        written = None  # unreadable: the history holds the record
+    if written == current:
+        return False
+    _write(path, None, _dump(current.model_dump(exclude_none=True)))
+    return True
+
+
+def _rename_into(staging: Path, target: Path) -> None:
+    """Publish a staged folder as a record by one rename (ADR-016). Hold the brand lock."""
+    if target.exists() or target.is_symlink():
+        raise BrandError(f"{target} already exists")
+    os.rename(staging, target)
+
+
+def _memory_entry(project: str, record: Submission, revision: Revision, decision: SubmissionDecision,
+                  source: str) -> MemoryEntry:
+    """What memory/index.yaml keeps of a final decision (FR-P2-15): the reviewed basis, never today's (ADR-018)."""
+    return MemoryEntry(project=project, submission=record.id, revision=revision.id, pattern=record.pattern,
+                       pattern_source=source, submitted_by=record.submitted_by, decided_by=decision.decided_by,
+                       outcome=decision.outcome, reason=decision.reason, date=decision.date,
+                       basis=revision.review.basis, files=revision.files)
