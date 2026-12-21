@@ -142,7 +142,6 @@ def decide(store: Store, sid: str, action: str, by: str = "chirag", reason: str 
 
 # --- FR-P2-01, 02, 05: projects ------------------------------------------------------------------------------
 
-@pending("A")
 def test_a_project_is_created_listed_and_read_with_its_history(repo):
     root, store = repo
     made = spring(store)
@@ -153,7 +152,6 @@ def test_a_project_is_created_listed_and_read_with_its_history(repo):
         spring(store)  # an existing id
 
 
-@pending("A")
 def test_project_people_must_be_in_company_yaml(repo):
     _, store = repo
     with pytest.raises(BrandError, match="nobody"):
@@ -161,7 +159,6 @@ def test_project_people_must_be_in_company_yaml(repo):
                           "x")
 
 
-@pending("A")
 def test_a_project_change_raises_the_version_and_appends_history(repo):
     root, store = repo
     spring(store)
@@ -175,7 +172,6 @@ def test_a_project_change_raises_the_version_and_appends_history(repo):
 
 # --- FR-P2-06, 07: submissions and the stored review ----------------------------------------------------------
 
-@pending("A", "C")
 def test_submit_gives_s1_with_a_stored_review_naming_the_versions(repo, tmp_path):
     root, store = repo
     spring(store)
@@ -190,7 +186,6 @@ def test_submit_gives_s1_with_a_stored_review_naming_the_versions(repo, tmp_path
     assert store.revisions("acme", "spring", "s1") == [rev]
 
 
-@pending("A", "C")
 def test_only_the_lead_or_team_may_submit(repo, tmp_path):
     _, store = repo
     spring(store)
@@ -198,7 +193,6 @@ def test_only_the_lead_or_team_may_submit(repo, tmp_path):
         submit(store, [work(tmp_path / "in")], by="maya")
 
 
-@pending("A", "C")
 def test_a_link_or_a_bad_file_is_refused_and_nothing_is_written(repo, tmp_path):
     root, store = repo
     spring(store)
@@ -214,7 +208,6 @@ def test_a_link_or_a_bad_file_is_refused_and_nothing_is_written(repo, tmp_path):
 
 # --- FR-P2-11, 12, 15: decisions and memory -------------------------------------------------------------------
 
-@pending("A", "C")
 def test_own_work_cannot_be_approved(repo, tmp_path):
     _, store = repo
     spring(store)
@@ -225,7 +218,6 @@ def test_own_work_cannot_be_approved(repo, tmp_path):
         decide(store, "s1", "approve", by="priya")  # a designer is not a decider
 
 
-@pending("A", "C")
 def test_approval_records_the_decision_and_a_memory_entry(repo, tmp_path):
     _, store = repo
     spring(store)
@@ -239,7 +231,6 @@ def test_approval_records_the_decision_and_a_memory_entry(repo, tmp_path):
     assert entry.files == rev.files and entry.basis == rev.review.basis
 
 
-@pending("A", "C")
 def test_a_second_submission_lists_s1_as_an_approved_reference(repo, tmp_path):
     _, store = repo
     spring(store)
@@ -250,7 +241,6 @@ def test_a_second_submission_lists_s1_as_an_approved_reference(repo, tmp_path):
     assert (ref.submission, ref.reason, ref.outcome) == ("s1", "The reference look", "approved")
 
 
-@pending("A", "C")
 def test_rejected_work_is_listed_as_discouraged(repo, tmp_path):
     _, store = repo
     spring(store)
@@ -262,7 +252,6 @@ def test_rejected_work_is_listed_as_discouraged(repo, tmp_path):
 
 # --- FR-P2-08, 09: revisions and the transition table ---------------------------------------------------------
 
-@pending("A", "C")
 def test_revising_after_approval_is_refused(repo, tmp_path):
     _, store = repo
     spring(store)
@@ -272,7 +261,6 @@ def test_revising_after_approval_is_refused(repo, tmp_path):
         submit(store, [work(tmp_path / "b")], revise="s1")
 
 
-@pending("A", "C")
 def test_revising_after_request_changes_adds_r2_and_keeps_r1_bytes(repo, tmp_path):
     root, store = repo
     spring(store)
@@ -296,7 +284,6 @@ def _reach(store: Store, state: str, tmp_path: Path) -> None:
         decide(store, "s1", action, by="priya" if action == "withdraw" else "chirag")
 
 
-@pending("A", "C")
 @pytest.mark.parametrize(("state", "action"), [(s, a) for s in contracts.STATES for a in contracts.ACTIONS
                                                if (s, a) not in contracts.TRANSITIONS])
 def test_every_action_outside_the_table_is_refused(repo, tmp_path, state, action):
@@ -314,7 +301,6 @@ def test_every_action_outside_the_table_is_refused(repo, tmp_path, state, action
     assert state in FINAL_STATES or (state, action) not in contracts.TRANSITIONS
 
 
-@pending("A", "C")
 def test_withdraw_by_the_submitter_or_the_lead_only(repo, tmp_path):
     """Kills mutant m01 (any team member may withdraw)."""
     _, store = repo
@@ -328,7 +314,6 @@ def test_withdraw_by_the_submitter_or_the_lead_only(repo, tmp_path):
 
 # --- FR-P2-13: staleness --------------------------------------------------------------------------------------
 
-@pending("A", "C")
 def test_a_stale_decision_is_refused_unless_accepted(repo, tmp_path):
     """Kills mutants m03 (reject skips the staleness check) and m10 (memory records the basis at decision time)."""
     _, store = repo
@@ -344,7 +329,6 @@ def test_a_stale_decision_is_refused_unless_accepted(repo, tmp_path):
     assert entry.basis == rev.review.basis != d.current   # what the work was reviewed against, not today's
 
 
-@pending("A", "C")
 def test_a_changed_project_patterns_file_makes_a_decision_stale(repo, tmp_path):
     """Kills mutant m02 (only project_version counts): every contracts.STALE_FIELDS field is compared."""
     root, store = repo
@@ -366,7 +350,6 @@ def _project_patterns(root: Path, ids: list[str]) -> None:
     (root / "brands/acme/projects/spring/patterns.yaml").write_text(yaml.safe_dump(patterns.model_dump()), encoding="utf-8")
 
 
-@pending("A", "C")
 def test_a_project_pattern_named_like_a_brand_pattern_is_refused(repo, tmp_path):
     root, store = repo
     spring(store)
@@ -375,7 +358,6 @@ def test_a_project_pattern_named_like_a_brand_pattern_is_refused(repo, tmp_path)
         submit(store, [work(tmp_path / "a")])
 
 
-@pending("A", "C")
 def test_a_project_pattern_is_reviewed_and_recorded_with_its_hash(repo, tmp_path):
     root, store = repo
     spring(store)
@@ -386,7 +368,6 @@ def test_a_project_pattern_is_reviewed_and_recorded_with_its_hash(repo, tmp_path
 
 # --- FR-P2-17 to 19: exceptions -------------------------------------------------------------------------------
 
-@pending("A", "B")
 def test_an_exception_on_a_must_pass_rule_is_refused(repo):
     root, store = repo
     spring(store)
@@ -402,7 +383,6 @@ def test_an_exception_on_a_must_pass_rule_is_refused(repo):
     assert _bytes(root / "brands") == before
 
 
-@pending("A", "B", "C")
 def test_an_exception_marks_a_finding_excepted_then_expires(repo, tmp_path, monkeypatch):
     _, store = repo
     spring(store)
@@ -420,7 +400,6 @@ def test_an_exception_marks_a_finding_excepted_then_expires(repo, tmp_path, monk
 
 # --- BR-P2-02: append-only ------------------------------------------------------------------------------------
 
-@pending("A", "C")
 def test_records_are_append_only(repo, tmp_path):
     root, store = repo
     spring(store)
@@ -439,7 +418,6 @@ def test_records_are_append_only(repo, tmp_path):
 
 # --- sub-brands (ADR-004) -------------------------------------------------------------------------------------
 
-@pending("A", "C")
 def test_a_sub_brand_project_reads_the_resolved_brand(repo, tmp_path):
     """A sub-brand's review never lists its parent's approved work (// OQ-P2-07 assumption)."""
     root, store = repo
@@ -524,7 +502,6 @@ def test_validate_flags_an_edited_submission_file(repo, tmp_path, monkeypatch, c
 
 # --- audit HALT on 7f70178: the CEO's rulings, each with the sequence that broke a wrong kernel -------------------
 
-@pending("A", "C")
 def test_A_a_decider_who_made_any_revision_may_not_decide_it(repo, tmp_path):
     """Ruling 2 (sequence A): the lead revises priya's submission, then tries to approve it. Refused; a decider who
     made no revision may."""
@@ -541,7 +518,6 @@ def test_A_a_decider_who_made_any_revision_may_not_decide_it(repo, tmp_path):
     assert decide(store, "s1", "approve", by="maya").revision == "r2"
 
 
-@pending("A", "C")
 def test_B_a_revision_added_after_the_person_looked_is_never_decided(repo, tmp_path):
     """Ruling 1 (sequence B): the person saw r1; an agent added r2; the decision names r1 and is refused."""
     root, store = repo
@@ -558,7 +534,6 @@ def test_B_a_revision_added_after_the_person_looked_is_never_decided(repo, tmp_p
     assert decide(store, "s1", "approve", revision="r2").revision == "r2"
 
 
-@pending("A", "C")
 def test_D_a_project_pattern_takes_references_only_from_its_own_project(repo, tmp_path):
     """Ruling 8 (sequence D): two projects each own a pattern called 'hero'; spring's approved work is never a
     reference in autumn. Memory and references record where the pattern comes from."""
@@ -577,7 +552,6 @@ def test_D_a_project_pattern_takes_references_only_from_its_own_project(repo, tm
     assert (ref.project, ref.pattern_source) == ("spring", "project")
 
 
-@pending("A", "B", "C")
 def test_references_leave_out_projects_the_person_may_not_see(repo, tmp_path):
     """Ruling 8, BR-P2-07: a freelancer's review lists no approved work from a project outside their list. Same
     project first, then the rest of the brand (kills m14: newest first alone would put secret first)."""
@@ -600,7 +574,6 @@ def _append_by_hand(path: Path, entry: dict) -> None:
     path.write_text(path.read_text(encoding="utf-8") + yaml.safe_dump([entry], sort_keys=False), encoding="utf-8")
 
 
-@pending("A", "B", "C")
 def test_a_hand_written_must_pass_exception_is_never_applied(repo, tmp_path):
     """Ruling 3: an exception on a must_pass rule, written by hand past add_exception, changes nothing: the error
     stays, the review says why, validate reports it."""
@@ -634,7 +607,6 @@ def test_validate_reports_a_must_pass_exception(repo, monkeypatch, capsys):
     assert cli.main(["validate"]) == 1 and "e1" in capsys.readouterr().out
 
 
-@pending("A", "B", "C")
 def test_an_exception_stops_applying_when_its_pattern_is_locked(repo, tmp_path):
     """Ruling 3: the lock state is read at every review, not only when the exception was added."""
     root, store = repo
@@ -653,7 +625,6 @@ def test_an_exception_stops_applying_when_its_pattern_is_locked(repo, tmp_path):
     assert later.exceptions_not_applied and later.exceptions_not_applied[0].startswith(f"exception {e.id} not applied")
 
 
-@pending("A", "C")
 def test_a_clone_merge_duplicate_never_makes_the_brand_unreadable(repo, tmp_path):
     """Rulings 7 and 5 (sequence C): a second memory entry for s1 and a second e1, merged by hand. Reads and reviews
     still run; the doubled submission is withheld from references (fail closed) and the review says so."""
@@ -677,7 +648,6 @@ def test_a_clone_merge_duplicate_never_makes_the_brand_unreadable(repo, tmp_path
     assert [line.split(" ")[0] for line in stored.references_withheld] == ["spring/s1"]
 
 
-@pending("A", "C")
 def test_E_clones_that_decided_differently_give_no_reference(repo, tmp_path):
     """Ruling 5 (sequence E): clone X approved s1, clone Y rejected it; after a 'keep both' merge neither memory entry
     is shown as approved or discouraged work."""
@@ -696,7 +666,6 @@ def test_E_clones_that_decided_differently_give_no_reference(repo, tmp_path):
     assert stored.references_withheld and stored.references_withheld[0].startswith("spring/s1")
 
 
-@pending("A", "C")
 def test_F_a_hand_written_self_approval_is_never_repaired_into_memory(repo, tmp_path):
     """Ruling 2 (sequence F, ADR-014): priya writes an approval of her own s1 by hand; the next real decision repairs
     only decisions policy.decision_problem passes, so s1 never reaches memory or a review's references."""
@@ -714,7 +683,6 @@ def test_F_a_hand_written_self_approval_is_never_repaired_into_memory(repo, tmp_
     assert reviewed(store, "acme", "spring", "social-post", ON_BRAND).references == []
 
 
-@pending("A", "C")
 def test_a_decision_records_the_deciders_role(repo, tmp_path):
     """Ruling 2: decider_role is written at decision time, from company.yaml."""
     _, store = repo
@@ -723,7 +691,6 @@ def test_a_decision_records_the_deciders_role(repo, tmp_path):
     assert decide(store, "s1", "approve", by="maya").decider_role == "brand-manager"
 
 
-@pending("A", "C")
 def test_m25_a_revision_with_a_stale_or_wrong_review_is_refused(repo, tmp_path):
     """Kills mutant m25 (revise skips the review check)."""
     root, store = repo
@@ -743,7 +710,6 @@ def test_m25_a_revision_with_a_stale_or_wrong_review_is_refused(repo, tmp_path):
     assert _bytes(root / "brands") == before
 
 
-@pending("A", "C")
 def test_m26_a_decider_who_made_a_middle_revision_may_not_decide(repo, tmp_path):
     """Kills mutant m26 (own-work check on the latest revision only): r1 priya, r2 chirag, r3 priya."""
     _, store = repo
@@ -757,7 +723,6 @@ def test_m26_a_decider_who_made_a_middle_revision_may_not_decide(repo, tmp_path)
         decide(store, "s1", "approve", by="chirag")
 
 
-@pending("A", "B", "C")
 def test_m28_the_first_entry_for_an_exception_id_counts(repo, tmp_path, monkeypatch):
     """Kills mutant m28: a merged second e1 with a later `until` never keeps an expired e1 alive."""
     root, store = repo
@@ -773,7 +738,6 @@ def test_m28_the_first_entry_for_an_exception_id_counts(repo, tmp_path, monkeypa
     assert later.expired_exceptions == ["e1"]
 
 
-@pending("A", "B", "C")
 def test_m29_an_any_pattern_exception_never_loosens_a_locked_reviewed_pattern(repo, tmp_path):
     """Kills mutant m29 (exception_problem without the reviewed pattern)."""
     root, store = repo
@@ -844,7 +808,6 @@ def test_validate_only_warns_when_a_valid_deciders_role_changed_since(repo, tmp_
     assert cli.main(["validate"]) == 0 and "maya" in capsys.readouterr().out
 
 
-@pending("A", "C")
 def test_a_review_of_another_pattern_or_an_older_brand_is_refused(repo, tmp_path):
     """Kills mutants m04 (no basis check) and m05 (no pattern check): the store re-checks the review it is given."""
     root, store = repo
@@ -863,7 +826,6 @@ def test_a_review_of_another_pattern_or_an_older_brand_is_refused(repo, tmp_path
     assert _bytes(root / "brands") == before
 
 
-@pending("A", "C")
 def test_a_file_one_byte_over_the_limit_is_refused_not_cut(repo, tmp_path):
     """Kills mutant m06 (silent truncation at MAX_SUBMISSION_FILE_BYTES)."""
     from brandos.models import MAX_SUBMISSION_FILE_BYTES
@@ -879,7 +841,6 @@ def test_a_file_one_byte_over_the_limit_is_refused_not_cut(repo, tmp_path):
     assert _bytes(root / "brands") == before
 
 
-@pending("A", "C")
 def test_a_paused_project_takes_no_submission(repo, tmp_path):
     """Kills mutant m09."""
     root, store = repo
@@ -891,7 +852,6 @@ def test_a_paused_project_takes_no_submission(repo, tmp_path):
     assert _bytes(root / "brands") == before
 
 
-@pending("A")
 def test_who_may_create_or_change_a_project(repo):
     """Ruling 10: contracts.MANAGE_BY, read by policy.may_manage."""
     _, store = repo
@@ -904,7 +864,6 @@ def test_who_may_create_or_change_a_project(repo):
     assert store.change_project("acme", "spring", {"status": "paused"}, "maya", "maya", "x").version == 2
 
 
-@pending("A", "C")
 def test_an_append_keeps_a_hand_formatted_entry_and_its_comment(repo, tmp_path):
     """Kills mutant m11 (re-dump on append): every old byte, comments and layout included, survives."""
     root, store = repo
@@ -925,7 +884,6 @@ def test_an_append_keeps_a_hand_formatted_entry_and_its_comment(repo, tmp_path):
     assert memory.read_text(encoding="utf-8").startswith(kept)
 
 
-@pending("A", "C")
 def test_a_hard_link_a_fifo_or_a_linked_folder_is_refused(repo, tmp_path):
     """Ruling 6, ADR-016: every path component checked, st_nlink 1, a regular file opened O_NOFOLLOW."""
     import os
@@ -945,7 +903,6 @@ def test_a_hard_link_a_fifo_or_a_linked_folder_is_refused(repo, tmp_path):
     assert not any((root / ".brandos-tmp").glob("*")), "a refused submission leaves no staging folder"
 
 
-@pending("A", "C")
 def test_staging_is_outside_every_record_tree(repo, tmp_path, monkeypatch):
     """Ruling 13, ADR-016: a submission is staged under <company root>/.brandos-tmp/ and published by renaming the
     staged folder into the record tree; nothing is staged under brands/."""
@@ -978,7 +935,6 @@ def test_init_ignores_the_staging_folder(tmp_path):
     assert ".brandos-tmp/" in (root / ".gitignore").read_text(encoding="utf-8").splitlines()
 
 
-@pending("A")
 def test_the_waist_stub_helper_is_gone():
     """Ruling 12: lane A removes not_built from brandos/projects and its import from store.py."""
     package = (PROJECT / "brandos" / "projects" / "__init__.py").read_text(encoding="utf-8")

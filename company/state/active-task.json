@@ -1,13 +1,4 @@
 {
   "version": 2,
-  "tasks": [
-    {
-      "task": "p2-lane-a",
-      "type": "program",
-      "brief": "company/briefs/brief-p2-lane-a.md",
-      "execution": "delegated",
-      "execution_why": "one developer per lane; disjoint files per the ownership map",
-      "test_scope": true
-    }
-  ]
+  "tasks": []
 }
