@@ -5,8 +5,14 @@ The MCP adapter, the CLI and any later connector call these, so a check gives on
 on a proposal or writes a file.
 
 Every result about one brand names the brand, the version read and its lineage, child first (FR-P0-10).
+
+Phase 2 (projects and submissions): reads, and `submission_made`, which reaches only Store.submit and Store.revise.
+Nothing here decides on a submission, withdraws one, makes or changes a project, or adds or ends an exception: those
+are a person's, in their terminal (FR-P2-14, ADR-023; tests/test_p2_waist.py).
 """
+import os
 from collections.abc import Iterable, Mapping
+from pathlib import Path
 from typing import Any
 
 from pydantic import ValidationError
@@ -16,7 +22,10 @@ from .builder.contracts import PaletteAnswers, StrategyDraft, TypeAnswers, Voice
 from .checks import check_core
 from .checks import check_design as run_design_checks
 from .errors import BrandError
-from .models import REQUIRED_LOGO_KINDS, Core, DesignPair, Finding
+from .models import REQUIRED_LOGO_KINDS, Core, DesignPair, Finding, SubmittedValues
+from .projects import brief, checks, exceptions, patterns, policy, record, workflow
+from .projects.contracts import STATES, SourcedPattern, SubmissionSummary
+from .review import review
 from .store import Store, errors_text
 
 SECTIONS = ("strategy", "voice", "colors", "type", "pairs", "competitors", "art")
@@ -411,3 +420,335 @@ def brand_book(store: Store, brand: str) -> str:
         found = store.logo(brand)
         return book.book_html(store.core(brand), store.lineage(brand), store.proposals(brand), store.patterns(brand),
                               found[1] if found else None, store.logo_files(brand), store.rules())
+
+
+
+# --- Phase 2: projects, submissions, briefs (FR-P2-02, 04, 06 to 10, 14, 20; BR-P2-07) -----------------------------
+# Reads, and one write: submission_made, a submission or revision exactly as `brandos submit` makes it. Decisions,
+# withdrawals, project changes and exceptions are person commands in cli.py; no function here names them.
+
+AS_ENV = "BRANDOS_AS"     # who is looking when no --as or as_person is given (BR-P2-07)
+RECORD_PROBLEM = "project-record"   # validate's finding rule for a project record that cannot be read
+
+
+def looking(person: str | None = None) -> str | None:
+    """The person whose recorded access limits what a read shows: the one named, else BRANDOS_AS, else nobody (every
+    project). A record of access, not access control: before logins (Phase 10) anyone may name anyone (BR-P2-07)."""
+    return person if person is not None else (os.environ.get(AS_ENV) or None)
+
+
+def _visible(store: Store, brand: str, person: str | None) -> list[str]:
+    """The brand's project ids the person may see (policy.visible_projects); every one for nobody."""
+    return policy.visible_projects(store.company(), person, brand, store.projects(brand))
+
+
+def _may_see(store: Store, brand: str, project: str, person: str | None) -> None:
+    """BrandError unless the person may see the project, checked before the project is read, so nothing of a hidden
+    project shows in a reply. A hidden project and a missing one give the same answer."""
+    if person is not None and project not in _visible(store, brand, person):
+        raise BrandError(f"'{person}' may not see a project '{project}' in brand '{brand}', or there is none")
+
+
+def _sourced(store: Store, brand: str, core: Core, project: str) -> list[SourcedPattern]:
+    """The patterns the project sees, as review() sees them: the brand chain's with their holders, then the
+    project's own; patterns.merge_patterns refuses a project pattern with a brand pattern's id (FR-P2-03)."""
+    rule_ids = {r.id for r in store.rules()} | set(store.config.rules.off)
+    return patterns.merge_patterns(_brand_patterns(store, brand), store.project_patterns(brand, project), project, core,
+                                   rule_ids)
+
+
+def _brand_patterns(store: Store, brand: str) -> list[SourcedPattern]:
+    """The brand chain's patterns, each with the brand holding it."""
+    found = store.patterns(brand)
+    return [SourcedPattern(pattern=p, source="brand", holder=store.pattern_owner(brand, p.id))
+            for p in (found.patterns if found else [])]
+
+
+def _summaries(store: Store, brand: str, project: str, by: str | None = None) -> tuple[list[SubmissionSummary], list[str]]:
+    """Each submission of the project as one line (FR-P2-10), and one line per submission that cannot be read.
+    With `by`, only work that person made: the submission or any of its revisions."""
+    out, problems = [], []
+    try:
+        found = store.submissions(brand, project)
+    except (ValueError, OSError) as e:
+        return [], [f"{project}: {e}"]
+    for s in found:
+        try:
+            revisions = store.revisions(brand, project, s.id)
+            state = workflow.state_of([r.id for r in revisions], store.submission_decisions(brand, project, s.id))
+        except (ValueError, OSError) as e:
+            problems.append(f"{project}/{s.id}: {e}")
+            continue
+        if by is not None and by not in {s.submitted_by, *(r.submitted_by for r in revisions)}:
+            continue
+        out.append(SubmissionSummary(project=project, id=s.id, pattern=s.pattern, submitted_by=s.submitted_by,
+                                     state=state, revisions=len(revisions), created=s.created,
+                                     passed_code_checks=revisions[-1].review.passed_code_checks))
+    return out, problems
+
+
+def decide_step(cli: str, brand: str, project: str, submission: str) -> str:
+    """What the agent tells the person: the command that shows the latest revision and asks them to type its path."""
+    return (f"Ask a person who may decide to run, in their own terminal in the company repo: {cli} submission "
+            f"approve|request-changes|reject {brand}/{project}/{submission} --as <their id> --reason \"...\". "
+            "Only a person decides; never run it yourself.")
+
+
+def project_list(store: Store, brand: str, as_person: str | None = None) -> dict[str, Any]:
+    """The brand's projects the person may see (FR-P2-02, BR-P2-07), each as its project.yaml holds it."""
+    person = looking(as_person)
+    with store.pinned():
+        about = _about(store, brand, store.core(brand).version)
+        shown, problems = [], []
+        for project in _visible(store, brand, person):
+            try:
+                shown.append(store.project(brand, project).model_dump(exclude_none=True))
+            except (ValueError, OSError) as e:
+                problems.append(f"{project}: {e}")
+    return {**about, "projects": shown, "problems": problems, "seen_as": person}
+
+
+def project_view(store: Store, brand: str, project: str, as_person: str | None = None) -> dict[str, Any]:
+    """One project: its record, its history, the patterns it sees with their source, its exceptions and its
+    submissions (FR-P2-01 to FR-P2-03, FR-P2-10, FR-P2-17)."""
+    person = looking(as_person)
+    with store.pinned():
+        _may_see(store, brand, project, person)
+        core = store.core(brand)
+        about = _about(store, brand, core.version)
+        record_now = store.project(brand, project)
+        history = store.project_history(brand, project)
+        problems = []
+        try:
+            seen = [{"id": s.pattern.id, "name": s.pattern.name, "source": s.source, "holder": s.holder}
+                    for s in _sourced(store, brand, core, project)]
+        except (ValueError, OSError) as e:
+            seen, problems = [], [f"patterns: {e}"]
+        listed = exception_list(store, brand, project, person)["exceptions"]
+        summaries, bad = _summaries(store, brand, project)
+    return {**about, "project": record_now.model_dump(exclude_none=True),
+            "history": [h.model_dump(exclude={"project"}, exclude_none=True) for h in history],
+            "patterns": seen, "exceptions": listed, "submissions": [s.model_dump() for s in summaries],
+            "problems": problems + bad, "seen_as": person}
+
+
+def exception_list(store: Store, brand: str, project: str, as_person: str | None = None) -> dict[str, Any]:
+    """The project's exceptions, each with its status today: active, expired, ended, or duplicate (a second entry
+    for an id from a clone merge: only the first counts, ADR-015), and why one may not apply (FR-P2-17 to 19)."""
+    person = looking(as_person)
+    with store.pinned():
+        _may_see(store, brand, project, person)
+        core = store.core(brand)
+        about = _about(store, brand, core.version)
+        entries = store.exception_log(brand, project)
+        active, _ = exceptions.active_exceptions(entries, store.today())
+        ended = {e.exception: e for e in entries if e.kind == "end"}
+        counted = {id(e) for e in exceptions.first_entries(entries)}
+        try:
+            sourced, rules = _sourced(store, brand, core, project), store.rules()
+        except (ValueError, OSError):
+            sourced, rules = None, []
+        out = []
+        for e in entries:
+            if e.kind == "end":
+                continue
+            if id(e) not in counted:
+                status = "duplicate"   # only the first entry for an id counts
+            elif e.id in ended:
+                status = "ended"
+            else:
+                status = "active" if any(a is e for a in active) else "expired"
+            line = {**e.model_dump(exclude_none=True), "status": status}
+            if e.id in ended and id(e) in counted:
+                line["ended"] = ended[e.id].model_dump(exclude_none=True)
+            problem = (policy.exception_problem(e, rules, sourced) if sourced is not None
+                       else "the project's patterns cannot be read")
+            if problem and status == "active":
+                line["not_applied"] = problem
+            out.append(line)
+    return {**about, "project": project, "exceptions": out, "today": store.today().isoformat()}
+
+
+def submission_list(store: Store, brand: str, project: str | None = None, state: str | None = None,
+                    by: str | None = None, as_person: str | None = None) -> dict[str, Any]:
+    """Submissions of one project or of every project the person may see, filtered by state and by who made them
+    (FR-P2-10, BR-P2-07)."""
+    if state is not None and state not in STATES:
+        raise BrandError(f"unknown state '{state}'; states: {', '.join(STATES)}")
+    person = looking(as_person)
+    with store.pinned():
+        about = _about(store, brand, store.core(brand).version)
+        if project is not None:
+            _may_see(store, brand, project, person)
+            store.project(brand, project)   # a missing project is an error, not an empty list
+        shown, problems = [], []
+        for p in [project] if project is not None else _visible(store, brand, person):
+            found, bad = _summaries(store, brand, p, by)
+            shown += [s for s in found if state is None or s.state == state]
+            problems += bad
+    return {**about, "submissions": [s.model_dump() for s in shown], "problems": problems, "seen_as": person}
+
+
+def submission_view(store: Store, brand: str, project: str, submission: str, as_person: str | None = None,
+                    cli: str = "brandos") -> dict[str, Any]:
+    """One submission: every revision with its files, values and stored review, every decision with its reason and
+    feedback, the state, and what changed since the latest revision was reviewed (FR-P2-10, FR-P2-13)."""
+    person = looking(as_person)
+    with store.pinned():
+        _may_see(store, brand, project, person)
+        about = _about(store, brand, store.core(brand).version)
+        found = store.submission(brand, project, submission)
+        revisions = store.revisions(brand, project, submission)
+        decisions = store.submission_decisions(brand, project, submission)
+        state = workflow.state_of([r.id for r in revisions], decisions)
+        paths = {r.id: {name: str(path) for name, path in store.revision_files(brand, project, submission, r.id).items()}
+                 for r in revisions}
+        changed = workflow.stale(revisions[-1].review.basis, store.basis(brand, project)).fields
+    if state == "open":
+        step = decide_step(cli, brand, project, submission)
+    elif state == "changes-requested":
+        step = (f"Revise it: submit_work with revise={submission}, or {cli} submit {brand}/{project} FILE... "
+                f"--pattern {found.pattern} --by <id> --revise {submission}")
+    else:
+        step = f"{submission} is {state}; nothing more can happen to it."
+    return {**about, "project": project, "submission": found.model_dump(exclude_none=True), "state": state,
+            "latest": revisions[-1].id, "changed_since_review": changed,
+            "revisions": [{**r.model_dump(exclude_none=True), "paths": paths[r.id]} for r in revisions],
+            "decisions": [d.model_dump(exclude_none=True) for d in decisions], "next_step": step}
+
+
+def _brief_inputs(store: Store, brand: str, project: str, person: str | None):
+    _may_see(store, brand, project, person)
+    core = store.core(brand)
+    return core, store.lineage(brand), store.project(brand, project), _sourced(store, brand, core, project), store.memory(brand)
+
+
+def brief_view(store: Store, brand: str, project: str, as_person: str | None = None) -> dict[str, Any]:
+    """The designer brief in Markdown (FR-P2-04): goal, channels, strategy, voice, colours, fonts, art, the patterns
+    the project uses, their examples and the project's approved work. Only for a person who may see the project."""
+    person = looking(as_person)
+    with store.pinned():
+        inputs = _brief_inputs(store, brand, project, person)
+        about = _about(store, brand, inputs[0].version)
+    return {**about, "project": project, "brief": brief.brief_md(*inputs)}
+
+
+def brief_page(store: Store, brand: str, project: str, as_person: str | None = None) -> str:
+    """The same brief as one self-contained HTML page (FR-P2-04), for `brandos project brief --out`."""
+    with store.pinned():
+        return brief.brief_html(*_brief_inputs(store, brand, project, looking(as_person)))
+
+
+def files_inside(files: list[str], folder: Path) -> list[str]:
+    """The files an agent names, each as an absolute path inside `folder` (the MCP server's working folder) by
+    realpath, else BrandError (// OQ-P2-12 assumption): an agent cannot copy a file from elsewhere on the machine
+    into the brand repo. The path is passed on as named, not resolved, so the store still refuses a link in any
+    part of it, a hard link, a FIFO and a file swapped while it is copied (ADR-016)."""
+    here = folder.resolve()
+    out = []
+    for name in files:
+        path = Path(name) if Path(name).is_absolute() else here / name
+        if not path.resolve().is_relative_to(here):
+            raise BrandError(f"{name} is outside the working folder {here}; submit_work copies only files in it. Move "
+                             "the file in, or ask a person to run brandos submit")
+        out.append(str(path))
+    return out
+
+
+def _values(values: Mapping[str, Any] | SubmittedValues | None) -> SubmittedValues | None:
+    if values is None or isinstance(values, SubmittedValues):
+        return values
+    try:
+        return SubmittedValues.model_validate(dict(values))
+    except ValidationError as e:
+        raise BrandError(f"values: {errors_text(e)}") from None
+
+
+def submission_made(store: Store, brand: str, project: str, files: list[str], pattern: str | None, submitted_by: str,
+                    values: Mapping[str, Any] | SubmittedValues | None, note: str | None, revise: str | None,
+                    cli: str) -> dict[str, Any]:
+    """Submit work (FR-P2-06 to FR-P2-08): review the values against the pattern inside the project, as the
+    submitter (whose access limits the references, BR-P2-07), keep the review as a StoredReview, then
+    Store.submit, or Store.revise with `revise`. The store copies and hashes the files and refuses anything the
+    project, the person or the submission's state does not allow, writing nothing. Returns the submission, the
+    revision, the state, the full review and the person's next step. Nothing here decides (FR-P2-14)."""
+    if not files:
+        raise BrandError("give at least one file of the work")
+    checked = _values(values)
+    with store.pinned():
+        if revise is not None:
+            pattern = _revised_pattern(store, brand, project, revise, pattern)
+        elif not pattern:
+            raise BrandError("give the pattern the work follows (get_patterns lists them)")
+        given = checked or SubmittedValues()
+        result = review(store, brand, pattern=pattern, colors=given.colors, pairs=given.pairs, fonts=given.fonts,
+                        size=given.size, project=project, person=submitted_by)
+        stored = record.stored_review(result)
+        paths = [Path(f) for f in files]
+        if revise is not None:
+            made = store.revise(brand, project, revise, paths, submitted_by, stored, checked, note)
+            sub = store.submission(brand, project, revise)
+        else:
+            sub, made = store.submit(brand, project, paths, pattern, submitted_by, stored, checked, note)
+        state = workflow.state_of([r.id for r in store.revisions(brand, project, sub.id)],
+                                  store.submission_decisions(brand, project, sub.id))
+        about = _about(store, brand, store.core(brand).version)
+    return {**about, "project": project, "submission": sub.model_dump(exclude_none=True),
+            "revision": made.model_dump(exclude_none=True), "state": state, "review": result,
+            "next_step": decide_step(cli, brand, project, sub.id)}
+
+
+def _revised_pattern(store: Store, brand: str, project: str, submission: str, pattern: str | None) -> str:
+    """A revision keeps its submission's pattern: a different one is refused, none means the submission's."""
+    own = store.submission(brand, project, submission).pattern
+    if pattern and pattern != own:
+        raise BrandError(f"{brand}/{project}/{submission} follows pattern '{own}', not '{pattern}'; a revision keeps "
+                         "the pattern (submit new work for another pattern)")
+    return own
+
+
+def project_findings(store: Store, brand: str) -> list[Finding]:
+    """`brandos validate` for the brand's projects, submissions, memory and exceptions (FR-P2-20): unknown people,
+    missing files, hash mismatches, decisions re-checked, memory entries without a submission, clone-merge
+    duplicates, expired exceptions (warnings). A record that cannot be read is an error naming it; nothing stops
+    the rest being checked."""
+    def problem(where: str, e: Exception) -> Finding:
+        return Finding(severity="error", rule=RECORD_PROBLEM, message=f"{where}: {errors_text(e) if isinstance(e, ValidationError) else e}")
+
+    names = store.projects(brand)
+    out: list[Finding] = []
+    company, today, rules, core = (store.company(), store.today(), store.rules(), store.core(brand)) if names else (None,) * 4
+    decided: dict[tuple[str, str], list] = {}
+    for name in names:
+        try:
+            current = store.project(brand, name)
+            history, entries = store.project_history(brand, name), store.exception_log(brand, name)
+        except (ValueError, OSError) as e:
+            out.append(problem(f"projects/{name}", e))
+            continue
+        try:
+            sourced = _sourced(store, brand, core, name)
+        except (ValueError, OSError) as e:
+            out.append(problem(f"projects/{name}/patterns.yaml", e))
+            sourced = _brand_patterns(store, brand)   # the exceptions are still checked against the brand's
+        out += checks.check_project(current, history, entries, company, today, rules, sourced)
+        try:
+            found = store.submissions(brand, name)
+        except (ValueError, OSError) as e:
+            out.append(problem(f"projects/{name}/submissions", e))
+            continue
+        for s in found:
+            try:
+                revisions = store.revisions(brand, name, s.id)
+                recorded = store.submission_decisions(brand, name, s.id)
+                hashes = {r.id: store.file_hashes(brand, name, s.id, r.id) for r in revisions}
+            except (ValueError, OSError) as e:
+                out.append(problem(f"projects/{name}/submissions/{s.id}", e))
+                continue
+            decided[(name, s.id)] = recorded
+            out += checks.check_submission(s, revisions, recorded, hashes, company, current)
+    try:
+        out += checks.check_memory(store.memory(brand), decided)
+    except (ValueError, OSError) as e:
+        out.append(problem("memory/index.yaml", e))
+    return out

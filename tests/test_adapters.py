@@ -125,7 +125,9 @@ def test_every_package_and_script_is_shipped():
 
 
 def test_versions_agree():
-    assert PYPROJECT["project"]["version"] == PLUGIN["version"] == adapter.VERSION
+    """Phase 2 exit: brandos.__version__ (what Store.basis records), pyproject, the plugin and the adapter agree."""
+    import brandos
+    assert PYPROJECT["project"]["version"] == PLUGIN["version"] == adapter.VERSION == brandos.__version__ == "0.5.0"
 
 
 # --- FR-P0-10: results about one brand name the brand, the version read and the lineage ------------------
@@ -484,7 +486,7 @@ def test_wheel_serves_the_tools_over_stdio(installed, tmp_path):
         params = StdioServerParameters(command=str(installed / "bin" / "brandos-mcp"), args=[], cwd=str(tmp_path),
                                        env=clean_env(HOME=str(tmp_path)))
         async with Client(params) as c:
-            assert len((await c.list_tools()).tools) == 36
+            assert len((await c.list_tools()).tools) == 42
             tokens = (await c.call_tool("get_tokens", {"brand": "sample"})).structured_content
             assert tokens["lineage"] == [{"id": "sample", "version": tokens["version"]}]
     anyio.run(session)
@@ -507,9 +509,18 @@ CONTRACT = {
     "get_starter_patterns": (["brand"], {"brand"}),
     "get_rivals": (["brand"], {"brand"}),
     "propose_changes": (["brand", "changes", "reason", "proposed_by", "evidence"], {"brand", "changes", "reason", "proposed_by"}),
+    # Phase 2 (FR-P2-14, spec Part 2 connector contract); review_design gains a trailing optional project.
+    "list_projects": (["brand", "as_person"], {"brand"}),
+    "get_project": (["brand", "project", "as_person"], {"brand", "project"}),
+    "get_brief": (["brand", "project", "as_person"], {"brand", "project"}),
+    "list_submissions": (["brand", "project", "state", "by", "as_person"], {"brand"}),
+    "get_submission": (["brand", "project", "submission", "as_person"], {"brand", "project", "submission"}),
+    "submit_work": (["brand", "project", "files", "pattern", "by", "values", "note", "revise"],
+                    {"brand", "project", "files", "pattern", "by"}),
+    "review_design": (["brand", "pattern", "colors", "pairs", "fonts", "size", "engine", "stage", "project"], {"brand"}),
 }
 WRITERS = {"propose_change", "propose_changes", "studio_start", "studio_claim", "studio_submit", "studio_review",
-           "studio_respond", "studio_resolve", "studio_propose"}
+           "studio_respond", "studio_resolve", "studio_propose", "submit_work"}
 EVIDENCE = "The founder's answers in the builder dialogue, 2026-12-20"
 
 
@@ -548,11 +559,11 @@ def _listed_tools() -> dict:
     return anyio.run(session)
 
 
-def test_the_server_serves_36_tools_with_the_contracts_parameters():
-    """Wave 2 exit: 24 + the 12 of FR-BB-14, named and parameterised as in the connector contract; only proposals
-    and the studio's own records are writers (BR-BB-01)."""
+def test_the_server_serves_42_tools_with_the_contracts_parameters():
+    """Wave 2 exit: 24 + the 12 of FR-BB-14 + the 6 of FR-P2-14, named and parameterised as in the connector
+    contract; only proposals, the studio's own records and submit_work are writers (BR-BB-01, FR-P2-14)."""
     tools = _listed_tools()
-    assert len(tools) == 36 and set(CONTRACT) <= tools.keys()
+    assert len(tools) == 42 and set(CONTRACT) <= tools.keys()
     for name, (params, required) in CONTRACT.items():
         schema = tools[name].input_schema
         assert list(schema["properties"]) == params, name
@@ -732,3 +743,235 @@ def test_check_names_refuses_too_many_or_too_long_names(acme):
     with pytest.raises(ToolError, match="at most 200 characters; name 2 has 201"):
         adapter.check_names("acme", ["Moorlamp", "M" * 201])
     assert len(adapter.check_names("acme", ["Moorlamp"] * 50)["names"]) == 50
+
+
+# --- Phase 2 (lane E): five read tools and submit_work (FR-P2-04, FR-P2-06 to 10, FR-P2-14, BR-P2-07, OQ-P2-12) -----
+
+PEOPLE = [{"id": "chirag", "name": "Chirag", "role": "founder"}, {"id": "maya", "name": "Maya", "role": "brand-manager"},
+          {"id": "priya", "name": "Priya", "role": "designer"},
+          {"id": "sam", "name": "Sam", "role": "designer", "type": "freelance", "brands": ["acme"], "projects": ["spring"]}]
+ON_BRAND = {"colors": ["#1F5C4A", "#FAF6EE"], "pairs": [{"foreground": "#1C1B19", "background": "#FAF6EE", "use": "text"}],
+            "fonts": ["Fraunces", "Inter"], "size": "1080x1080"}
+
+
+def _review_values() -> dict:
+    return {**ON_BRAND, "pairs": [adapter.PairIn(**p) for p in ON_BRAND["pairs"]]}
+
+
+@pytest.fixture
+def company(program, tmp_path, monkeypatch):
+    """A company repo with people, starter patterns and two projects, served by the adapter's store, with the
+    server's working folder at the repo root (where the plugin starts it, ADR-003)."""
+    import yaml
+
+    from brandos import scaffold
+    from brandos.builder import starter
+    from brandos.models import Project
+    root = tmp_path / "acme-brand"
+    (root / ".git").mkdir(parents=True)
+    scaffold.init(root, "acme", "Acme")
+    (root / "company.yaml").write_text(yaml.safe_dump({"schema_version": 1, "name": "Acme", "people": PEOPLE}),
+                                       encoding="utf-8")
+    s = Store(program, company=root)
+    s.start_patterns("acme", starter.starter_patterns(s.core("acme")))
+    for pid, team in (("spring", ["priya", "sam"]), ("secret", ["priya"])):
+        s.new_project("acme", Project(schema_version=1, id=pid, name=pid.title(), goal=f"The {pid} work", lead="chirag",
+                                      team=team, version=1), "chirag", "chirag", "test")
+    monkeypatch.setattr(adapter, "store", s)
+    for name in ("BRANDOS_CLI", "BRANDOS_AS"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.chdir(root)
+    return root, s
+
+
+def _svg(folder: Path, name: str = "poster.svg") -> Path:
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / name).write_text('<svg xmlns="http://www.w3.org/2000/svg"><rect fill="#1F5C4A"/></svg>', encoding="utf-8")
+    return folder / name
+
+
+def _submit(root: Path, project: str = "spring", by: str = "priya", files: list[str] | None = None, **kw) -> dict:
+    return adapter.submit_work("acme", project, files or [str(_svg(root / "work"))], "social-post", by,
+                               adapter.ValuesIn.model_validate(ON_BRAND), **kw)
+
+
+def _approve(s: Store, project: str, sid: str, reason: str) -> None:
+    """As a person's terminal does it (tests only; no tool can)."""
+    latest = s.revisions("acme", project, sid)[-1].id
+    s.decide_submission("acme", project, sid, f"acme/{project}/{sid}/{latest}", "approve", "chirag", "chirag", reason)
+
+
+def test_submit_work_stores_s1_and_names_the_persons_command(company, monkeypatch):
+    """FR-P2-06, FR-P2-07, FR-P2-14: submit_work makes s1 with its stored review, in the open state, and tells the agent
+    to ask a person, with the person's own command; it decides nothing."""
+    root, s = company
+    monkeypatch.setenv("BRANDOS_CLI", "/plugin/data/brandos")
+    out = _submit(root, note="First go")
+    assert (out["submission"]["id"], out["revision"]["id"], out["state"]) == ("s1", "r1", "open")
+    assert out["review"]["passed_code_checks"] and out["review"]["basis"]["project_version"] == 1
+    assert out["next_step"].startswith("Ask a person") and "/plugin/data/brandos submission approve|request-changes|reject " \
+        "acme/spring/s1 --as" in out["next_step"]
+    assert s.submission_decisions("acme", "spring", "s1") == [] and s.memory("acme") == []
+    assert (root / "brands/acme/projects/spring/submissions/s1/r1/poster.svg").is_file()
+
+
+def test_submit_work_revises_only_with_the_submissions_pattern(company):
+    """FR-P2-08: revise=s1 adds r2 after a person asked for changes; another pattern is refused, nothing written."""
+    from mcp.server.mcpserver.exceptions import ToolError
+    root, s = company
+    _submit(root)
+    s.decide_submission("acme", "spring", "s1", "acme/spring/s1/r1", "request-changes", "chirag", "chirag", "Bigger")
+    before = _tree(root / "brands")
+    with pytest.raises(ToolError, match="follows pattern 'social-post'"):
+        adapter.submit_work("acme", "spring", [str(_svg(root / "v2"))], "website-hero", "priya", revise="s1")
+    assert _tree(root / "brands") == before
+    out = _submit(root, files=[str(_svg(root / "v2"))], revise="s1")
+    assert (out["revision"]["id"], out["state"]) == ("r2", "open")
+
+
+def _outside_cases(root: Path, outside: Path, monkeypatch) -> dict:
+    """Each way a file outside the working folder (or a file the store must refuse) could be handed to submit_work."""
+    import os
+    real = _svg(outside)
+    (root / "linked-out").symlink_to(outside)
+    _svg(root / "inside")
+    (root / "linked-in").symlink_to(root / "inside")
+    os.link(real, root / "hard.svg")
+    os.mkfifo(root / "pipe.svg")
+    return {"outside by path": (str(real), "outside the working folder"),
+            "outside through ..": ("work/../../outside/poster.svg", "outside the working folder"),
+            "a linked folder pointing out": ("linked-out/poster.svg", "outside the working folder"),
+            "a linked folder pointing in": ("linked-in/poster.svg", "link"),
+            "a hard link to an outside file": ("hard.svg", "link"),
+            "a FIFO": ("pipe.svg", "not a regular file")}
+
+
+@pytest.mark.parametrize("case", ["outside by path", "outside through ..", "a linked folder pointing out",
+                                  "a linked folder pointing in", "a hard link to an outside file", "a FIFO",
+                                  "a file swapped during the copy"])
+def test_submit_work_refuses_files_from_outside_the_working_folder(company, tmp_path, monkeypatch, case):
+    """OQ-P2-12: submit_work copies only files whose realpath is inside the server's working folder; inside it the
+    store still refuses a link at any level, a hard link, a FIFO and a file swapped while it is copied (ADR-016).
+    Each refusal is an error the agent reads, and brands/ and the staging folder are left as they were."""
+    import os
+
+    from mcp.server.mcpserver.exceptions import ToolError
+    root, s = company
+    cases = _outside_cases(root, tmp_path / "outside", monkeypatch)
+    if case == "a file swapped during the copy":
+        target, other = _svg(root / "work"), _svg(tmp_path / "other", "x.svg")
+        real_open, done = os.open, []
+
+        def swapping(path, flags, *a, **k):
+            if not done and Path(path) == target:
+                done.append(True)
+                os.replace(other, target)
+            return real_open(path, flags, *a, **k)
+
+        monkeypatch.setattr(os, "open", swapping)
+        name, match = str(target), "changed while"
+    else:
+        name, match = cases[case]
+    before = _tree(root / "brands")
+    with pytest.raises(ToolError, match=match):
+        adapter.submit_work("acme", "spring", [name], "social-post", "priya")
+    assert _tree(root / "brands") == before
+    assert not (root / ".brandos-tmp").exists() or not any((root / ".brandos-tmp").iterdir())
+
+
+def test_the_project_tools_carry_brand_version_and_lineage(company):
+    """FR-P0-10 for every Phase 2 result about one brand."""
+    root, s = company
+    made = _submit(root)
+    version = s.core("acme").version
+    results = {"list_projects": adapter.list_projects("acme"), "get_project": adapter.get_project("acme", "spring"),
+               "get_brief": adapter.get_brief("acme", "spring"), "list_submissions": adapter.list_submissions("acme"),
+               "get_submission": adapter.get_submission("acme", "spring", "s1"), "submit_work": made}
+    for name, out in results.items():
+        assert (out["brand"], out["version"], out["lineage"]) == ("acme", version, [{"id": "acme", "version": version}]), name
+
+
+def test_the_read_tools_write_nothing(company):
+    root, s = company
+    _submit(root)
+    before = _tree(root)
+    adapter.list_projects("acme"), adapter.get_project("acme", "spring"), adapter.get_brief("acme", "spring")
+    adapter.list_submissions("acme", "spring", "open", "priya"), adapter.get_submission("acme", "spring", "s1")
+    assert _tree(root) == before
+
+
+def test_the_read_tools_show_what_they_hold(company):
+    """FR-P2-01 to 04, FR-P2-10: the project with its patterns' sources, its submissions with their state, the
+    submission with every revision and decision, and the brief with the project's approved work."""
+    root, s = company
+    _submit(root)
+    _approve(s, "spring", "s1", "The reference look")
+    project = adapter.get_project("acme", "spring")
+    assert project["project"]["goal"] == "The spring work" and project["history"][0]["action"] == "created"
+    assert {p["source"] for p in project["patterns"]} == {"brand"} and project["submissions"][0]["state"] == "approved"
+    sub = adapter.get_submission("acme", "spring", "s1")
+    assert sub["state"] == "approved" and [d["reason"] for d in sub["decisions"]] == ["The reference look"]
+    assert Path(sub["revisions"][0]["paths"]["poster.svg"]).is_file() and "nothing more" in sub["next_step"]
+    assert "The reference look" in adapter.get_brief("acme", "spring")["brief"]
+    assert [x["state"] for x in adapter.list_submissions("acme", state="approved")["submissions"]] == ["approved"]
+    assert adapter.list_submissions("acme", state="open")["submissions"] == []
+    assert adapter.list_submissions("acme", by="maya")["submissions"] == []
+
+
+def test_list_submissions_refuses_an_unknown_state(company):
+    from mcp.server.mcpserver.exceptions import ToolError
+    with pytest.raises(ToolError, match="unknown state 'done'"):
+        adapter.list_submissions("acme", state="done")
+
+
+@pytest.mark.parametrize("how", ["as_person", "BRANDOS_AS"])
+def test_a_freelancer_sees_only_their_projects_through_every_read_tool(company, monkeypatch, how):
+    """BR-P2-07: as sam (freelance, spring only) the secret project is not listed, cannot be read, and its approved
+    work is not a reference in review_design; a hidden project answers as a missing one would."""
+    from mcp.server.mcpserver.exceptions import ToolError
+    root, s = company
+    _submit(root, project="secret")
+    _approve(s, "secret", "s1", "Secret look")
+    _submit(root, files=[str(_svg(root / "a"))])
+    _approve(s, "spring", "s1", "Spring look")
+    seen = "sam" if how == "as_person" else None
+    if how == "BRANDOS_AS":
+        monkeypatch.setenv("BRANDOS_AS", "sam")
+    assert [p["id"] for p in adapter.list_projects("acme", seen)["projects"]] == ["spring"]
+    assert {x["project"] for x in adapter.list_submissions("acme", as_person=seen)["submissions"]} == {"spring"}
+    for call in (lambda: adapter.get_project("acme", "secret", seen), lambda: adapter.get_brief("acme", "secret", seen),
+                 lambda: adapter.get_submission("acme", "secret", "s1", seen),
+                 lambda: adapter.list_submissions("acme", "secret", as_person=seen),
+                 lambda: adapter.get_project("acme", "nowhere", seen)):
+        with pytest.raises(ToolError, match="may not see a project"):
+            call()
+    if how == "BRANDOS_AS":
+        refs = adapter.review_design("acme", "social-post", **_review_values(), project="spring")["references"]
+        assert [r["project"] for r in refs] == ["spring"]
+        monkeypatch.delenv("BRANDOS_AS")
+    refs = adapter.review_design("acme", "social-post", **_review_values(), project="spring")["references"]
+    assert [r["project"] for r in refs] == ["spring", "secret"]   # nobody named: every project
+
+
+def test_review_design_without_a_project_is_unchanged(company):
+    """review_design's new trailing project is optional: without it the result has no project keys."""
+    out = adapter.review_design("acme", "social-post", **_review_values())
+    assert "project" not in out and "references" not in out and "basis" not in out
+
+
+def test_the_projects_skill_and_agents_section_follow_the_served_tools():
+    """skills/projects/SKILL.md and AGENTS.md "Projects and submissions" name only tools the server serves (a renamed
+    tool breaks them here, not in an agent's hands), use the six project tools, and keep the rule: a person decides,
+    in their terminal, by typing the path; the agent never runs a person command."""
+    import re
+    skill = (PROJECT / "skills" / "projects" / "SKILL.md").read_text(encoding="utf-8")
+    agents = (PROJECT / "AGENTS.md").read_text(encoding="utf-8")
+    section = agents[agents.index("## Projects and submissions"):]
+    section = section[: section.index("\n## ", 1)]
+    tools = _listed_tools()
+    fields = {"next_step", "as_person", "judge_now", "for_people"}  # result keys and parameters, not tools
+    named = set(re.findall(r"`([a-z]+(?:_[a-z]+)+)(?:\(|`)", skill + section)) - fields
+    assert {"list_projects", "get_project", "get_brief", "get_submission", "submit_work", "review_design"} <= named
+    assert named <= tools.keys(), named - tools.keys()
+    for text in (skill, section):
+        assert "terminal" in text and "Never run" in text and "submit_work" in text and "no score" in text.lower()

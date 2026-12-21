@@ -7,6 +7,7 @@ brandos.review, the same functions every other connector calls (BR-P0-02, ADR-00
 """
 import os
 from functools import wraps
+from pathlib import Path
 from typing import Any, Literal
 
 import yaml
@@ -40,9 +41,12 @@ that has shell access, so it relies on you following it.
 To choose the brand's art, ask the questions from get_art_dialogue, then call suggest_art and offer the person 2 or 3 options.
 To build a new brand step by step, call get_builder_steps and follow each step's `how`: ask the step's questions in
 plain words, check or suggest, offer 2 or 3 options, record the person's choice with propose_changes, and wait for a
-person to approve it before the next step. Rivals, logo files and patterns are written by a person in their terminal."""
+person to approve it before the next step. Rivals, logo files and patterns are written by a person in their terminal.
+For project work, read the project with get_project and get_brief, review the real values with review_design and the
+project, then submit_work with the files and values. A person approves, asks for changes or rejects it in their own
+terminal; no tool decides, withdraws, changes a project or adds an exception."""
 
-VERSION = "0.4.0"  # kept equal to pyproject.toml and .claude-plugin/plugin.json (tests/test_adapters.py)
+VERSION = "0.5.0"  # kept equal to brandos.__version__, pyproject.toml and .claude-plugin/plugin.json (tests/test_adapters.py)
 mcp = MCPServer("brand-os", instructions=INSTRUCTIONS, version=VERSION)
 store = Store()
 
@@ -144,11 +148,14 @@ def get_patterns(brand: str, task: str | None = None, channel: str | None = None
 @tool()
 def review_design(brand: str, pattern: str | None = None, colors: list[str] | None = None, pairs: list[PairIn] | None = None,
                   fonts: list[str] | None = None, size: str | None = None, engine: Engine | None = None,
-                  stage: Stage | None = None) -> dict[str, Any]:
+                  stage: Stage | None = None, project: str | None = None) -> dict[str, Any]:
     """Review finished work. Give values read from the real design and the pattern it follows. Returns code findings,
     the rules you must judge by looking at the work, approved references to compare with, and how to report.
+    With project: the project's patterns and exceptions too, and earlier approved and rejected work as references.
     It gives no score and approves nothing: a person decides."""
-    return review(store, brand, pattern, colors or [], _pairs(pairs or []), fonts or [], size, engine, stage)
+    person = service.looking() if project is not None else None   # BRANDOS_AS limits the references (BR-P2-07)
+    return review(store, brand, pattern, colors or [], _pairs(pairs or []), fonts or [], size, engine, stage,
+                  project=project, person=person)
 
 
 @tool()
@@ -380,6 +387,67 @@ def studio_report(run: str) -> dict[str, Any]:
 def studio_propose(run: str, agent: str, path: str, value: str, reason: str, deliverable: str) -> dict[str, Any]:
     """Orchestrator: turn a studio decision into a normal brand proposal. A person approves it in the terminal."""
     return _studio().propose(run, agent, path, value, reason, deliverable)
+
+
+# --- projects and submissions (FR-P2-14): five reads and submit_work, which makes a submission or revision only ------
+# Deciding, withdrawing, changing a project and adding or ending an exception are a person's, in their terminal:
+# no tool here reaches them (tests/test_p2_waist.py). as_person (else BRANDOS_AS) applies a person's recorded access
+# limits (BR-P2-07); it is not access control.
+
+class ValuesIn(BaseModel):
+    """Values read back from the real design, as review_design takes them."""
+    colors: list[str] = []
+    pairs: list[PairIn] = []
+    fonts: list[str] = []
+    size: str | None = None
+
+
+@tool()
+def list_projects(brand: str, as_person: str | None = None) -> dict[str, Any]:
+    """The brand's projects: id, name, goal, channels, lead, team, dates, status and version. With as_person, only the
+    projects that person may see."""
+    return service.project_list(store, brand, as_person)
+
+
+@tool()
+def get_project(brand: str, project: str, as_person: str | None = None) -> dict[str, Any]:
+    """One project: its record and history, the patterns it sees (each marked brand or project), its exceptions and
+    its submissions with their state."""
+    return service.project_view(store, brand, project, as_person)
+
+
+@tool()
+def get_brief(brand: str, project: str, as_person: str | None = None) -> dict[str, Any]:
+    """The designer brief in Markdown: goal, channels, strategy, voice, colours, fonts, art direction, the patterns the
+    project uses with approved and discouraged examples, and the project's approved work so far."""
+    return service.brief_view(store, brand, project, as_person)
+
+
+@tool()
+def list_submissions(brand: str, project: str | None = None, state: str | None = None, by: str | None = None,
+                     as_person: str | None = None) -> dict[str, Any]:
+    """Submissions of one project or of every project, with their state (open, changes-requested, approved,
+    rejected, withdrawn). by: only work that person made."""
+    return service.submission_list(store, brand, project, state, by, as_person)
+
+
+@tool()
+def get_submission(brand: str, project: str, submission: str, as_person: str | None = None) -> dict[str, Any]:
+    """One submission (such as s1): every revision with its files, values and stored review, every decision with its
+    reason and feedback, its state, and what changed since the latest revision was reviewed."""
+    return service.submission_view(store, brand, project, submission, as_person, _cli())
+
+
+@tool(WRITE)
+def submit_work(brand: str, project: str, files: list[str], pattern: str, by: str, values: ValuesIn | None = None,
+                note: str | None = None, revise: str | None = None) -> dict[str, Any]:
+    """Submit design work to a project: the files (SVG, PNG, JPEG, PDF or WebP, inside this working folder) and the
+    values read back from the real design. Brand OS reviews them against the pattern and stores the work with its
+    review as s<n>, or as a new revision of an open or changes-requested submission with revise=s<n>. by is the
+    person who made it: the project's lead or a team member. It approves nothing: a person decides in their terminal."""
+    paths = service.files_inside(files, Path.cwd())
+    return service.submission_made(store, brand, project, paths, pattern, by, values.model_dump() if values else None,
+                                   note, revise, _cli())
 
 
 def main() -> None:
