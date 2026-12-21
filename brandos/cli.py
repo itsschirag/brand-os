@@ -37,12 +37,19 @@ from .models import (
     Finding,
     Item,
     LogoVersion,
+    PROJECT_REF,
+    REVISION_REF,
+    SUBMISSION_REF,
     Pair,
     Patterns,
+    Project,
+    ProjectStatus,
     Rival,
     RivalExample,
     Rule,
+    SubmittedValues,
 )
+from .projects.contracts import STATES
 from .review import review
 from .store import LOCAL, BrandError, Store, errors_text
 from .studio import Studio
@@ -59,8 +66,8 @@ EXIT_CODES = """exit codes:
      logo; a builder check (strategy, names, voice, logo-check) failed.
      Other commands also exit 1 when they refuse or stop (nothing changed).
   2  usage error or bad input; review and builder also exit 2 for a Brand OS error (unknown brand, bad file).
-     approve, reject, rollback, art, studio decide, rival, logo and patterns exit 2 without a person at a
-     terminal."""
+     approve, reject, rollback, art, studio decide, rival, logo, patterns, project new and change, the
+     submission decisions and withdraw, and exception add and end exit 2 without a person at a terminal."""
 
 
 def _safe(value) -> str:
@@ -250,6 +257,7 @@ def _validate_brand(store: Store, brand: str, config: Config | None) -> int:
     if warning := store.edited_by_hand(brand):
         print(f"  WARNING {warning}")
     problems += _validate_rivals_and_logo(store, brand)
+    problems += _validate_projects(store, brand)
     if config is None:
         print("Palette checks: not run, because the company settings did not load.")
         return problems + 1
@@ -328,7 +336,10 @@ def _review_md(result: dict) -> str:
     if len(result["lineage"]) > 1:
         lines.append("Reads from: " + ", ".join(f"{m(r['id'])} v{m(r['version'])}" for r in result["lineage"]))
     lines += ["", "## Code checks", "Passed." if result["passed_code_checks"] else "Failed."]
-    lines += [f"- {f['severity'].upper()} {m(f['rule'])}: {m(f['message'])}" for f in result["code_findings"]]
+    lines += [f"- {f['severity'].upper()} {m(f['rule'])}: {m(f['message'])}" + (
+              f" (was {f['was']}; exception {f['exception']}, owner {m(f['owner'])}, until {f['until']}: {m(f['reason'])})"
+              if f["severity"] == "excepted" else "") for f in result["code_findings"]]
+    lines += _in_project_md(result) if result.get("project") else []
     if pattern := result["pattern"]:
         lines += ["", f"## Pattern: {m(pattern['name'])} ({m(pattern['id'])})"]
         for key in ("must", "free", "avoid"):
@@ -349,12 +360,30 @@ def _review_md(result: dict) -> str:
     return "\n".join(_safe(line) for line in lines)
 
 
+def _in_project_md(result: dict) -> list[str]:
+    """What a review inside a project adds (FR-P2-16, FR-P2-18): earlier work to compare with and the exceptions."""
+    m = scaffold.markdown_text
+
+    def refs(title: str, items: list[dict]) -> list[str]:
+        return [f"- {title}: {m(r['project'])}/{r['submission']}/{r['revision']} ({r['date'][:10]}): {m(r['reason'])}"
+                for r in items]
+
+    lines = ["", f"## In project {m(result['project'])}"]
+    lines += refs("approved", result["references"]) + refs("discouraged", result["discouraged"])
+    lines += [f"- withheld: {m(w)}" for w in result["references_withheld"]]
+    lines += [f"- expired exception {e}: ignored" for e in result["expired_exceptions"]]
+    lines += [f"- {m(n)}" for n in result["exceptions_not_applied"]]
+    return lines if len(lines) > 2 else [*lines, "- no earlier work of this pattern to compare with"]
+
+
 def _review(store: Store, args) -> int:
     """The same result as MCP review_design for the same input (BR-P0-02, FR-P0-13). Exit 1 when a code check found
     an error, 2 when the input or the brand cannot be reviewed."""
     try:
+        person = service.looking(args.as_person) if args.project else args.as_person  # BRANDOS_AS only in a project
         result = review(store, args.brand, pattern=args.pattern, colors=args.colors, pairs=_pairs(args.pairs),
-                        fonts=args.fonts, size=args.size, engine=args.engine, stage=args.stage)
+                        fonts=args.fonts, size=args.size, engine=args.engine, stage=args.stage, project=args.project,
+                        person=person)
     except (ValueError, OSError) as e:  # BrandError is a ValueError
         print(f"Error: {_safe(e)}", file=sys.stderr)
         return EXIT_ERROR
@@ -366,9 +395,10 @@ def _migrate(store: Store, brand: str | None) -> int:
     changed = store.migrate(brand)
     for path in changed:
         print(f"Upgraded {path}; the old file is kept in history/")
-    if not changed:
+    problems = _records_current(store, brand)
+    if not changed and not problems:
         print("Every file is current; nothing changed.")
-    return 0
+    return int(problems > 0)
 
 
 def _studio(store: Store, args) -> int:
@@ -706,19 +736,20 @@ def _person(store: Store, args) -> int:
     return 0
 
 
-def _book_target(store: Store, out: str, force: bool) -> Path:
-    """Where `brandos book --out` may write: never inside a brands folder (the one in use, or the company repo's),
-    never through a link, never over a folder, and over an existing file only with --force."""
+def _book_target(store: Store, out: str, force: bool, what: str = "book") -> Path:
+    """Where `brandos book --out` (and `project brief --out`) may write: never inside a brands folder (the one in
+    use, or the company repo's), never through a link, never over a folder, and over an existing file only with
+    --force."""
     target = Path(out)
     if target.is_symlink():
         raise BrandError(f"{out} is a link; give a plain file path")
     if target.is_dir():
-        raise BrandError(f"{out} is a folder; give a file path, such as {Path(out) / 'brand-book.html'}")
+        raise BrandError(f"{out} is a folder; give a file path, such as {Path(out) / f'brand-{what}.html'}")
     where = target.resolve()
     folders = [store.brands_dir, *([store.company_root / "brands"] if store.company_root else [])]
     for folder in folders:
         if where.is_relative_to(folder.resolve()):
-            raise BrandError(f"{out} is inside the brands folder {folder}; write the book somewhere else")
+            raise BrandError(f"{out} is inside the brands folder {folder}; write the {what} somewhere else")
     if target.exists() and not force:
         raise BrandError(f"{out} already exists; add --force to replace it")
     if not where.parent.is_dir():
@@ -825,6 +856,533 @@ def _person_parsers(sub) -> None:
     bk.add_argument("--force", action="store_true", help="replace FILE if it exists")
 
 
+# --- Phase 2: projects, submissions, decisions and exceptions (FR-P2-02 to FR-P2-21, BR-P2-01, BR-P2-07) -----------
+# Reads and `submit` call service.py, the same functions the MCP tools call. The person commands - project new and
+# change, the submission decisions and withdraw, exception add and end - need a terminal and the typed path, and only
+# here call the store's person-only methods (FR-P2-14, ADR-023). `--as` is self-declared before logins (BR-P2-01).
+
+MAX_FEEDBACK_BYTES = 80 * 1024   # a feedback file holds up to 20,000 characters (models.Feedback)
+
+
+def _project_ref(text: str) -> tuple[str, str]:
+    found = re.fullmatch(PROJECT_REF, text)
+    if not found:
+        raise BadInput(f"'{_safe(text)}' is not a project path; write it as brand/project, such as acme/spring")
+    return found["brand"], found["project"]
+
+
+def _submission_ref(text: str) -> tuple[str, str, str]:
+    found = re.fullmatch(SUBMISSION_REF, text)
+    if not found:
+        raise BadInput(f"'{_safe(text)}' is not a submission path; write it as brand/project/s<n>, such as acme/spring/s1")
+    return found["brand"], found["project"], found["submission"]
+
+
+def _print(result: dict, args, lines: list[str]) -> None:
+    """--format json prints the service result as the MCP tool returns it; md prints the lines, each made safe."""
+    if getattr(args, "format", "md") == "json":
+        print(json.dumps(result, indent=2, ensure_ascii=False))
+    else:
+        print("\n".join(_safe(part) for line in lines for part in str(line).split("\n")))
+
+
+def _project_md(p: dict) -> str:
+    dates = "".join(f", {k} {p[k]}" for k in ("start", "due") if p.get(k))
+    return (f"- {_m(p['id'])}: {_m(p['name'])} ({p['status']}, v{p['version']}{dates}), lead {_m(p['lead'])}, "
+            f"team {', '.join(_m(t) for t in p['team']) or 'none'}")
+
+
+def _summary_md(s: dict) -> str:
+    checks_line = "code checks passed" if s["passed_code_checks"] else "code checks failed"
+    return (f"- {_m(s['project'])}/{_m(s['id'])}: {s['state']}, pattern {_m(s['pattern'])}, by {_m(s['submitted_by'])}, "
+            f"{s['revisions']} revision{'' if s['revisions'] == 1 else 's'}, {checks_line} ({_m(s['created'])})")
+
+
+def _problems_md(result: dict) -> list[str]:
+    return ["", "## Could not be read", *(f"- {_m(p)}" for p in result["problems"])] if result.get("problems") else []
+
+
+def _exception_md(e: dict) -> str:
+    pattern = f", pattern {_m(e['pattern'])}" if e.get("pattern") else ""
+    line = (f"- {e['id']} {e['status']}: rule {_m(e['rule'])}{pattern}, owner {_m(e['owner'])}, until {e['until']}, "
+            f"reason {_q(e['reason'])}")
+    if e.get("ended"):
+        line += f"; ended by {_m(e['ended']['ended_by'])}: {_q(e['ended']['reason'])}"
+    return line + (f"; not applied: {_m(e['not_applied'])}" if e.get("not_applied") else "")
+
+
+def _found_md(f: dict) -> str:
+    """One code finding; an excepted one shows its exception, owner, expiry and reason (FR-P2-18)."""
+    line = f"- {f['severity'].upper()} {_m(f['rule'])}: {_m(f['message'])}"
+    if f["severity"] == "excepted":
+        line += (f" (was {f['was']}; exception {f['exception']}, owner {_m(f['owner'])}, until {f['until']}: "
+                 f"{_m(f['reason'])})")
+    return line
+
+
+def _refs_md(title: str, refs: list[dict]) -> list[str]:
+    return ["", f"## {title}", *(f"- {_m(r['project'])}/{_m(r['submission'])}/{_m(r['revision'])} "
+                                 f"({r['outcome']} {_m(r['date'])}): {_q(r['reason'])}" for r in refs)] if refs else []
+
+
+def _revision_md(r: dict) -> list[str]:
+    review_ = r["review"]
+    lines = [f"### {r['id']} by {_m(r['submitted_by'])}, {_m(r['created'])}"]
+    lines += [f"- file {_m(f['name'])} ({f['bytes']} bytes, sha256 {f['sha256']}): {_m(r['paths'].get(f['name'], ''))}"
+              for f in r["files"]]
+    if r.get("values"):
+        v = r["values"]
+        lines.append(f"- values: colours {', '.join(v.get('colors', [])) or 'none'}; fonts "
+                     f"{', '.join(_m(x) for x in v.get('fonts', [])) or 'none'}; size {v.get('size') or 'none'}")
+    if r.get("note"):
+        lines.append(f"- note: {_q(r['note'])}")
+    lines.append(f"- review of pattern {_m(review_['pattern'])}: code checks "
+                 f"{'passed' if review_['passed_code_checks'] else 'failed'}")
+    lines += [f"  {_found_md(f)}" for f in review_.get("code_findings", [])]
+    if review_.get("for_people") or review_.get("judge_now"):
+        lines.append(f"  - left to judge by looking at the work: {len(review_.get('judge_now', []))} rules for an AI or a "
+                     f"person, {len(review_.get('for_people', []))} for a person (--format json lists them)")
+    lines += [f"  - reference: {_m(x['project'])}/{_m(x['submission'])} ({x['outcome']}): {_q(x['reason'])}"
+              for x in review_.get("references", []) + review_.get("discouraged", [])]
+    return lines
+
+
+def _decision_md(d: dict) -> list[str]:
+    stale = " (decided on a stale review: --accept-stale)" if d.get("current") else ""
+    lines = [f"- {d['revision']} {d['outcome']} by {_m(d['decided_by'])} ({d.get('decider_role') or 'no role recorded'}, "
+             f"login {_m(d['login'])}) on {_m(d['date'])}{stale}", f"  reason: {_q(d['reason'])}"]
+    return lines + ([f"  feedback: {_q(d['feedback'])}"] if d.get("feedback") else [])
+
+
+def _submission_md(view: dict) -> list[str]:
+    s = view["submission"]
+    lines = [f"# {_m(s['brand'])}/{_m(s['project'])}/{s['id']}: {view['state']}",
+             f"Pattern {_m(s['pattern'])}, submitted by {_m(s['submitted_by'])} on {_m(s['created'])}." +
+             (f" Note: {_q(s['note'])}" if s.get("note") else ""), "", "## Revisions"]
+    for r in view["revisions"]:
+        lines += _revision_md(r)
+    if view["changed_since_review"]:
+        lines += ["", f"Changed since {view['latest']} was reviewed: {', '.join(view['changed_since_review'])}. A decision "
+                      "now is stale: it needs --accept-stale, or a new revision with a new review."]
+    lines += ["", "## Decisions", *([x for d in view["decisions"] for x in _decision_md(d)] or ["- none yet"])]
+    return [*lines, "", f"Next: {view['next_step']}"]
+
+
+def _made_md(result: dict) -> list[str]:
+    s, r = result["submission"], result["revision"]
+    head = [f"Submitted {_m(s['brand'])}/{_m(s['project'])}/{s['id']} {r['id']} ({result['state']}): "
+            f"{', '.join(_m(f['name']) for f in r['files'])}, stored with its review.", ""]
+    return [*head, _review_md(result["review"]), "", f"Next: {result['next_step']}"]
+
+
+def _projects_read(store: Store, args) -> int:
+    """The read commands: the same results as the MCP tools (BR-P0-02), Markdown or --format json."""
+    c, who = args.command, getattr(args, "as_person", None)
+    if c == "project" and args.project_command == "list":
+        result = service.project_list(store, args.brand, who)
+        lines = [f"# Projects of {_m(result['brand'])}", _about_md(result), "",
+                 *([_project_md(p) for p in result["projects"]] or ["No projects" + (" you may see." if result["seen_as"] else " yet.")]),
+                 *_problems_md(result)]
+    elif c == "project" and args.project_command == "show":
+        result = service.project_view(store, *_project_ref(args.project), who)
+        p = result["project"]
+        lines = [f"# Project {_m(result['brand'])}/{_m(p['id'])}", _about_md(result), "", _project_md(p)[2:]]
+        lines += [f"- goal: {_m(p['goal'])}"] if p.get("goal") else []
+        lines += [f"- channels: {', '.join(_m(x) for x in p['channels'])}"] if p["channels"] else []
+        lines += ["", "## Patterns", *([f"- {_m(x['id'])}: {_m(x['name'])} ({x['source']}, {_m(x['holder'])})"
+                                        for x in result["patterns"]] or ["- none"])]
+        lines += ["", "## Exceptions", *([_exception_md(e) for e in result["exceptions"]] or ["- none"])]
+        lines += ["", "## Submissions", *([_summary_md(s) for s in result["submissions"]] or ["- none"])]
+        lines += ["", "## History", *(f"- v{h['version']} {h['action']} {', '.join(h.get('changed', []))} by "
+                                       f"{_m(h['changed_by'])} on {_m(h['date'])}: {_q(h['reason'])}" for h in result["history"])]
+        lines += _problems_md(result)
+    elif c == "submissions":
+        brand, _, project = args.target.partition("/")
+        if project:
+            brand, project = _project_ref(args.target)
+        result = service.submission_list(store, brand, project or None, args.state, args.by, who)
+        lines = [f"# Submissions of {_m(result['brand'])}" + (f"/{_m(project)}" if project else ""), _about_md(result), "",
+                 *([_summary_md(s) for s in result["submissions"]] or ["No submissions."]), *_problems_md(result)]
+    elif c == "submission":
+        result = service.submission_view(store, *_submission_ref(args.submission), who, _cli_name())
+        lines = _submission_md(result)
+    else:  # exception list
+        result = service.exception_list(store, *_project_ref(args.project), who)
+        lines = [f"# Exceptions of {_m(result['brand'])}/{_m(result['project'])} (today {result['today']})",
+                 *([_exception_md(e) for e in result["exceptions"]] or ["No exceptions."])]
+    _print(result, args, lines)
+    return 0
+
+
+def _brief(store: Store, args) -> int:
+    """The designer brief: Markdown (or json) on screen, or one offline HTML page with --out, written only where
+    `brandos book --out` may write (FR-P2-04)."""
+    brand, project = _project_ref(args.project)
+    if not args.out:
+        result = service.brief_view(store, brand, project, args.as_person)
+        _print(result, args, [result["brief"]])
+        return 0
+    try:
+        target = _book_target(store, args.out, args.force, "brief")
+    except BrandError as e:
+        print(f"Error: {_safe(e)}", file=sys.stderr)
+        return EXIT_ERROR
+    page = service.brief_page(store, brand, project, args.as_person)
+    if Path(args.out).is_symlink() or target.is_symlink():
+        print(f"Error: {_safe(args.out)} is a link; give a plain file path", file=sys.stderr)
+        return EXIT_ERROR
+    with open(target, "w", encoding="utf-8") as f:
+        f.write(page)
+    print(f"Wrote the brief for {brand}/{project} to {_safe(args.out)}. Open it in a browser; print it to make a PDF.")
+    return 0
+
+
+def _submit(store: Store, args) -> int:
+    """`brandos submit`: no terminal needed, so an agent may run it, as submit_work (FR-P2-06 to FR-P2-08)."""
+    brand, project = _project_ref(args.project)
+    values = _read_answers(args.values, SubmittedValues, "values") if args.values else None
+    result = service.submission_made(store, brand, project, args.files, args.pattern, args.by, values, args.note,
+                                     args.revise, _cli_name())
+    _print(result, args, _made_md(result))
+    return 0
+
+
+def _feedback(path: str | None) -> str | None:
+    """A request-changes feedback file: a regular file of plain text, read whole (models.Feedback limits it)."""
+    if path is None:
+        return None
+    source = Path(path)
+    if not source.is_file():
+        raise BadInput(f"feedback {path} is not a regular file")
+    if source.stat().st_size > MAX_FEEDBACK_BYTES:
+        raise BadInput(f"feedback {path} is larger than {MAX_FEEDBACK_BYTES // 1024} KB; it holds up to 20,000 characters")
+    try:
+        text = source.read_text(encoding="utf-8").strip()
+    except UnicodeDecodeError:
+        raise BadInput(f"feedback {path} is not UTF-8 text") from None
+    if not text:
+        raise BadInput(f"feedback {path} is empty")
+    return text
+
+
+DECISION_VERBS = {"approve": "approve", "request-changes": "ask for changes on", "reject": "reject", "withdraw": "withdraw"}
+DECISION_DONE = {"approved": "Approved and recorded; it is now an approved reference for later reviews.",
+                 "rejected": "Rejected and recorded; it is now listed as discouraged work in later reviews.",
+                 "changes-requested": "Changes requested and recorded; the submitter may add a revision.",
+                 "withdrawn": "Withdrawn and recorded."}
+
+
+def _decide(store: Store, args) -> list[str] | None:
+    """A decision or a withdrawal (FR-P2-11 to FR-P2-13): show the latest revision, its files and review, and ask
+    for that revision's full path, brand/project/s<n>/r<k>, typed in full. The kernel decides only on the latest
+    revision, so a revision added after the person looked is never decided (ADR-017)."""
+    brand, project, submission = _submission_ref(args.submission)
+    action = args.submission_command
+    feedback = _feedback(getattr(args, "feedback", None))
+    view = service.submission_view(store, brand, project, submission, None, _cli_name())
+    latest = view["revisions"][-1]
+    shown = f"{brand}/{project}/{submission}/{latest['id']}"
+    print(f"{_safe(shown)}: {view['state']}, pattern {_safe(view['submission']['pattern'])}, "
+          f"{len(view['revisions'])} revision{'' if len(view['revisions']) == 1 else 's'}")
+    for line in _revision_md(latest):
+        print(_safe(line))
+    if view["changed_since_review"] and action != "withdraw":
+        print(f"WARNING: changed since {latest['id']} was reviewed: {', '.join(view['changed_since_review'])}." +
+              (" Deciding with --accept-stale records both." if args.accept_stale else
+               " Brand OS will refuse unless you add --accept-stale."))
+    print(f"Decision: {action} as {_safe(args.as_person)}\nReason:   {_q(args.reason)}")
+    if feedback:
+        print(f"Feedback: {_q(feedback)}")
+    try:
+        typed = input(f"Type {shown} to {DECISION_VERBS[action]} it: ").strip()
+    except (EOFError, KeyboardInterrupt):
+        print()
+        return None
+    if typed != shown or not re.fullmatch(REVISION_REF, typed):
+        return None
+    d = store.decide_submission(brand, project, submission, typed, action, args.as_person, _who(), args.reason,
+                                feedback, getattr(args, "accept_stale", False))
+    return [f"{shown}: {DECISION_DONE[d.outcome]}"]
+
+
+def _project_new(store: Store, args) -> list[str] | None:
+    """FR-P2-02: show the project, then ask for brand/project typed in full."""
+    try:
+        made = Project(schema_version=1, id=args.project, name=args.name, goal=args.goal, channels=args.channel or [],
+                       lead=args.lead, team=args.assign or [], start=args.start, due=args.due, version=1)
+    except ValidationError as e:
+        raise BadInput(f"project: {errors_text(e)}") from None
+    core = store.core(args.brand)
+    path = f"{args.brand}/{made.id}"
+    shown = [f"New project {path} in {core.name}:", f"  name      {_q(made.name)}",
+             f"  goal      {_q(made.goal) if made.goal else '(none)'}",
+             f"  channels  {', '.join(made.channels) or '(none: every brand pattern applies)'}",
+             f"  lead      {made.lead}", f"  team      {', '.join(made.team) or '(none)'}",
+             f"  dates     start {made.start or '-'}, due {made.due or '-'}",
+             f"  by        {args.as_person}", f"  reason    {_q(args.reason)}"]
+    if not _typed(shown, path, "create it"):
+        return None
+    store.new_project(args.brand, made, args.as_person, _who(), args.reason)
+    return [f"Created project {path} (version 1).", f"Brief for the designers: {_cli_name()} project brief {path}"]
+
+
+def _changes(current: Project, args) -> dict:
+    """The fields `project change` sets (models.ProjectField); --assign and --unassign edit the team."""
+    update = {k: v for k, v in (("name", args.name), ("goal", args.goal), ("lead", args.lead), ("start", args.start),
+                                ("due", args.due), ("status", args.status)) if v is not None}
+    if args.channel:
+        update["channels"] = list(dict.fromkeys(args.channel))
+    if args.assign or args.unassign:
+        if missing := [p for p in args.unassign or [] if p not in current.team]:
+            raise BadInput(f"not on the team of {current.id}: {', '.join(missing)}; team: {', '.join(current.team) or 'none'}")
+        team = [p for p in current.team if p not in (args.unassign or [])]
+        update["team"] = team + [p for p in dict.fromkeys(args.assign or []) if p not in team]
+    if not update:
+        raise BadInput("say what to change: --name, --goal, --channel, --lead, --assign, --unassign, --start, --due "
+                       "or --status")
+    return update
+
+
+def _project_change(store: Store, args) -> list[str] | None:
+    """FR-P2-05: show each field from and to, then ask for brand/project typed in full."""
+    brand, project = _project_ref(args.project)
+    current = store.project(brand, project)
+    update = _changes(current, args)
+    shown = [f"Change project {brand}/{project} (version {current.version}):"]
+    for key, value in update.items():
+        old = getattr(current, key)
+        shown.append(f"  {key:9} {_shown_field(old)} -> {_shown_field(value)}")
+    shown += [f"  by        {args.as_person}", f"  reason    {_q(args.reason)}"]
+    if not _typed(shown, f"{brand}/{project}", "change it"):
+        return None
+    changed = store.change_project(brand, project, update, args.as_person, _who(), args.reason)
+    return [f"Changed {brand}/{project}; it is now version {changed.version}. Open submissions reviewed before this "
+            "change need --accept-stale or a new revision."]
+
+
+def _shown_field(value) -> str:
+    if isinstance(value, list):
+        return ", ".join(value) or "(none)"
+    return "(none)" if value is None else _q(value)
+
+
+def _exception_add(store: Store, args) -> list[str] | None:
+    """FR-P2-17, FR-P2-19: show the rule and the exception, then ask for brand/project typed in full."""
+    brand, project = _project_ref(args.project)
+    store.project(brand, project)
+    rule = next((r for r in store.rules() if r.id == args.rule), None)
+    level = f"{rule.level}: {rule.rule}" if rule else "not a loaded rule"
+    shown = [f"Add an exception to {brand}/{project}:", f"  rule      {_safe(args.rule)} ({_safe(level)})",
+             f"  pattern   {args.pattern or '(every pattern)'}", f"  owner     {args.owner}",
+             f"  until     {args.until} (it ends after that day)", f"  reason    {_q(args.reason)}",
+             f"  by        {args.as_person}",
+             "  The finding stays in every review, marked excepted with this owner, reason and date."]
+    if not _typed(shown, f"{brand}/{project}", "add it"):
+        return None
+    e = store.add_exception(brand, project, args.rule, args.owner, args.reason, args.until, args.pattern,
+                            args.as_person, _who())
+    return [f"Added exception {e.id} to {brand}/{project}, until {e.until}."]
+
+
+def _exception_end(store: Store, args) -> list[str] | None:
+    """FR-P2-17: show the exception, then ask for brand/project typed in full."""
+    brand, project = _project_ref(args.project)
+    listed = service.exception_list(store, brand, project)["exceptions"]
+    found = next((e for e in listed if e["id"] == args.exception and e["status"] != "duplicate"), None)
+    if found is None:
+        raise BrandError(f"no exception '{args.exception}' in {brand}/{project}; exceptions: "
+                         f"{', '.join(e['id'] for e in listed) or 'none'}")
+    shown = [f"End exception {args.exception} of {brand}/{project}:", f"  {_exception_md(found)[2:]}",
+             f"  by        {args.as_person}", f"  reason    {_q(args.reason)}"]
+    if not _typed(shown, f"{brand}/{project}", f"end {args.exception}"):
+        return None
+    store.end_exception(brand, project, args.exception, args.as_person, _who(), args.reason)
+    return [f"Ended exception {args.exception} of {brand}/{project}."]
+
+
+def _typed(lines: list[str], expected: str, what: str) -> bool:
+    for line in lines:
+        print(_safe(line))
+    return _confirm(f"Type {expected} to {what}: ", expected)
+
+
+def _person_project_command(args):
+    """The person-only command `args` names, or None for a read or `submit`."""
+    if args.command == "project" and args.project_command in ("new", "change"):
+        return _project_new if args.project_command == "new" else _project_change
+    if args.command == "submission" and args.submission_command != "show":
+        return _decide
+    if args.command == "exception" and args.exception_command in ("add", "end"):
+        return _exception_add if args.exception_command == "add" else _exception_end
+    return None
+
+
+def _projects(store: Store, args) -> int:
+    """Every Phase 2 command. A person command needs a terminal (exit 2 without one) and the typed path; anything
+    else typed changes nothing (exit 1). Bad input exits 2 before anything is asked."""
+    person = _person_project_command(args)
+    try:
+        if person is None:
+            if args.command == "submit":
+                return _submit(store, args)
+            if args.command == "project" and args.project_command == "brief":
+                return _brief(store, args)
+            return _projects_read(store, args)
+        if not sys.stdin.isatty():
+            name = " ".join(x for x in (args.command, getattr(args, f"{args.command}_command", "")) if x)
+            print(f"'{name}' is a person's decision, so it needs a person at a terminal.", file=sys.stderr)
+            return EXIT_ERROR
+        done = person(store, args)
+    except (BadInput, ValidationError) as e:
+        print(f"Error: {_safe(errors_text(e) if isinstance(e, ValidationError) else e)}", file=sys.stderr)
+        return EXIT_ERROR
+    if done is None:
+        print("Nothing changed.")
+        return EXIT_FAILED
+    for line in done:
+        print(_safe(line))
+    return 0
+
+
+def _validate_projects(store: Store, brand: str) -> int:
+    """FR-P2-20: the brand's projects, submissions, memory and exceptions. 1 when any finding is an error."""
+    try:
+        findings = service.project_findings(store, brand)
+    except (ValueError, OSError) as e:
+        print(f"  ERROR   projects: {_safe(e)}")
+        return 1
+    if not findings and not store.projects(brand):
+        return 0
+    print("Project checks:")
+    if findings:
+        _show(findings)
+    else:
+        print("  Every project record checks out.")
+    return int(any(f.severity == "error" for f in findings))
+
+
+def _records_current(store: Store, brand: str | None) -> int:
+    """FR-P2-21: every Phase 2 file is read with its schema (schema_version 1, the only version so far) and listed as
+    current; one this program cannot read is an error. Nothing is rewritten."""
+    problems = 0
+    for b in [brand] if brand is not None else store.brands():
+        try:
+            for project in store.projects(b):
+                store.project(b, project)
+                store.project_history(b, project)
+                store.project_patterns(b, project)
+                store.exception_log(b, project)
+                counts = [0, 0]
+                for s in store.submissions(b, project):
+                    counts[0] += 1
+                    counts[1] += len(store.revisions(b, project, s.id))
+                    store.submission_decisions(b, project, s.id)
+                print(f"Current (schema_version 1): {b}/{project} project, history, patterns and exceptions; "
+                      f"{counts[0]} submissions with {counts[1]} revisions and their decisions")
+            if store.memory(b):
+                print(f"Current (schema_version 1): {b} memory/index.yaml")
+        except (ValueError, OSError) as e:
+            problems += 1
+            print(f"ERROR   {b}: {_safe(e)}")
+    return problems
+
+
+def _projects_parsers(sub) -> None:
+    fmt = {"choices": ("md", "json"), "default": "md", "help": "md for people (default), json for tools"}
+    see = {"dest": "as_person", "metavar": "P", "help": f"show only what person P may see (default: ${service.AS_ENV})"}
+    who = {"dest": "as_person", "metavar": "P", "required": True, "help": "your person id in company.yaml"}
+    pj = sub.add_parser("project", help="projects under a brand: new, list, show, brief, change")
+    pj_sub = pj.add_subparsers(dest="project_command", required=True)
+    new = pj_sub.add_parser("new", help="create a project (a person, at a terminal)")
+    new.add_argument("brand")
+    new.add_argument("project", metavar="project-id")
+    new.add_argument("--name", required=True, help="the project's name")
+    new.add_argument("--lead", required=True, metavar="P", help="the lead's person id")
+    new.add_argument("--assign", action="append", metavar="P", help="a team member's person id (repeat for more)")
+    new.add_argument("--goal", help="what the project is for")
+    new.add_argument("--channel", action="append", metavar="C", help="a pattern channel id, such as instagram (repeat)")
+    new.add_argument("--start", metavar="YYYY-MM-DD")
+    new.add_argument("--due", metavar="YYYY-MM-DD")
+    new.add_argument("--reason", default="a new project", help="why, for the project's history")
+    new.add_argument("--as", **who)
+    ls = pj_sub.add_parser("list", help="the brand's projects")
+    ls.add_argument("brand")
+    for name, text in (("show", "one project: record, patterns, exceptions, submissions, history"),
+                       ("brief", "the designer brief (Markdown; one HTML page with --out)")):
+        c = pj_sub.add_parser(name, help=text)
+        c.add_argument("project", metavar="brand/project")
+        if name == "brief":
+            c.add_argument("--out", metavar="FILE", help="write it as HTML to FILE, outside the brands folder")
+            c.add_argument("--force", action="store_true", help="replace FILE if it exists")
+    for c in (ls, pj_sub.choices["show"], pj_sub.choices["brief"]):
+        c.add_argument("--as", **see)
+        c.add_argument("--format", **fmt)
+    ch = pj_sub.add_parser("change", help="change a project's name, goal, people, dates or status (a person)")
+    ch.add_argument("project", metavar="brand/project")
+    ch.add_argument("--as", **who)
+    ch.add_argument("--reason", required=True, help="why, for the project's history")
+    ch.add_argument("--name")
+    ch.add_argument("--goal")
+    ch.add_argument("--channel", action="append", metavar="C", help="the channel list becomes these (repeat)")
+    ch.add_argument("--lead", metavar="P")
+    ch.add_argument("--assign", action="append", metavar="P", help="add a team member (repeat)")
+    ch.add_argument("--unassign", action="append", metavar="P", help="remove a team member (repeat)")
+    ch.add_argument("--start", metavar="YYYY-MM-DD")
+    ch.add_argument("--due", metavar="YYYY-MM-DD")
+    ch.add_argument("--status", choices=get_args(ProjectStatus))
+    sm = sub.add_parser("submit", help="submit design work to a project, reviewed and stored as s<n> or a revision")
+    sm.add_argument("project", metavar="brand/project")
+    sm.add_argument("files", nargs="+", metavar="FILE", help="svg, png, jpg, jpeg, pdf or webp, plain lower-case names")
+    sm.add_argument("--pattern", metavar="ID", help="the pattern the work follows (a revision keeps its submission's)")
+    sm.add_argument("--by", required=True, metavar="P", help="who made it: the project's lead or a team member")
+    sm.add_argument("--values", metavar="FILE", help="YAML or JSON of colors, pairs, fonts and size read from the design")
+    sm.add_argument("--note", help="a line for the person who decides")
+    sm.add_argument("--revise", metavar="s<n>", help="add a revision to this open or changes-requested submission")
+    sm.add_argument("--format", **fmt)
+    ss = sub.add_parser("submissions", help="list submissions of a brand or one project")
+    ss.add_argument("target", metavar="brand[/project]")
+    ss.add_argument("--state", choices=STATES)
+    ss.add_argument("--by", metavar="P", help="only work this person made")
+    ss.add_argument("--as", **see)
+    ss.add_argument("--format", **fmt)
+    sb = sub.add_parser("submission", help="show a submission, or decide on it (a person, at a terminal)")
+    sb_sub = sb.add_subparsers(dest="submission_command", required=True)
+    show = sb_sub.add_parser("show", help="every revision, its review and every decision")
+    show.add_argument("submission", metavar="brand/project/s<n>")
+    show.add_argument("--as", **see)
+    show.add_argument("--format", **fmt)
+    for name, text in (("approve", "approve the latest revision"), ("request-changes", "ask for changes"),
+                       ("reject", "reject the latest revision"), ("withdraw", "withdraw it (its submitter or the lead)")):
+        c = sb_sub.add_parser(name, help=text)
+        c.add_argument("submission", metavar="brand/project/s<n>")
+        c.add_argument("--as", **who)
+        c.add_argument("--reason", required=True, help="why; stored word for word")
+        if name == "request-changes":
+            c.add_argument("--feedback", metavar="F", help="a text file of feedback, stored with the decision")
+        if name != "withdraw":
+            c.add_argument("--accept-stale", action="store_true",
+                           help="decide although the brand, patterns or project changed since the review")
+    ex = sub.add_parser("exception", help="a project's exceptions to a rule: add, end (a person) and list")
+    ex_sub = ex.add_subparsers(dest="exception_command", required=True)
+    add = ex_sub.add_parser("add", help="let a warning-level rule be excepted in this project until a date")
+    add.add_argument("project", metavar="brand/project")
+    add.add_argument("--rule", required=True, metavar="ID")
+    add.add_argument("--owner", required=True, metavar="P", help="who answers for it")
+    add.add_argument("--as", **who)
+    add.add_argument("--reason", required=True)
+    add.add_argument("--until", required=True, metavar="YYYY-MM-DD", help="the last day it applies, at most 365 days ahead")
+    add.add_argument("--pattern", metavar="ID", help="only reviews of this pattern")
+    end = ex_sub.add_parser("end", help="end an exception before its date")
+    end.add_argument("project", metavar="brand/project")
+    end.add_argument("exception", metavar="e<n>")
+    end.add_argument("--as", **who)
+    end.add_argument("--reason", required=True)
+    el = ex_sub.add_parser("list", help="the project's exceptions and their status")
+    el.add_argument("project", metavar="brand/project")
+    el.add_argument("--as", **see)
+    el.add_argument("--format", **fmt)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="brandos", description="Review and approve brand changes", epilog=EXIT_CODES,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -878,8 +1436,11 @@ def main(argv: list[str] | None = None) -> int:
     rv.add_argument("--engine", choices=ENGINES, help="the kind of work, to choose the rules (default: the pattern's)")
     rv.add_argument("--stage", choices=STAGES, help="the stage, to choose the rules (default: express and launch)")
     rv.add_argument("--format", choices=("md", "json"), default="md", help="md for people (default), json for tools")
+    rv.add_argument("--project", metavar="ID", help="review inside this project: its patterns, exceptions and references")
+    rv.add_argument("--as", dest="as_person", metavar="P", help="limit the references to what person P may see")
     _builder_parser(sub)
     _person_parsers(sub)
+    _projects_parsers(sub)
     args = parser.parse_args(argv)
 
     try:
@@ -927,6 +1488,8 @@ def main(argv: list[str] | None = None) -> int:
             return _person(store, args)
         if args.command == "book":
             return _book(store, args)
+        if args.command in ("project", "submit", "submissions", "submission", "exception"):
+            return _projects(store, args)
         if args.command == "proposals":
             for p in store.proposals(args.brand):
                 print(f"{p.id}  {_safe(p.path)}: {_q(p.old_value)} -> {_q(p.new_value)}  reason: {_q(p.reason)}")

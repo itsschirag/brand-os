@@ -24,7 +24,7 @@ PROJECT = Path(__file__).resolve().parent.parent
 SAMPLE = PROJECT / "brands" / "sample" / "core.yaml"
 ROLES = ("founder", "creative-director", "brand-manager", "designer", "agency", "ai-agent")
 HOSTILE = "Acme](javascript:alert(1)) <img src=x onerror=1>"  # the Wave 2 auditor's input
-NON_BRAND_FILES = {"brandos.toml", "rules/README.md", ".github/workflows/brand.yml", "CODEOWNERS", "README.md",
+NON_BRAND_FILES = {"brandos.toml", "rules/README.md", ".github/workflows/brand.yml", "CODEOWNERS", "README.md", ".gitignore",
                    "brands/acme/projects/.gitkeep"}
 
 

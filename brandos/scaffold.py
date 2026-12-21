@@ -168,7 +168,7 @@ def init(target: Path, brand: str, name: str) -> list[Path]:
         raise BrandError(f"the starting template {template} is missing; reinstall Brand OS or set BRANDOS_HOME")
     made = [store.new_company(target, company), store.new(brand, name), store.new_patterns(brand)]
     for rel, text in ((f"{BRANDS}/{brand}/{PROJECTS}/{GITKEEP}", ""), (f"{RULES}/README.md", RULES_README), (".github/workflows/brand.yml", WORKFLOW),
-                      ("CODEOWNERS", CODEOWNERS), ("README.md", _readme(brand, name)), (CONFIG_FILE, BRANDOS_TOML)):
+                      ("CODEOWNERS", CODEOWNERS), ("README.md", _readme(brand, name)), (".gitignore", ".brandos-tmp/\n"), (CONFIG_FILE, BRANDOS_TOML)):
         _write(target / rel, text)
         made.append(target / rel)
     return made
