@@ -1,6 +1,6 @@
 # ADR-021: brandos/projects/ is pure functions over models, one file per owner, with a frozen contracts module
 
-Status: proposed
+Status: accepted (CEO, 2026-12-21)
 Date: 2026-12-21
 
 ## Context

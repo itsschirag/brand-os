@@ -1,6 +1,6 @@
 # ADR-020: An exception re-labels a warning as an ExceptedFinding, re-checked at every use; Finding is unchanged
 
-Status: proposed
+Status: accepted (CEO, 2026-12-21)
 Date: 2026-12-21
 
 ## Context

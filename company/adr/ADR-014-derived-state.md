@@ -1,6 +1,6 @@
 # ADR-014: Mutable state is derived from append-only records, journal first
 
-Status: proposed
+Status: accepted (CEO, 2026-12-21)
 Date: 2026-12-21
 
 ## Context

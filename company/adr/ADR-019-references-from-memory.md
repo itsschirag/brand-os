@@ -1,6 +1,6 @@
 # ADR-019: References are picked from the brand's own memory index by pattern and its source, within what the person may see
 
-Status: proposed
+Status: accepted (CEO, 2026-12-21)
 Date: 2026-12-21
 
 ## Context

@@ -1,6 +1,6 @@
 # ADR-023: Connectors read projects and submit work; only a person's terminal decides or changes records
 
-Status: proposed
+Status: accepted (CEO, 2026-12-21)
 Date: 2026-12-21
 
 ## Context

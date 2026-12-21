@@ -1,6 +1,6 @@
 # ADR-012: Phase 2 records live in the brand's own folder, one folder per project, submission and revision
 
-Status: proposed
+Status: accepted (CEO, 2026-12-21)
 Date: 2026-12-21
 
 ## Context

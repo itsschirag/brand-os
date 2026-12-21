@@ -1,6 +1,6 @@
 # ADR-015: Submission, revision and exception ids are per-scope sequences taken under the brand lock; a duplicate never stops a read and memory duplicates fail closed
 
-Status: proposed
+Status: accepted (CEO, 2026-12-21)
 Date: 2026-12-21
 
 ## Context

@@ -1,6 +1,6 @@
 # ADR-016: Submitted files are checked, copied and hashed into <company root>/.brandos-tmp/ outside the lock and published by one rename under it
 
-Status: proposed
+Status: accepted (CEO, 2026-12-21)
 Date: 2026-12-21
 
 ## Context

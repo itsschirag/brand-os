@@ -1,6 +1,6 @@
 # ADR-018: A review records a Basis; a decision is stale when its compared fields differ, by content hash
 
-Status: proposed
+Status: accepted (CEO, 2026-12-21)
 Date: 2026-12-21
 
 ## Context

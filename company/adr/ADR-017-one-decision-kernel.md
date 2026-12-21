@@ -1,6 +1,6 @@
 # ADR-017: One kernel entry takes every submission transition on a named revision, from a table, and enforces who may act
 
-Status: proposed
+Status: accepted (CEO, 2026-12-21)
 Date: 2026-12-21
 
 ## Context

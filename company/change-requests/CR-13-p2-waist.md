@@ -1,7 +1,7 @@
 # CR-13: p2-waist
 
 _Requesting agent/task: architect / p2-waist. Date: 2026-12-21._
-_Status: PROPOSED_
+_Status: APPROVED (CEO, 2026-12-21, after audits of 7f70178 HALT, 48dc51b SHIP-WITH-FIXES, fixes in 64f9445 verified)_
 
 ## Frozen surface affected
 - `brandos/models.py` (registry entry `brandos/models.py`): additive Phase 2 shapes.

@@ -1,6 +1,6 @@
 # ADR-013: Append-only records are a YAML mapping whose last key is an entries list, appended as text
 
-Status: proposed
+Status: accepted (CEO, 2026-12-21)
 Date: 2026-12-21
 
 ## Context

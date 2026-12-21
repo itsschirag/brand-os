@@ -121,6 +121,34 @@
     {
       "pattern": "brandos/store.py",
       "why": "The kernel and the only writer of brand files: change sets (ADR-008), resume by hash, person-only asset writers (ADR-009). Frozen at Wave 1 exit of Phase 0.5."
+    },
+    {
+      "pattern": "brandos/projects/contracts.py",
+      "why": "Phase 2 contract: the submission transition table, decider roles, staleness fields and the DTOs every lane returns and every adapter reads (ADR-017, ADR-021). Integrator-owned."
+    },
+    {
+      "pattern": "brandos/projects/policy.py",
+      "why": "Phase 2 policy built in the waist: who may manage projects and exceptions, when an exception may apply, what a freelancer may see (ADR-020, ADR-021, ADR-024). Lanes consume it; integrator-owned."
+    },
+    {
+      "pattern": "brandos/projects/patterns.py",
+      "why": "Phase 2 pattern merge built in the waist: a project adds patterns, never overrides one (FR-P2-03, ADR-021). Lanes consume it; integrator-owned."
+    },
+    {
+      "pattern": "tests/test_p2_waist.py",
+      "why": "Phase 2 narrow-waist contract: schema, append-only format, transition table, seam signatures, negative space. Integrator-owned."
+    },
+    {
+      "pattern": "tests/test_golden_p2.py",
+      "why": "Integrator-owned golden path for projects and submissions; only the CEO merges changes (GATES.md composition rule)."
+    },
+    {
+      "pattern": "brands/*/projects/**",
+      "why": "Projects, project history, exceptions, submissions, revisions and submission decisions: written only by store.py under the brand lock, append-only (ADR-012, ADR-013, BR-P2-02)."
+    },
+    {
+      "pattern": "brands/*/memory/**",
+      "why": "The memory index of final decisions: append-only, written only by store.py inside a decision (ADR-013, FR-P2-15)."
     }
   ],
   "always": [

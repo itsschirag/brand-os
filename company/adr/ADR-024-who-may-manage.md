@@ -1,6 +1,6 @@
 # ADR-024: Who may create or change a project and add or end an exception is contracts data read by policy; the store names no role
 
-Status: proposed
+Status: accepted (CEO, 2026-12-21)
 Date: 2026-12-21
 
 ## Context

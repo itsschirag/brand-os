@@ -1,6 +1,6 @@
 # ADR-022: The review stored with a revision is a schema (StoredReview), not the review dict
 
-Status: proposed
+Status: accepted (CEO, 2026-12-21)
 Date: 2026-12-21
 
 ## Context
