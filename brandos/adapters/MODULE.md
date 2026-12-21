@@ -52,10 +52,18 @@
   tool's result.
 - `as_person` falls back to `BRANDOS_AS` (`service.looking`). A hidden project and a missing one give the same
   refusal, checked before the project is read (`service._may_see`). The brief functions take no person, so the
-  service checks first.
+  service checks first. A name that is not a person is refused without listing anyone (`service._visible`).
+- A stored review lists what its submitter could see. `get_submission` and `submit_work`'s result pass every review
+  through `service._shown_review`: references, discouraged work and withheld lines of projects the reader may not
+  see are left out (`submit_work` reads the reader from `BRANDOS_AS`; it has no `as_person`).
 - `submit_work` passes the files through `service.files_inside(files, Path.cwd())` (OQ-P2-12): realpath inside the
   working folder, the path itself passed on unresolved so the store's link, hard-link, FIFO and swap checks still
-  run. The CLI's `submit` takes any path a person names, with the same store checks.
+  run. The CLI's `submit` takes any path a person names, with the same store checks. Both refuse a file whose
+  realpath is inside a brands folder (`service._outside_brands`), so stored work of a hidden project cannot be
+  copied into a visible one.
+- `validate` (`service.project_findings`) reads each project file on its own: an unreadable one is an error, and the
+  project's submissions are still checked. A memory entry whose submission could not be read is not reported as
+  having no submission.
 - `service.submission_made` reviews with `project` and `person=submitted_by`, keeps the review with
   `record.stored_review`, then calls `Store.submit` or `Store.revise`; `next_step` names the person's command. A
   revision keeps its submission's pattern (a different one is refused).

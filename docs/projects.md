@@ -38,9 +38,13 @@ people:
     projects: [spring]
 ```
 
-With `--as sam` (or `BRANDOS_AS=sam` in the environment), `brandos project list`, `brandos submissions`, the brief
-and the references of a review show only the spring project of acme. This is a record of what Sam should see, not
-access control: anyone with the repo can read every file.
+With `--as sam` (or `BRANDOS_AS=sam` in the environment), `brandos project list`, `brandos submissions`,
+`brandos project show`, `brandos exception list` and the brief show only the spring project of acme, and asking for
+another project gets the same answer as asking for one that does not exist. The references of a review leave out
+the other projects' work, both in a new review and in a review stored with a submission: `brandos submission show`
+lists only the references Sam may see, even when the submitter could see more. The MCP read tools do the same with
+`as_person` or `BRANDOS_AS`. A name that is not in `company.yaml` is refused. This is a record of what Sam should
+see, not access control: anyone with the repo can read every file.
 
 ## Make a project
 
@@ -66,7 +70,7 @@ brandos project brief acme/spring --out spring-brief.html
 The brief holds what a designer needs: the goal, the channels, the strategy, voice, colours, fonts and art
 direction, the patterns the project uses with their examples, and the project's approved work so far. With `--out`
 it is one HTML page that works offline. Like the brand book (`brandos book <id> --out FILE`), it is never written inside the brands folder,
-through a link or over a folder, and replaces a file only with `--force`.
+through a link or a hard link, or over a folder, and replaces a file only with `--force`.
 
 Change it (status, people, dates, goal, channels):
 
@@ -109,6 +113,7 @@ version, the patterns, the project version, the Brand OS version and the rule se
   Rename `Poster.SVG` to `poster.svg`.
 - A link, a hard link, a pipe or a file that changes while it is copied is refused.
 - An agent's `submit_work` copies only files inside the folder the server runs in.
+- A file inside the brands folder, such as another submission's file, is refused: submit your own file.
 
 After a person asks for changes, add a revision:
 

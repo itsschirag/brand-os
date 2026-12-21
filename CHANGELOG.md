@@ -17,7 +17,8 @@ the plugin) before anyone runs `brandos project new`. See [Upgrade](docs/upgrade
 
 - Projects under a brand, in `brands/<id>/projects/<project-id>/`: `brandos project new`, `brandos project list`,
   `brandos project show`, `brandos project change` and `brandos project brief` (Markdown, or one offline HTML page
-  with `--out`). A project may add its own patterns; it never overrides a brand pattern. See
+  with `--out`, written where the brand book's `--out` may write; neither writes through a hard link). A project may
+  add its own patterns; it never overrides a brand pattern. See
   [Projects and submissions](docs/projects.md).
 - Submissions: `brandos submit` reviews the work against its pattern inside the project and stores the files, their
   sha256 and the review, as `s<n>` with revision `r1`; `--revise s<n>` adds a revision. Earlier revisions never
@@ -35,8 +36,11 @@ the plugin) before anyone runs `brandos project new`. See [Upgrade](docs/upgrade
   only) and `submit_work`, which stores a submission or revision and decides nothing. `review_design` takes an
   optional `project`. No tool decides, withdraws, changes a project or adds an exception.
 - `--as` and `BRANDOS_AS`: what a freelancer or agency may see (`brands:` and `projects:` in `company.yaml`) limits
-  `brandos project list`, `brandos submissions`, the brief, the read tools and review references. A record, not
-  access control.
+  `brandos project list`, `project show`, `submissions`, `submission show`, `exception list`, the brief and the
+  read tools (`as_person`). A hidden project answers as a missing one. Review references, new or stored with a
+  submission, leave out work of projects the person may not see. A record, not access control.
+- `brandos submit` and `submit_work` refuse a file inside the brands folder: submit your own file, not a copy of
+  stored work.
 - `brandos review <id> --project ID [--as P]`: a review inside a project.
 - `brandos validate` checks projects, submissions, memory and exceptions: unknown people, missing or changed files
   (by hash), decisions by their own maker or a role that may not decide, memory entries with no submission or
