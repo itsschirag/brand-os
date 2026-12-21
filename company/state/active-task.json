@@ -8,6 +8,14 @@
       "execution": "delegated",
       "execution_why": "one developer; disjoint from lane E",
       "test_scope": true
+    },
+    {
+      "task": "p2-waist",
+      "type": "program",
+      "brief": "company/briefs/brief-p2-waist.md",
+      "execution": "delegated",
+      "execution_why": "architect lands the waist; lanes follow",
+      "test_scope": true
     }
   ]
 }

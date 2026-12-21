@@ -17,3 +17,12 @@
    patterns); `migrate` does not check brandos.toml's schema_version; company.yaml with a newer schema_version gives
    "Input should be 1" under validate instead of "newer than this Brand OS reads"; company.yaml projects are not
    checked against real folders (docs do not claim they are).
+
+9. (2026-12-20, found by the Phase 1 test set) A design's colours are never compared with rivals' colours.
+   `open-color-space` checks only the brand's own lead (check_core); check_design has no rival check. A design in a
+   rival's lead colour is caught only because that colour is not a brand colour, and the finding does not name the
+   rival. Plan: add a design-level rival-colour check with the rival named (Phase 3 item 25a or Phase 7 item 32);
+   then `looks-like-a-rival` in testset/ should expect it.
+10. (2026-12-21, low) The brand book (brandos/builder/book.py) marks contrast with checks.MIN_CONTRAST, the fixed WCAG
+    AA values, not the company's `thresholds.contrast` from brandos.toml. A company that raised its limits sees a book
+    that passes pairs `review` fails. Fix: pass Config into the book. checks.MIN_CONTRAST is otherwise only a default.
