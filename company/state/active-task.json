@@ -2,14 +2,6 @@
   "version": 2,
   "tasks": [
     {
-      "task": "p2-integ",
-      "type": "feature",
-      "brief": "company/briefs/brief-p2-integ.md",
-      "execution": "delegated",
-      "execution_why": "one developer; two new integrator test files",
-      "test_scope": true
-    },
-    {
       "task": "p2-lane-e",
       "type": "program",
       "brief": "company/briefs/brief-p2-lane-e.md",
