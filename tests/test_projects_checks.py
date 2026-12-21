@@ -219,8 +219,7 @@ def test_an_end_without_its_exception_is_an_error_with_the_fix():
 def test_a_missing_file_is_an_error():
     f = only(check_submission(on_disk={"r1": {"poster.svg": None}}))
     assert (f.severity, f.rule) == ("error", "submission-files")
-    assert f.message.startswith("projects/spring/submissions/s1/r1/poster.svg:") and "missing" in f.message
-    assert "s1/r1" in f.message
+    assert f.message.startswith("projects/spring/submissions/s1/r1/poster.svg s1/r1:") and "missing" in f.message
 
 
 def test_a_revision_with_no_files_on_disk_reports_each_file_missing():
@@ -261,12 +260,12 @@ def test_a_second_final_decision_breaks_the_transition_table():
     decisions = [decision("approved", day=5), decision("rejected", by="chirag", role="founder", day=6)]
     f = only(check_submission(decisions=decisions))
     assert (f.severity, f.rule) == ("error", "submission-record")
-    assert "decisions.yaml decision 2 (rejected of r1)" in f.message and "approved" in f.message
+    assert "decisions.yaml decision 2 (rejected of s1/r1 by chirag)" in f.message and "approved" in f.message
 
 
 def test_a_revision_after_approval_breaks_the_transition_table():
     f = only(check_submission([revision(), revision("r2", day=6)], decisions=[decision(day=5)]))
-    assert f.rule == "submission-record" and "r2/revision.yaml r2" in f.message and "'revise'" in f.message
+    assert f.rule == "submission-record" and "r2/revision.yaml s1/r2:" in f.message and "'revise'" in f.message
 
 
 def test_an_approval_from_changes_requested_breaks_the_transition_table():
@@ -297,7 +296,7 @@ def test_a_decision_by_any_revisions_submitter_is_an_error():
     decisions = [decision("changes-requested", by="chirag", role="founder", day=5),
                  decision("changes-requested", "r2", by="chirag", role="founder", day=7),
                  decision("approved", "r3", by="maya", day=9)]
-    f = only(check_submission(revisions, decisions))
+    f = only(check_submission(revisions, decisions, p=project(team=["priya", "maya"])))
     assert f.rule == "decision-record" and "decision 3" in f.message and "own work" in f.message
 
 
@@ -380,7 +379,7 @@ def test_a_memory_entry_for_a_submission_with_no_final_decision_is_an_error():
 def test_a_final_decision_without_a_memory_entry_is_a_warning():
     f = only(checks.check_memory([], {("spring", "s1"): [decision("rejected")]}))
     assert (f.severity, f.rule) == ("warning", "memory-record")
-    assert f.message.startswith("memory/index.yaml: spring/s1 was rejected") and "interrupted" in f.message
+    assert f.message.startswith("memory/index.yaml spring/s1: was rejected") and "interrupted" in f.message
 
 
 def test_a_doubled_memory_entry_is_an_error_naming_every_entry_and_the_fix():
@@ -402,20 +401,191 @@ def test_identical_doubled_entries_give_only_the_duplicate_error():
     assert "entries 1, 2" in f.message
 
 
-# --- every finding names its file and record ---------------------------------------------------------------------
+# --- dates: hand-written dates are reported, never raised on (audit F1, F6) --------------------------------------
 
-def test_every_finding_names_a_file_and_a_record_id():
-    planted = [
+NO_ZONE = "has no timezone; Brand OS writes UTC with an offset"
+
+
+@pytest.mark.parametrize("value", ["2026-12-05T10:00:00", "2026-12-05"], ids=["naive time", "date only"])
+def test_a_decision_date_with_no_timezone_beside_kernel_dates_is_an_error_not_a_crash(value):
+    d = decision().model_copy(update={"date": value})
+    findings = check_submission(decisions=[d])
+    dated = [f for f in findings if f.rule == "record-date"]
+    assert len(dated) == 1 and NO_ZONE in dated[0].message
+    assert dated[0].message.startswith("projects/spring/submissions/s1/decisions.yaml decision 1 (approved of s1/r1")
+    assert [f for f in findings if "not checked against the transition table" in f.message]
+    assert checks.check_memory([memory()], {("spring", "s1"): [d]}) == []   # final unknown: the submission says why
+
+
+@pytest.mark.parametrize("value", ["2026-12-04T10:00:00", "2026-12-04"], ids=["naive time", "date only"])
+def test_a_revision_date_with_no_timezone_beside_kernel_dates_is_an_error_not_a_crash(value):
+    r2 = revision("r2", day=6).model_copy(update={"created": value})
+    findings = check_submission([revision(), r2], decisions=[decision("changes-requested", day=5),
+                                                             decision("approved", "r2", day=7)])
+    dated = [f for f in findings if f.rule == "record-date"]
+    assert len(dated) == 1 and NO_ZONE in dated[0].message
+    assert dated[0].message.startswith("projects/spring/submissions/s1/r2/revision.yaml s1/r2:")
+
+
+def test_a_revision_with_a_malformed_date_is_reported_on_that_revision_without_any_decision():
+    r1 = revision().model_copy(update={"created": "last week"})
+    findings = check_submission([r1])
+    assert [f.message.split(":")[0] for f in findings if f.rule == "record-date"] == [
+        "projects/spring/submissions/s1/r1/revision.yaml s1/r1"]
+    assert any("not checked against the transition table" in f.message for f in findings)
+
+
+def test_a_malformed_decision_date_is_reported_not_skipped():
+    d = decision().model_copy(update={"date": "yesterday"})
+    findings = check_submission(decisions=[d])
+    assert any(f.rule == "record-date" and "'yesterday' is not an ISO date" in f.message for f in findings)
+    assert any("not checked against the transition table" in f.message for f in findings)
+
+
+def test_revision_dates_running_backwards_are_an_error():
+    f = only(check_submission([revision(day=6), revision("r2", day=4)]))
+    assert (f.severity, f.rule) == ("error", "submission-record")
+    assert f.message.startswith("projects/spring/submissions/s1/r2/revision.yaml s1/r2:") and "backwards" in f.message
+
+
+def test_an_exception_added_date_with_no_timezone_is_an_error():
+    e = exc().model_copy(update={"added": "2026-12-02"})
+    f = only(check_project(entries=[e]))
+    assert f.rule == "record-date" and f.message.startswith("projects/spring/exceptions.yaml e1:") and NO_ZONE in f.message
+
+
+# --- structure: no revision, records naming another submission, history (audit F2, F3) ---------------------------
+
+def test_a_submission_with_no_revision_is_an_error():
+    f = only(check_submission([], on_disk={}))
+    assert (f.severity, f.rule) == ("error", "submission-record")
+    assert f.message.startswith("projects/spring/submissions/s1/submission.yaml s1:") and "no revision" in f.message
+
+
+def test_a_revision_naming_another_submission_is_an_error():
+    f = only(check_submission([revision(submission="s2")]))
+    assert f.rule == "submission-record" and f.message.endswith("names submission s2")
+
+
+def test_a_decision_naming_another_submission_is_an_error():
+    f = only(check_submission(decisions=[decision(submission="s2")]))
+    assert f.rule == "decision-record" and f.message.endswith("names submission s2")
+
+
+def test_project_yaml_is_compared_with_the_last_of_several_history_entries():
+    v1 = project()
+    v2 = project(goal="Launch the lamp", version=2)
+    hist = [*history(v1), ProjectChange(version=2, action="changed", changed=["goal"], changed_by="chirag",
+                                        login="chirag", reason="Clearer goal", date=when(2), project=v2)]
+    assert check_project(v2, hist=hist) == []
+    f = only(check_project(v1, hist=hist))          # a hand edit that put version 1 back
+    assert f.rule == "project-record" and "version 2" in f.message
+
+
+def test_a_decision_at_the_same_time_as_a_later_revision_was_not_on_the_latest():
+    """The kernel writes r2 and then any decision; equal times mean r2 already existed."""
+    revisions = [revision(), revision("r2", day=6)]
+    decisions = [decision("changes-requested", by="chirag", role="founder", day=5), decision("approved", "r1", day=6)]
+    f = only(check_submission(revisions, decisions))
+    assert f.rule == "decision-record" and "decision 2" in f.message and "not the latest" in f.message
+
+
+def test_the_role_changed_warning_never_fires_on_a_withdrawal():
+    """The lead withdrew as founder and is a designer today: a withdrawal needs no decider role, so nothing."""
+    company = COMPANY.model_copy(update={"people": [p.model_copy(update={"role": "designer"}) if p.id == "chirag" else p
+                                                    for p in COMPANY.people]})
+    assert check_submission(decisions=[decision("withdrawn", by="chirag", role="founder")], company=company) == []
+
+
+def test_a_hash_differing_only_after_the_eighth_character_is_an_error():
+    f = only(check_submission(on_disk={"r1": {"poster.svg": SHA[:8] + "d" * 56}}))
+    assert f.rule == "submission-files"
+
+
+# --- withdrawals (CR-14, audit F4) -------------------------------------------------------------------------------
+
+@pytest.mark.parametrize(("by", "role"), [("dev", "designer"), ("maya", "brand-manager")],
+                         ids=["team designer not the submitter", "brand manager not the lead"])
+def test_a_withdrawal_by_neither_the_submitter_nor_the_lead_is_an_error(by, role):
+    f = only(check_submission(decisions=[decision("withdrawn", by=by, role=role)]))
+    assert (f.severity, f.rule) == ("error", "decision-record") and "neither the submitter nor the project's lead" in f.message
+
+
+def test_a_withdrawal_by_the_lead_gives_nothing():
+    assert check_submission(decisions=[decision("withdrawn", by="chirag", role="founder")]) == []
+
+
+# --- the final decision is chosen by date, not file order (audit F5) ---------------------------------------------
+
+def test_memory_and_the_transition_check_agree_on_the_final_decision_out_of_file_order():
+    """decisions.yaml lists a day-7 rejection before a day-6 approval (a clone merge). By date the approval made it
+    final: the replay refuses the rejection, and memory is compared with the approval."""
+    decisions = [decision("rejected", by="chirag", role="founder", day=7, reason="Off"), decision("approved", day=6)]
+    f = only(check_submission(decisions=decisions))
+    assert "decision 1 (rejected" in f.message and "approved" in f.message
+    assert checks.final_decision(decisions) is decisions[1]
+    assert checks.check_memory([memory()], {("spring", "s1"): decisions}) == []
+    assert "outcome" in only(checks.check_memory([memory(outcome="rejected", by="chirag", reason="Off")],
+                                                 {("spring", "s1"): decisions})).message
+
+
+def test_a_memory_entry_for_a_withdrawn_submission_is_an_error():
+    decisions = [decision("withdrawn", by="priya", role="designer", day=5), decision("approved", day=6)]
+    f = only(checks.check_memory([memory()], {("spring", "s1"): decisions}))
+    assert "withdrawn" in f.message
+
+
+# --- hand-written records re-checked against who may (audit F8) --------------------------------------------------
+
+def test_an_exception_until_more_than_365_days_after_it_was_added_is_an_error():
+    assert check_project(entries=[exc(until="2027-12-02")]) == []       # added 2026-12-02: exactly 365 days
+    f = only(check_project(entries=[exc(until="2027-12-03")]))
+    assert (f.severity, f.rule) == ("error", "exception-record") and "365 days" in f.message
+
+
+def test_an_exception_until_before_it_was_added_is_an_error():
+    f = only([f for f in check_project(entries=[exc(until="2026-12-01")]) if f.rule == "exception-record"])
+    assert "before the day it was added" in f.message
+
+
+def test_an_exception_added_or_ended_by_someone_manage_by_does_not_allow_is_an_error():
+    f = only(check_project(entries=[exc(added_by="priya")]))
+    assert (f.severity, f.rule) == ("error", "not-allowed") and f.message.startswith("projects/spring/exceptions.yaml e1:")
+    f = only(check_project(entries=[exc(), end(by="priya")]))
+    assert f.rule == "not-allowed" and f.message.startswith("projects/spring/exceptions.yaml end of e1:")
+
+
+def test_a_revision_by_someone_neither_lead_nor_team_is_an_error():
+    f = only(check_submission([revision(by="maya")], sub=SUB.model_copy(update={"submitted_by": "maya"})))
+    assert (f.severity, f.rule) == ("error", "not-allowed") and "maya" in f.message
+    assert check_submission([revision(by="chirag")], sub=SUB.model_copy(update={"submitted_by": "chirag"})) == []
+
+
+# --- every finding names its file and record (audit F7) ----------------------------------------------------------
+
+def test_every_finding_names_its_file_and_then_its_record_id():
+    """Each message starts "<file> <record>:". The planted records use ids (e8, e3, s1/r3, decision 2, entry 3)
+    and the expected pairs are listed, so a message that names only its folder fails."""
+    findings = [
         *check_project(project(lead="zed", goal="By hand"), hist=history(),
-                       entries=[exc(owner="zed"), exc(), exc("e2", until="2027-01-01"), exc("e3", rule="readable-contrast"),
-                                end("e8")]),
-        *check_submission([revision(), revision("r3", by="zed", day=6)],
-                          decisions=[decision(by="priya", role="founder"), decision("rejected", revision="r9", day=8)],
+                       entries=[exc("e3", rule="readable-contrast"), end("e8")]),
+        *check_submission([revision(), revision("r3", day=6)],
+                          decisions=[decision(), decision("rejected", revision="r9", by="chirag", role="founder", day=8)],
                           on_disk={"r1": {"poster.svg": OTHER}, "r3": {}}),
-        *checks.check_memory([memory(), memory(), memory(submission="s9")], {("spring", "s1"): [], ("spring", "s2"):
-                                                                             [decision(submission="s2")]}),
+        *checks.check_memory([memory(), memory(reason="Other"), memory(submission="s9")],
+                             {("spring", "s1"): [decision()]}),
     ]
-    assert len(planted) >= 15
-    for f in planted:
-        assert f.message.startswith(("projects/spring/", "memory/index.yaml")), f.message
-        assert any(rid in f.message for rid in ("spring", "s1", "s2", "s9", "e1", "e2", "e3", "e8", "r1", "r3")), f.message
+    heads = sorted({f.message.split(": ")[0] for f in findings})
+    assert heads == sorted({
+        "projects/spring/project.yaml spring",
+        "projects/spring/exceptions.yaml e3",
+        "projects/spring/exceptions.yaml end of e8",
+        "projects/spring/submissions/s1/submission.yaml s1",
+        "projects/spring/submissions/s1/r3/revision.yaml s1/r3",
+        "projects/spring/submissions/s1/r1/poster.svg s1/r1",
+        "projects/spring/submissions/s1/r3/poster.svg s1/r3",
+        "projects/spring/submissions/s1/decisions.yaml decision 2 (rejected of s1/r9 by chirag)",
+        "memory/index.yaml entry 2 (spring/s1 approved)",
+        "memory/index.yaml entry 3 (spring/s9 approved)",
+        "memory/index.yaml spring/s1",
+    })

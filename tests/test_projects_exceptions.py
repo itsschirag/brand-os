@@ -133,6 +133,12 @@ def test_an_any_pattern_exception_covers_every_unlocked_pattern(x):
         assert severities(apply(x, [warn()], [e], pattern=reviewed)) == ["excepted"]
 
 
+def test_the_first_of_two_covering_exceptions_is_the_one_shown(x):
+    entries = [exc("e1", pattern=None, owner="chirag"), exc("e2", owner="maya")]
+    [f] = apply(x, [warn()], entries).findings
+    assert (f.exception, f.owner) == ("e1", "chirag")
+
+
 def test_an_ended_exception_changes_nothing(x):
     applied = apply(x, [warn()], [exc(), end()])
     assert severities(applied) == ["warning"] and applied.expired == [] and applied.not_applied == []
