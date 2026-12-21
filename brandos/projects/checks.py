@@ -128,7 +128,7 @@ def _check_exceptions(folder: str, entries: list[RuleException | ExceptionEnd], 
 # --- submissions ---------------------------------------------------------------------------------------------------
 
 def check_submission(submission: Submission, revisions: list[Revision], decisions: list[SubmissionDecision],
-                     hashes: dict[str, dict[str, str | None]], company: Company | None) -> list[Finding]:
+                     hashes: dict[str, dict[str, str | None]], company: Company | None, project: Project) -> list[Finding]:
     """Errors: a missing file (hash None), a file whose sha256 differs from its revision record, a submitter or
     decider not in company.yaml, a decision on a revision that does not exist or was not the latest when decided,
     records that break the transition table (read from contracts, not workflow), and every decision re-checked
@@ -136,13 +136,12 @@ def check_submission(submission: Submission, revisions: list[Revision], decision
     revision, no recorded decider_role, a recorded role that is not a decider role, a withdrawal by someone other
     than the submitter or the lead); a warning when the recorded role was a decider role but the decider's role in
     today's company.yaml is not (// OQ-P2-15 assumption). `hashes` maps revision id to file name to the sha256 of the
-    bytes on disk.
-    name to the sha256 of the bytes on disk."""
+    bytes on disk. `project` is the submission's project, for the lead in the withdrawal check (CR-14)."""
     folder = f"projects/{submission.project}/submissions/{submission.id}"
     out = [f for f in [_unknown(company, submission.submitted_by, f"{folder}/submission.yaml {submission.id}",
                                 "submitter")] if f]
     out += _check_revisions(folder, submission, revisions, hashes, company)
-    out += _check_decisions(folder, submission, revisions, decisions, company)
+    out += _check_decisions(folder, submission, revisions, decisions, company, project)
     out += _check_transitions(folder, revisions, decisions)
     return out
 
@@ -175,7 +174,7 @@ def _check_revisions(folder: str, submission: Submission, revisions: list[Revisi
 
 
 def _check_decisions(folder: str, submission: Submission, revisions: list[Revision],
-                     decisions: list[SubmissionDecision], company: Company | None) -> list[Finding]:
+                     decisions: list[SubmissionDecision], company: Company | None, project: Project) -> list[Finding]:
     file = f"{folder}/decisions.yaml"
     by_id = {r.id: r for r in revisions}
     roles = _people(company)
@@ -188,7 +187,7 @@ def _check_decisions(folder: str, submission: Submission, revisions: list[Revisi
             out.append(_error(DECISION_RECORD, f"{where}: revision {decision.revision} does not exist"))
         elif problem := _not_latest(decision, revisions):
             out.append(_error(DECISION_RECORD, f"{where}: {problem}"))
-        if (problem := _decision_problem(company, decision, submission, revisions)) is not None:
+        if (problem := decision_problem(company, decision, submission, revisions, project)) is not None:
             out.append(_error(DECISION_RECORD, f"{where}: {problem}"))
         elif (decision.outcome != "withdrawn" and decision.decider_role in DECIDER_ROLES
               and roles.get(decision.decided_by) not in DECIDER_ROLES):
@@ -197,19 +196,6 @@ def _check_decisions(folder: str, submission: Submission, revisions: list[Revisi
                                                  f"gives {decision.decided_by} the role {roles.get(decision.decided_by)}, "
                                                  "which may not decide. The decision stands"))
     return out
-
-
-def _decision_problem(company: Company | None, decision: SubmissionDecision, submission: Submission,
-                      revisions: list[Revision]) -> str | None:
-    """policy.decision_problem for one recorded decision. check_submission is given no Project, and
-    decision_problem reads the project only for a withdrawal (is the decider the lead?). So a withdrawal is checked
-    here for a known decider only; a withdrawal by someone who is neither submitter nor lead is not caught by
-    validate (reported to the integrator: the pinned seam has no project argument)."""
-    if decision.outcome == "withdrawn":
-        if company is None or decision.decided_by not in _people(company):
-            return f"{decision.decided_by} is not a person in company.yaml"
-        return None
-    return decision_problem(company, decision, submission, revisions, None)  # project is read only for withdrawals
 
 
 def _not_latest(decision: SubmissionDecision, revisions: list[Revision]) -> str | None:

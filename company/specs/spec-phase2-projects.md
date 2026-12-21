@@ -273,7 +273,7 @@ Modules interact through these three surfaces and nothing else.
    - `exceptions` (B): `active_exceptions(entries, today)`, `apply_exceptions(findings, entries, pattern, today,
      rules, patterns) -> Applied`.
    - `checks` (B): `check_project(project, history, exceptions, company, today, rules, patterns)`,
-     `check_submission(submission, revisions, decisions, hashes, company)`, `check_memory(entries, decisions)`.
+     `check_submission(submission, revisions, decisions, hashes, company, project)` (CR-14), `check_memory(entries, decisions)`.
    - `references` (C): `pick_references(memory, brand, project, pattern, source, company, person=None) -> Picked`.
    - `record` (C): `stored_review(result) -> StoredReview`.
    - `brief` (C): `brief_md(core, lineage, project, patterns, work)`, `brief_html(...)` same arguments.

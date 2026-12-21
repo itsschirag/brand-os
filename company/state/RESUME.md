@@ -23,9 +23,14 @@
   1 mismatch or Brand OS refusal, 2 bad input, 3 crash). Routing has teeth (not_routed, pattern_rules,
   for_people_first); contrast boundaries per use; values-vs-SVG pair check. `tests/test_testset_mutants.py` plants 26
   bugs, each must fail the set. Audit SHIP-WITH-FIXES, all fixed; CEO's 3 contrast plants caught. Gate `testset` added.
-- **Now: Phase 2** (company/specs/spec-phase2-projects.md, Part 1 by CEO). Architect landing the waist on
-  task/p2-waist (CR-13, ADR-012+). Defaults: decider differs from submitter (OQ-P2-01), no exceptions on must-pass
-  rules (OQ-P2-02), approved files stay in the submission folder (OQ-P2-03).
+- **Phase 2 waist SHIPPED to main (2026-12-21, 52ecf79).** Audits: 7f70178 HALT (13 findings), 48dc51b
+  SHIP-WITH-FIXES (6), fixes in 64f9445 verified by CEO (audit plant scripts all caught; mutants 31/33, m07 and m08
+  left to lane A). CR-13 approved, registry delta and item 4 applied; ADR-012..024 accepted.
+- **Now: Phase 2 Wave 1**, lanes A (kernel: store.py, workflow.py), B (exceptions.py, checks.py), C (review.py,
+  references, record, brief) in worktrees .claude/worktrees/p2-lane-{a,b,c}. Then the integrator's gate: unmark 61
+  golden tests, tests/test_p2_kernel_mutants.py with m01-m33. Then Wave 2 lane E (service, CLI, MCP, docs, 0.5.0).
+  Defaults: decider differs from any revision's submitter (OQ-P2-01); no exceptions on must-pass rules or locked
+  patterns; decider_role recorded, a changed role only warns (OQ-P2-15).
 - CEO decisions in Phase 0.5 (owner may veto): the name typed at init counts as approved; a sub-brand cannot clear an
   inherited list; staleness reads only the brand's own decisions; check_logo fails closed; a kept lead gets no change.
 - Owner question open: may a brand with no approvals yet be fully editable? Default no (agent cites the person's answers

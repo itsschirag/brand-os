@@ -100,10 +100,10 @@ def hashes(revisions) -> dict[str, dict[str, str | None]]:
     return {r.id: {f.name: f.sha256 for f in r.files} for r in revisions}
 
 
-def check_submission(revisions=None, decisions=(), on_disk=None, company=COMPANY, sub=SUB):
+def check_submission(revisions=None, decisions=(), on_disk=None, company=COMPANY, sub=SUB, p=None):
     revisions = [revision()] if revisions is None else revisions
     return checks.check_submission(sub, revisions, list(decisions), hashes(revisions) if on_disk is None else on_disk,
-                                   company)
+                                   company, p or project())
 
 
 def memory(submission="s1", outcome="approved", revision="r1", by="maya", reason="On brand", project="spring"):
