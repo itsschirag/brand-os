@@ -200,5 +200,6 @@ def test_init_writes_brand_files_only_through_the_store(tmp_path, monkeypatch):
     assert brand == {"company.yaml", "brands/acme/core.yaml", "brands/acme/patterns.yaml", "brands/acme-kids/core.yaml"}
     assert brand <= by_store
     assert files - by_store == {"brandos.toml", "rules/README.md", ".github/workflows/brand.yml", "CODEOWNERS",
-                                "README.md", "brands/acme/projects/.gitkeep", "brands/acme-kids/projects/.gitkeep"}
+                                "README.md", ".gitignore", "brands/acme/projects/.gitkeep",
+                                "brands/acme-kids/projects/.gitkeep"}
     assert (target / "brands" / "acme" / "projects").is_dir()

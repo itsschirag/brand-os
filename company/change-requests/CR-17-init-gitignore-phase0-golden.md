@@ -1,7 +1,7 @@
 # CR-17: init-gitignore-phase0-golden
 
 _Requesting agent/task: developer, p2-lane-e. Date: 2026-12-21._
-_Status: PROPOSED_
+_Status: APPROVED (CEO, 2026-12-21; applied by the CEO)_
 
 ## Frozen surface affected
 `tests/test_golden_phase0.py` (registry entry `tests/test_golden_phase0.py`),
