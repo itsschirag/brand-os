@@ -71,7 +71,9 @@ flowchart LR
 | 🎨 **Art direction** | 84 mediums and 88 styles, from photography and 3D to Art Deco, Bauhaus and regional traditions, plus 9 questions that rank the best fits. |
 | 🧩 **Patterns** | How the brand looks for each recurring job (a social post, a product page): what is fixed, what is free, what to avoid, and approved and discouraged examples. |
 | ✅ **Checks** | WCAG contrast, colour-blind confusion, distance from rivals' colours, and unapproved or retired values in real work. |
-| 🔐 **Approval flow** | No MCP tool can approve. People approve in a terminal by typing the proposal id; each decision is recorded with who, when and why. |
+| 🏗️ **Brand Builder** | A guided path from the sample values to an approved brand: strategy, rivals, name, voice, colours, type, art, logo, patterns, then the brand book. Each step checks or suggests; a person chooses. |
+| 📁 **Projects** | Projects with a brief, a team and their own patterns. Designers submit work with its review; a person approves it, asks for changes or rejects it, and approved work becomes a reference for later work. Freelancers see only their projects. |
+| 🔐 **Approval flow** | No MCP tool can approve or decide. People approve a proposal by typing its id, and decide on a submission by typing its full path, in a terminal; each decision is recorded with who, when and why. |
 | 👥 **Studio** | Ten specialist agents build or review a brand from a brief, work independently, criticise each other's work, revise it, and get an independent score. Disagreements are tracked, not voted away. |
 | 🧠 **Knowledge** | Eight topic files that explain the reasoning behind the rules, from brand strategy to production. |
 
@@ -137,6 +139,7 @@ Brand OS looks for brands in this order:
 
 - [Use the whole thing](docs/use-the-whole-thing.md): `brandos init`, a company brand repo with settings, people,
   sub-brands, CI and CODEOWNERS.
+- [Build a brand](docs/build-a-brand.md): the Brand Builder's steps, from strategy to the brand book.
 - [Add to your stack](docs/add-to-your-stack.md): the Python library, the command line in a pipeline, MCP and the
   plugin.
 - [Projects and submissions](docs/projects.md): projects, designers' submissions, a person's decisions, approved
@@ -328,7 +331,10 @@ Agents without MCP can use the same engine through `brandos-studio <operation> '
 
 ```text
 brand-os/
-├── brandos/              # the program: models, store, checks, colour maths, art, MCP server, CLI
+├── brandos/              # the program: models, store, checks, colour maths, art, service, MCP server, CLI
+│   ├── builder/          # the Brand Builder: dialogues, checks, palettes, fonts, logo and book
+│   ├── projects/         # projects, submissions, decisions, exceptions, briefs and references
+│   ├── adapters/         # the MCP adapter; every adapter calls service.py
 │   └── studio/           # the multi-agent engine, dashboard and JSON command
 ├── studio/               # agents.yaml (the 11 agent specs) and rubric.yaml
 ├── agents/               # the specialist subagents, generated from studio/agents.yaml
@@ -341,7 +347,9 @@ brand-os/
 ├── art/                  # forms.yaml (84 mediums, 88 styles) and dialogue.yaml
 ├── knowledge/            # eight topic files on design, branding and psychology
 ├── skills/               # brand-os, brand-builder, projects (submissions) and studio (how to run the team)
-├── docs/studio/          # architecture, registry, protocol, evaluation, governance, testing, cost
+├── docs/                 # company use, your stack, building a brand, projects, upgrades
+│   └── studio/           # architecture, registry, protocol, evaluation, governance, testing, cost
+├── testset/              # a made-up company (Larkspur) and 20 samples that test Brand OS end to end
 ├── .claude-plugin/       # plugin and marketplace manifests
 ├── scripts/brandos-mcp   # plugin start-up script
 ├── tests/
@@ -354,6 +362,8 @@ brand-os/
 - **Locking is POSIX-only.** On Windows, avoid two people approving the same brand at the same moment.
 - **Code checks colours, fonts and contrast only.** `check_design` doesn't check colour-blind confusion; `check_palette` does, for the brand palette. Every other rule is judged by an AI or a person, and the tools list those so they still get checked.
 - **Colour-blind and rival-distance thresholds** are house settings, meant to be tuned.
+- **A design's colours are not compared with rivals' colours.** Only the brand's own palette is. A design in a rival's colour is flagged only because that colour isn't a brand colour, and the finding doesn't name the rival.
+- **The brand book marks contrast at the fixed WCAG AA limits,** not the higher ones a company may set in `brandos.toml`; `brandos review` uses the company's.
 - **Approving rewrites `core.yaml`,** so comments in that file are lost.
 - **Patterns are edited by a person, by hand.** There is no proposal path for them yet; `brandos validate` checks the file.
 - **`--as` is self-declared.** Who decided on a submission, and what a freelancer may see, are records before logins exist, not access control. A decider is refused only by what `company.yaml` says.

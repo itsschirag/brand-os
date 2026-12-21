@@ -40,7 +40,7 @@
   shipped/. Defaults kept: decider differs from any revision's submitter (OQ-P2-01); no exceptions on must-pass rules
   or locked patterns; decider_role recorded, a changed role only warns (OQ-P2-15).
 - **Next:** Phase 3 per docs/PLAN.md. Open: CR-18; WORRIES 9 (rival colours in designs), 10 (book contrast uses
-  fixed WCAG); main not pushed to origin (owner step).
+  fixed WCAG). Main pushed to origin by the owner (4cfe7d3, 2026-12-22).
 - CEO decisions in Phase 0.5 (owner may veto): the name typed at init counts as approved; a sub-brand cannot clear an
   inherited list; staleness reads only the brand's own decisions; check_logo fails closed; a kept lead gets no change.
 - Owner question open: may a brand with no approvals yet be fully editable? Default no (agent cites the person's answers
