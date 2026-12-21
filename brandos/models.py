@@ -709,6 +709,10 @@ MAX_SUBMISSION_FILE_BYTES = 25 * 1024 * 1024    # one submitted file (FR-P2-06)
 MAX_EXCEPTION_DAYS = 365                        # the latest --until, counted from the day it is added (FR-P2-17)
 PROJECT_REF = r"^(?P<brand>[a-z][a-z0-9_-]*)/(?P<project>[a-z][a-z0-9_-]*)$"                     # acme/spring
 SUBMISSION_REF = r"^(?P<brand>[a-z][a-z0-9_-]*)/(?P<project>[a-z][a-z0-9_-]*)/(?P<submission>s[1-9][0-9]{0,5})$"
+# What a person types to confirm a decision: the revision they saw, in full (ADR-017).
+REVISION_REF = (r"^(?P<brand>[a-z][a-z0-9_-]*)/(?P<project>[a-z][a-z0-9_-]*)/(?P<submission>s[1-9][0-9]{0,5})"
+                r"/(?P<revision>r[1-9][0-9]{0,3})$")
+PatternSource = Literal["brand", "project"]  # where a reviewed pattern comes from: the brand's chain or the project
 
 Sha256 = Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
 SubmissionId = Annotated[str, Field(pattern=r"^s[1-9][0-9]{0,5}$")]   # s1, s2, ... per project (ADR-015)
@@ -825,7 +829,7 @@ class ExceptedFinding(Strict):
     severity: Literal["excepted"]
     rule: Slug
     message: Text
-    was: Literal["error", "warning"]
+    was: Literal["warning"]   # only a warning can be excepted: errors come from must_pass rules (FR-P2-19, ADR-020)
     exception: ExceptionId
     owner: Slug
     reason: Text
@@ -848,6 +852,7 @@ class ReferenceRef(Strict):
     project: Slug
     submission: SubmissionId
     revision: RevisionId
+    pattern_source: PatternSource   # a project pattern's references come only from that project
     outcome: MemoryOutcome
     reason: Text
     date: Line
@@ -861,6 +866,7 @@ class StoredReview(Strict):
     passed_code_checks: bool
     code_findings: list[CodeFinding] = []
     expired_exceptions: list[ExceptionId] = []       # exceptions that matched but are past their date (FR-P2-18)
+    exceptions_not_applied: list[Line] = []          # "exception e<n> not applied: <why>" (a must_pass rule, a locked pattern)
     judge_now: list[Slug] = []                       # rule ids left to an AI judge
     for_people: list[Slug] = []                      # rule ids a person judges
     not_checked: list[Text] = []
@@ -949,6 +955,7 @@ class MemoryEntry(Strict):
     submission: SubmissionId
     revision: RevisionId
     pattern: Slug
+    pattern_source: PatternSource   # "project" means the pattern is this entry's project's own (ADR-019)
     submitted_by: Slug
     decided_by: Slug
     outcome: MemoryOutcome
@@ -959,14 +966,11 @@ class MemoryEntry(Strict):
 
 
 class MemoryIndex(Strict):
-    """<brand>/memory/index.yaml: append-only (ADR-013). One entry per submission at most."""
+    """<brand>/memory/index.yaml: append-only (ADR-013). One entry per submission is written; a duplicate (two clones
+    merged, ADR-015) still loads: the store keeps the first entry for a (project, submission) and validate reports
+    the rest. No rule across entries lives here, so a merge never makes the brand unreadable."""
     schema_version: Literal[1]
     entries: list[MemoryEntry] = Field(min_length=1)
-
-    @model_validator(mode="after")
-    def _once(self):
-        _unique([(e.project, e.submission) for e in self.entries], "entries (project and submission)")
-        return self
 
 
 class RuleException(Strict):
@@ -979,7 +983,8 @@ class RuleException(Strict):
     owner: Slug                   # a person in company.yaml who answers for it
     reason: Text
     until: Day                    # last day it applies
-    added_by: Line                # the terminal's login name
+    added_by: Slug                # the person who added it (--as), holding a role in contracts.MANAGE_BY
+    login: Line                   # the terminal's login name; a record, not proof of identity
     added: Line
 
 
@@ -997,21 +1002,8 @@ ExceptionEntry = Annotated[RuleException | ExceptionEnd, Discriminator("kind")]
 
 
 class ExceptionLog(Strict):
-    """projects/<id>/exceptions.yaml: append-only (ADR-013). An end names an exception added before it, once."""
+    """projects/<id>/exceptions.yaml: append-only (ADR-013). No rule across entries lives here: a duplicate id or an
+    end without its exception (two clones merged, ADR-015) still loads. The store keeps the first entry for an id and
+    validate reports the rest; an exception without a matching rule state is never applied (ADR-020)."""
     schema_version: Literal[1]
     entries: list[ExceptionEntry] = Field(min_length=1)
-
-    @model_validator(mode="after")
-    def _ends_follow_adds(self):
-        added: set[str] = set()
-        ended: set[str] = set()
-        for e in self.entries:
-            if isinstance(e, RuleException):
-                if e.id in added:
-                    raise ValueError(f"exception '{e.id}' is added twice")
-                added.add(e.id)
-            else:
-                if e.exception not in added or e.exception in ended:
-                    raise ValueError(f"'{e.exception}' is ended before it is added, or twice")
-                ended.add(e.exception)
-        return self

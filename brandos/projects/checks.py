@@ -6,6 +6,7 @@ from datetime import date
 
 from ..models import (
     Company,
+    Rule,
     ExceptionEnd,
     Finding,
     MemoryEntry,
@@ -16,26 +17,34 @@ from ..models import (
     Submission,
     SubmissionDecision,
 )
+from .contracts import SourcedPattern
 
 
 def check_project(project: Project, history: list[ProjectChange], exceptions: list[RuleException | ExceptionEnd],
-                  company: Company | None, today: date) -> list[Finding]:
-    """Errors: a lead, team member or exception owner not in company.yaml; project.yaml differing from the last
-    history entry's record. Warnings: an expired exception that was never ended."""
+                  company: Company | None, today: date, rules: list[Rule], patterns: list[SourcedPattern]) -> list[Finding]:
+    """Errors: a lead, team member, exception owner or adder not in company.yaml; project.yaml differing from the last
+    history entry's record; an exception policy.exception_problem refuses (a must_pass rule, a locked or unknown
+    pattern: hand-written, or the pattern was locked later); a duplicate exception id or an end without its exception
+    (a clone merge), each with a plain fix. Warnings: an expired exception that was never ended."""
     raise NotImplementedError("lane B: checks.check_project")
 
 
 def check_submission(submission: Submission, revisions: list[Revision], decisions: list[SubmissionDecision],
                      hashes: dict[str, dict[str, str | None]], company: Company | None) -> list[Finding]:
     """Errors: a missing file (hash None), a file whose sha256 differs from its revision record, a submitter or
-    decider not in company.yaml, a decision on a revision that does not exist, records that break the transition
-    table. `hashes` maps revision id to file name to the sha256 of the bytes on disk."""
+    decider not in company.yaml, a decision on a revision that does not exist or was not the latest when decided,
+    records that break the transition table (read from contracts, not workflow), and every decision re-checked
+    (ADR-017): an error when the decider submitted any revision of the submission or (withdraw) is neither the
+    submitter nor the lead; a warning when the decider's role in today's company.yaml is not in DECIDER_ROLES (a
+    role change and a hand-written decision look alike, // OQ-P2-15 assumption). `hashes` maps revision id to file
+    name to the sha256 of the bytes on disk."""
     raise NotImplementedError("lane B: checks.check_submission")
 
 
 def check_memory(entries: list[MemoryEntry],
                  decisions: dict[tuple[str, str], list[SubmissionDecision]]) -> list[Finding]:
-    """Errors: a memory entry with no submission, or one that disagrees with the submission's final decision.
-    Warnings: a final decision with no memory entry (an interrupted decision, ADR-014). `decisions` maps
-    (project, submission) to that submission's decisions."""
+    """Errors: a memory entry with no submission, one that disagrees with the submission's final decision, and a
+    second entry for one (project, submission) (a clone merge, ADR-015), naming the kept first entry and the fix
+    ("remove the later entry by hand and commit"). Warnings: a final decision with no memory entry (an interrupted
+    decision, ADR-014). `decisions` maps (project, submission) to that submission's decisions."""
     raise NotImplementedError("lane B: checks.check_memory")

@@ -19,7 +19,12 @@ trailing optional `project`. No tool name contains approve, reject, decide, with
 
 ## Consequences
 
-- `tests/test_p2_waist.py` checks the call graph from every tool, the names, and a planted decision.
+- `tests/test_p2_waist.py` checks the call graph from every tool, the names, and a planted decision; that
+  `Store.submit`, `Store.revise` and every store-private method under them name no person-only method and no
+  decision or memory record; and that `service.py` and `adapters/` use no dynamic lookup (`getattr` with a computed
+  name, `operator.methodcaller`, `__dict__`, `vars`), no process call and no module loaded by name, against an
+  allow-table of today's one `getattr(core, section)`. Each check has planted violations, the audit's among them.
+- `tests/test_golden_p2.py` pins the exact set of 42 tool names, so a synonym (`retract_work`) cannot slip in.
 - Tool count 36 to 42: `tests/test_adapters.py` (lane E) and frozen `tests/test_fixes.py` (CR by lane E) change.
 - Cost: a designer without a terminal cannot withdraw their own work through an agent.
 

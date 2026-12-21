@@ -8,7 +8,7 @@ from typing import Literal, get_args
 
 from pydantic import BaseModel, ConfigDict
 
-from ..models import Basis, Pattern, Role, SubmissionOutcome, SubmissionState
+from ..models import Basis, CodeFinding, Pattern, PatternSource, Role, SubmissionOutcome, SubmissionState
 
 Action = Literal["revise", "approve", "request-changes", "reject", "withdraw"]
 ACTIONS: tuple[str, ...] = get_args(Action)
@@ -35,10 +35,21 @@ OUTCOMES: dict[str, SubmissionOutcome] = {
 DECIDING_ACTIONS: tuple[str, ...] = ("approve", "request-changes", "reject")
 PERSON_ACTIONS: tuple[str, ...] = (*DECIDING_ACTIONS, "withdraw")  # a terminal and the typed path; never MCP
 
-# Who may act (FR-P2-12, ADR-017). Deciders hold one of these roles in company.yaml and are not the submitter.
-# // OQ-P2-01 assumption: never one's own submission, whatever the role.
+# Who may act (FR-P2-12, ADR-017). Deciders hold one of these roles in company.yaml and submitted no revision of the
+# submission (any revision, not only the first or the latest). // OQ-P2-01 assumption: whatever the role.
 DECIDER_ROLES: tuple[Role, ...] = ("founder", "creative-director", "brand-manager")
 WITHDRAW_BY: tuple[str, ...] = ("submitter", "lead")   # the submission's submitter or the project's lead
+SUBMIT_BY: tuple[str, ...] = ("lead", "team")           # submit and revise: the project's lead or a team member
+
+# Who may manage projects and exceptions (ADR-017): "lead" is the project's lead, any other entry a Role in
+# company.yaml. Read by policy.may_manage; store.py names no role (tests/test_p2_waist.py).
+# // OQ-P2-09 assumption (change), // OQ-P2-14 assumption (create, exceptions).
+MANAGE_BY: dict[str, tuple[str, ...]] = {
+    "create-project": DECIDER_ROLES,
+    "change-project": ("lead", *DECIDER_ROLES),
+    "add-exception": DECIDER_ROLES,
+    "end-exception": DECIDER_ROLES,
+}
 
 # A decision is stale when any of these Basis fields differs from the current basis (FR-P2-13, ADR-018).
 STALE_FIELDS: tuple[str, ...] = ("lineage", "patterns", "project_version", "project_patterns")
@@ -48,7 +59,7 @@ MEMORY_OUTCOMES: tuple[str, ...] = ("approved", "rejected")
 MOST_REFERENCES = 5     # approved work listed with a review
 MOST_DISCOURAGED = 3    # rejected work of the same pattern
 
-SOURCES = ("brand", "project")
+SOURCES: tuple[str, ...] = get_args(PatternSource)   # where a pattern comes from (ADR-019)
 
 
 class Contract(BaseModel):
@@ -58,8 +69,17 @@ class Contract(BaseModel):
 class SourcedPattern(Contract):
     """A pattern as a project sees it: the brand's (or a parent brand's) or the project's own (FR-P2-03)."""
     pattern: Pattern
-    source: Literal["brand", "project"]
+    source: PatternSource
     holder: str   # the brand id whose patterns.yaml holds it, or the project id
+
+
+class Applied(Contract):
+    """What exceptions.apply_exceptions returns (FR-P2-18, ADR-020): every finding it was given, in order, covered
+    warnings re-labelled; ids of expired exceptions that would have matched; one line per exception that matched but
+    may not apply, "exception e<n> not applied: <why>"."""
+    findings: list[CodeFinding]
+    expired: list[str]
+    not_applied: list[str]
 
 
 class SubmissionSummary(Contract):

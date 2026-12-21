@@ -1,31 +1,25 @@
-"""Exceptions to a brand rule inside one project (FR-P2-17 to FR-P2-19, ADR-020).
+"""Applying exceptions in a review (FR-P2-17, FR-P2-18, ADR-020). Adding one is checked by policy.check_exception.
 
-Lane B. Pure: the store calls check_exception before it appends an exception; review.py calls apply_exceptions on a
-review's code findings. No file, no store, no connector.
+Lane B. Pure: review.py calls apply_exceptions on a review's code findings. No file, no store, no connector.
 """
 from datetime import date
 
-from ..models import Company, ExceptedFinding, ExceptionEnd, Finding, Rule, RuleException
-from .contracts import SourcedPattern
-
-
-def check_exception(exception: RuleException, rules: list[Rule], patterns: list[SourcedPattern],
-                    company: Company | None, today: date) -> None:
-    """BrandError with the reason when the exception may not be added (FR-P2-17, FR-P2-19): an unknown rule, a
-    must_pass rule (// OQ-P2-02 assumption), an unknown or locked pattern (// OQ-P2-04 assumption), an owner not in
-    company.yaml, an `until` before today or more than MAX_EXCEPTION_DAYS after it."""
-    raise NotImplementedError("lane B: exceptions.check_exception")
+from ..models import ExceptionEnd, Finding, Rule, RuleException
+from .contracts import Applied, SourcedPattern
 
 
 def active_exceptions(entries: list[RuleException | ExceptionEnd],
                       today: date) -> tuple[list[RuleException], list[RuleException]]:
-    """(active, expired): exceptions not ended whose `until` is today or later, and those past it."""
+    """(active, expired): exceptions not ended whose `until` is today or later, and those past it. The first entry
+    for an id counts; a duplicate (a clone merge) is ignored here and reported by validate (ADR-015)."""
     raise NotImplementedError("lane B: exceptions.active_exceptions")
 
 
 def apply_exceptions(findings: list[Finding], entries: list[RuleException | ExceptionEnd], pattern: str | None,
-                     today: date) -> tuple[list[Finding | ExceptedFinding], list[str]]:
-    """Each finding whose rule an active exception covers (any pattern, or this pattern) becomes an ExceptedFinding
+                     today: date, rules: list[Rule], patterns: list[SourcedPattern]) -> Applied:
+    """Each warning whose rule an active exception covers (any pattern, or this pattern) becomes an ExceptedFinding
     with the exception's id, owner, reason and until; every other finding is returned unchanged, in order. Nothing is
-    dropped. Also returns the ids of expired exceptions that would have matched (FR-P2-18)."""
+    dropped. An exception for which policy.exception_problem(exception, rules, patterns, pattern) gives a reason is
+    never applied, whatever the file says: its findings keep their severity and `not_applied` gets "exception e<n> not
+    applied: <why>". `expired` lists expired exceptions that would have matched (FR-P2-18)."""
     raise NotImplementedError("lane B: exceptions.apply_exceptions")

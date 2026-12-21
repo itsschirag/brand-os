@@ -1467,7 +1467,9 @@ class Store:
         return not_built("lane A: Store.project_patterns")
 
     def exception_log(self, brand: str, project: str) -> list[RuleException | ExceptionEnd]:
-        """projects/<project>/exceptions.yaml entries, oldest first; empty when there is none (FR-P2-17)."""
+        """projects/<project>/exceptions.yaml entries, oldest first; empty when there is none (FR-P2-17). A
+        duplicate id (a clone merge) never stops the read: every entry is returned and the first for an id counts
+        (ADR-015); validate reports the rest."""
         return not_built("lane A: Store.exception_log")
 
     def submissions(self, brand: str, project: str) -> list[Submission]:
@@ -1497,7 +1499,9 @@ class Store:
 
     def memory(self, brand: str) -> list[MemoryEntry]:
         """<brand>/memory/index.yaml entries, oldest first; empty when there is none (FR-P2-15). The brand's own
-        memory only: a sub-brand does not read its parent's (ADR-019)."""
+        memory only: a sub-brand does not read its parent's (ADR-019). A second entry for one (project, submission)
+        (a clone merge) never stops the read or a review: the first is returned, the rest are dropped here and
+        reported by validate (ADR-015)."""
         return not_built("lane A: Store.memory")
 
     def basis(self, brand: str, project: str) -> Basis:
@@ -1510,7 +1514,8 @@ class Store:
                review: StoredReview, values: SubmittedValues | None = None, note: str | None = None
                ) -> tuple[Submission, Revision]:
         """Create submission s<n> with revision r1 (FR-P2-06, FR-P2-07). The files are copied and hashed into a
-        staging folder before the lock (ADR-016); under the lock the store checks workflow.may_submit, that
+        staging folder under <company root>/.brandos-tmp/ before the lock (ADR-016: no link at any level, st_nlink 1,
+        a regular file opened O_NOFOLLOW whose fstat dev/ino equal the lstat); under the lock the store checks workflow.may_submit, that
         `pattern` is one the project sees, that review.pattern is `pattern` and review.basis equals basis() now (else
         nothing is written: the brand changed while the review ran), takes the next id and publishes the folder by one
         rename. Reached by submit_work (FR-P2-14)."""
@@ -1520,37 +1525,45 @@ class Store:
                review: StoredReview, values: SubmittedValues | None = None, note: str | None = None) -> Revision:
         """Add revision r<k+1> to an open or changes-requested submission (FR-P2-08, FR-P2-09), as submit does: the
         transition (workflow.after "revise") and the person (workflow.may_act) are checked under the lock. Earlier
-        revisions are never touched. Reached by submit_work with `revise`."""
+        revisions are never touched. Reached by submit_work with `revise`. Neither submit nor revise, nor any
+        store-private method they call, names a person-only method or appends a decision (tests/test_p2_waist.py)."""
         return not_built("lane A: Store.revise")
 
-    def new_project(self, brand: str, project: Project, login: str, reason: str) -> Project:
+    def new_project(self, brand: str, project: Project, created_by: str, login: str, reason: str) -> Project:
         """Person only (FR-P2-02): create projects/<id>/ with project.yaml and history.yaml (entry "created", version
-        1). The lead and team must be people in company.yaml; an existing id is refused."""
+        1). policy.may_manage(created_by, "create-project"); the lead and team must be people in company.yaml; an
+        existing id is refused."""
         return not_built("lane A: Store.new_project")
 
     def change_project(self, brand: str, project: str, update: dict[str, Any], changed_by: str, login: str,
                        reason: str) -> Project:
-        """Person only (FR-P2-05): set the given ProjectField keys, raise version by one, append the change (with
+        """Person only (FR-P2-05): policy.may_manage(changed_by, "change-project", project) under the lock; set the
+        given ProjectField keys, raise version by one, append the change (with
         the whole new record) to history.yaml, then write project.yaml from it (ADR-014). Nothing changes when the
         update sets nothing new."""
         return not_built("lane A: Store.change_project")
 
-    def decide_submission(self, brand: str, project: str, submission: str, action: str, decided_by: str, login: str,
-                          reason: str, feedback: str | None = None, accept_stale: bool = False) -> SubmissionDecision:
+    def decide_submission(self, brand: str, project: str, submission: str, revision: str, action: str,
+                          decided_by: str, login: str, reason: str, feedback: str | None = None,
+                          accept_stale: bool = False) -> SubmissionDecision:
         """Person only (FR-P2-11 to FR-P2-13, FR-P2-15): the one kernel entry for approve, request-changes, reject and
-        withdraw (ADR-017). Under the lock: the transition from contracts.TRANSITIONS (workflow.after), the person
-        (workflow.may_act), staleness against the latest revision's review basis (workflow.stale; refused unless
+        withdraw (ADR-017). `revision` is the revision the person saw and typed in full (acme/spring/s1/r1); refused
+        unless it is the latest, so a revision added after they looked is never decided. Under the lock: the
+        transition from contracts.TRANSITIONS (workflow.after), the person (workflow.may_act with every revision:
+        a decider who submitted any revision is refused), staleness against the latest revision's review basis (workflow.stale; refused unless
         accept_stale, which records `current`), then the decision is appended; a final approved or rejected decision
         then appends its memory entry. Memory entries missing for earlier final decisions are appended first (the
         repair of an interrupted decision, ADR-014)."""
         return not_built("lane A: Store.decide_submission")
 
     def add_exception(self, brand: str, project: str, rule: str, owner: str, reason: str, until: str,
-                      pattern: str | None, login: str) -> RuleException:
-        """Person only (FR-P2-17, FR-P2-19): append exception e<n> after exceptions.check_exception passes."""
+                      pattern: str | None, added_by: str, login: str) -> RuleException:
+        """Person only (FR-P2-17, FR-P2-19): append exception e<n> after policy.check_exception passes (the rules and
+        the patterns the project sees, with their lock state, read under the lock)."""
         return not_built("lane A: Store.add_exception")
 
     def end_exception(self, brand: str, project: str, exception: str, ended_by: str, login: str,
                       reason: str) -> ExceptionEnd:
-        """Person only (FR-P2-17): append an end entry for an active exception. The exception's entry is unchanged."""
+        """Person only (FR-P2-17): policy.may_manage(ended_by, "end-exception"); append an end entry for an active
+        exception. The exception's entry is unchanged."""
         return not_built("lane A: Store.end_exception")

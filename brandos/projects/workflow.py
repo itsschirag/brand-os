@@ -5,7 +5,7 @@ the brand lock, so the rules are enforced below every connector. Pure: no file, 
 """
 from collections.abc import Iterable
 
-from ..models import Basis, Company, Project, Submission, SubmissionDecision
+from ..models import Basis, Company, Project, Revision, Submission, SubmissionDecision
 from .contracts import Staleness
 
 
@@ -28,11 +28,13 @@ def may_submit(company: Company | None, person: str, project: Project) -> None:
     raise NotImplementedError("lane A: workflow.may_submit")
 
 
-def may_act(company: Company | None, person: str, action: str, submission: Submission, project: Project) -> None:
+def may_act(company: Company | None, person: str, action: str, submission: Submission, project: Project,
+            revisions: list[Revision]) -> None:
     """BrandError naming the reason unless `person` may take `action` (FR-P2-12, ADR-017): revise - the lead or a
-    team member; approve, request-changes, reject - a person whose role is in contracts.DECIDER_ROLES and who is not
-    the submitter (// OQ-P2-01 assumption); withdraw - the submitter or the project lead (contracts.WITHDRAW_BY).
-    No company.yaml means nobody may act."""
+    team member (contracts.SUBMIT_BY); approve, request-changes, reject - a person whose role is in
+    contracts.DECIDER_ROLES who is not the submitter and submitted no revision in `revisions` (any revision, CEO ruling
+    2; // OQ-P2-01 assumption); withdraw - the submitter or the project lead (contracts.WITHDRAW_BY). No company.yaml
+    means nobody may act. Uses policy.person_of; names no role itself."""
     raise NotImplementedError("lane A: workflow.may_act")
 
 
