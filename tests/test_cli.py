@@ -460,16 +460,18 @@ def test_studio_art_flags_drop_a_switched_off_tradition_rule(repo):
     assert art_flags(Store()) == []
 
 
-# --- CR-7 Amendment 1: until lane E's screen lands, approve shows every change of a change set ------------
+# --- FR-BB-09: approve shows every change of a change set (lane E's screen, replacing CR-7 Amendment 1's) --------
 
 def test_approve_shows_every_change_of_a_change_set_before_the_typed_id(repo, monkeypatch, capsys):
-    """Interim risk (audit item 10): a person must see op, path, old and new of each change before typing the id.
-    The store's change-set branch is lane A's, so preview is replaced here with a fixed set; nothing is approved."""
+    """Audit item 10: a person sees op, path, old, new, reason and evidence of each change before typing the id, and
+    which changes touch a locked item. Preview is replaced with a fixed set of every op; nothing is approved.
+    tests/test_cli_builder.py approves a real set through the same screen."""
     from brandos.models import ChangeSet
     cs = ChangeSet.model_validate({
         "kind": "change_set", "id": "p0007", "reason": "New palette", "proposed_by": "agent",
         "created": "2026-12-19T12:00:00+00:00", "base_version": "1.0", "changes": [
-            {"op": "set", "path": "colors.lead", "value": "#2A6F4E", "old": "#1F5C4A", "evidence": ["Founder's answers"]},
+            {"op": "set", "path": "colors.lead", "value": "#2A6F4E", "old": "#1F5C4A", "evidence": ["Founder's answers"],
+             "reason": "Deeper green"},
             {"op": "remove", "path": "colors.glow",
              "old": {"value": "#E8A33D", "role": "support", "status": "flexible", "reason": "Lamplight"}},
             {"op": "add", "path": "colors.sky",
@@ -489,5 +491,7 @@ def test_approve_shows_every_change_of_a_change_set_before_the_typed_id(repo, mo
                  "remove  colors.glow", '"#E8A33D" (support, flexible)', "(removed)",
                  "add     colors.sky", '"#DCE9F2" (support, flexible)',
                  "replace pairs", "ink on glow (text)", "ink on sky (text)",
-                 "set     name", '"Acme"', '"Lumen"', "New palette"):
+                 "set     name", '"Acme"', '"Lumen"', "New palette",
+                 "colors.lead (locked)", 'reason    "Deeper green"', 'reason    "Air"'):
         assert text in shown, text
+    assert "colors.glow (locked)" not in shown and shown.count("reason    ") == 2  # a set without a reason keeps it

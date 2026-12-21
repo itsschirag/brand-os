@@ -13,7 +13,17 @@
   brand new, review, validate, migrate; exit codes 0/1/2), E (3 docs pages, CHANGELOG, docs test). Every merge
   audited; all findings fixed or logged in WORRIES. 460 tests; gates: models, tests, agents-sync, no-mcp,
   single-writer, seams, trace-p0, golden-p0. Version 0.3.0 (unreleased). Spec in company/specs/shipped/.
-- **Next: Phase 0.5 Brand Builder** (docs/PLAN.md section 8, plan items 10-12). Write its spec first.
+- **Phase 0.5 Brand Builder SHIPPED (2026-12-20).** Spec in company/specs/shipped/, ADR-007..011. Waist + lanes A
+  (change-set kernel, resume by hash, asset writers), B (dialogues, name/voice/strategy checks), C (palettes, 20
+  verified fonts), D (logo fails closed, book), E (36 MCP tools, `brandos builder`, person commands, `book`, skill,
+  docs). Every lane audited; CR-7..CR-11 approved, CR-12 rejected. Gates added: trace-bb, golden-bb. Version 0.4.0
+  (unreleased). store.py and fonts.yaml frozen.
+- **Now: Phase 1 test set** (company/specs/spec-phase1-test-set.md), one developer on task/p1-testset.
+- CEO decisions in Phase 0.5 (owner may veto): the name typed at init counts as approved; a sub-brand cannot clear an
+  inherited list; staleness reads only the brand's own decisions; check_logo fails closed; a kept lead gets no change.
+- Owner question open: may a brand with no approvals yet be fully editable? Default no (agent cites the person's answers
+  as evidence for locked items, OQ-BB-09).
+- Hook log: copy a worktree's adherence.log additions into main's log before removing the worktree.
 - **Owner decisions open:** publish `brandos` to PyPI and push main to GitHub (both outward; ask first). Owner to run
   the plugin once in a real Claude Code session.
 - CEO discovery decisions: no git root -> cwd only; walk never passes $HOME; explicit brands folder -> settings from
