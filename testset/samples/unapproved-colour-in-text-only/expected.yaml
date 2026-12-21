@@ -1,0 +1,15 @@
+id: unapproved-colour-in-text-only
+what: An on-brand tip post whose subline is set in a mint the brand does not have; the mint is only ever text
+code:
+  passed: false
+  present:
+    - {rule: use-approved-values, severity: error}   # #A8E6B0 is not a Larkspur colour
+  absent: [readable-contrast, follow-the-pattern]    # mint on lead is 6.3:1, readable
+judgement:
+  route: [one-lead-message]
+  not_routed: [study-rivals-first, stand-apart, undo-and-keep-work]
+  pattern_rules: [one-lead-message]
+  for_people_first: [one-focal-point]
+  verdict: needs_changes
+  why: Set the subline in paper on lead like the rest; the mint is off palette
+source: {by: "p1-testset developer (agent), written from the intent before the review was run", date: "2026-12-21"}

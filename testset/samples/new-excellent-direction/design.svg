@@ -2,8 +2,8 @@
   <title>Larkspur social post: one bottle, fortieth refill, told with tally marks (a new direction)</title>
   <rect width="1080" height="1350" fill="#FBF8F2"/>
   <g fill="#4A3B8F" font-family="Young Serif, serif" font-size="104">
-    <text x="72" y="210">Same bottle.</text>
-    <text x="72" y="330">Fortieth fill.</text>
+    <text x="72" y="210" data-bg="#FBF8F2" data-use="large_text">Same bottle.</text>
+    <text x="72" y="330" data-bg="#FBF8F2" data-use="large_text">Fortieth fill.</text>
   </g>
   <!-- the counter's tally for one customer's bottle: 40 marks, the latest five on a glow card -->
   <g fill="none" stroke="#4A3B8F" stroke-width="12" stroke-linecap="round">
@@ -50,7 +50,7 @@
     <path d="M772 880 L914 750"/>
   </g>
   <g fill="#1D1A2B" font-family="Work Sans, sans-serif" font-size="38">
-    <text x="72" y="1090">Bring yours back. We fill it while you wait.</text>
+    <text x="72" y="1090" data-bg="#FBF8F2" data-use="text">Bring yours back. We fill it while you wait.</text>
   </g>
   <g transform="translate(56 1220) scale(0.8)" fill="#4A3B8F">
     <rect x="45" y="30" width="4" height="54" rx="2"/>
@@ -59,6 +59,6 @@
     <ellipse cx="57" cy="40" rx="8" ry="7"/>
     <ellipse cx="35" cy="58" rx="9" ry="7"/>
     <ellipse cx="59" cy="58" rx="9" ry="7"/>
-    <text x="84" y="62" font-family="Young Serif, serif" font-size="40">Larkspur</text>
+    <text x="84" y="62" font-family="Young Serif, serif" font-size="40" data-bg="#FBF8F2" data-use="text">Larkspur</text>
   </g>
 </svg>

@@ -6,6 +6,9 @@ code:
   absent: [use-approved-values, readable-contrast, follow-the-pattern]
 judgement:
   route: [one-lead-message, repeat-with-variety, clear-differences]
+  not_routed: [study-rivals-first, stand-apart, undo-and-keep-work]  # another stage or engine: never sent to a judge for this work
+  pattern_rules: [one-lead-message]
+  for_people_first: [repeat-with-variety]
   verdict: on_brand
   why: Same cues as post A (lead background, display headline, wordmark bottom-left) with a different job, size and layout
-source: {by: "p1-testset developer (agent), written from the intent before the review was run", date: "2026-12-20"}
+source: {by: "p1-testset developer (agent), written from the intent before the review was run", date: "2026-12-20", note: "not_routed, pattern_rules and for_people_first added 2026-12-21, also before running"}

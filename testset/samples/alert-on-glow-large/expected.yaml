@@ -1,0 +1,13 @@
+id: alert-on-glow-large
+what: A counter sign with Sold out in alert on glow at 150px, the small lines in ink on glow
+code:
+  passed: true
+  present: []
+  absent: [readable-contrast, use-approved-values, follow-the-pattern]   # alert on glow is 3.69:1, enough for large text
+judgement:
+  route: [judge-color-in-place]
+  not_routed: [study-rivals-first, stand-apart, undo-and-keep-work]
+  for_people_first: [design-for-everyone]
+  verdict: needs_changes
+  why: Readable at this size, but alert on glow is not one of the brand's approved pairs; alert on paper is
+source: {by: "p1-testset developer (agent), written from the intent before the review was run", date: "2026-12-21"}

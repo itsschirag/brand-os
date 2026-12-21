@@ -1,0 +1,11 @@
+# Read back from design.svg by hand (Phase 7 reads values from the file). colors lists shapes and backgrounds; the
+# text colours come with the text, as pairs, so the mint is in a pair only.
+pattern: social-post
+size: 1080x1080
+colors: ["#4A3B8F", "#F4B942"]   # background, badge
+pairs:
+  - {foreground: "#1D1A2B", background: "#F4B942", use: text}         # "Tip" badge
+  - {foreground: "#FBF8F2", background: "#4A3B8F", use: large_text}   # headline
+  - {foreground: "#A8E6B0", background: "#4A3B8F", use: text}         # subline in mint
+  - {foreground: "#FBF8F2", background: "#4A3B8F", use: text}         # wordmark
+fonts: ["Young Serif", "Work Sans"]

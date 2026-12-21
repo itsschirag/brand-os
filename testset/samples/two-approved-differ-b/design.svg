@@ -27,16 +27,16 @@
     <ellipse cx="57" cy="40" rx="8" ry="7"/>
     <ellipse cx="35" cy="58" rx="9" ry="7"/>
     <ellipse cx="59" cy="58" rx="9" ry="7"/>
-    <text x="84" y="62" font-family="Young Serif, serif" font-size="40">Larkspur</text>
+    <text x="84" y="62" font-family="Young Serif, serif" font-size="40" data-bg="#FBF8F2" data-use="text">Larkspur</text>
   </g>
   <g fill="#1D1A2B" font-family="Young Serif, serif" font-size="34">
-    <text x="24" y="410">Refills that cost less</text>
-    <text x="24" y="452">than a new bottle</text>
+    <text x="24" y="410" data-bg="#FBF8F2" data-use="large_text">Refills that cost less</text>
+    <text x="24" y="452" data-bg="#FBF8F2" data-use="large_text">than a new bottle</text>
   </g>
   <g fill="#1D1A2B" font-family="Work Sans, sans-serif" font-size="17">
-    <text x="24" y="496">Every refill costs less than the same</text>
-    <text x="24" y="520">product in a new bottle.</text>
+    <text x="24" y="496" data-bg="#FBF8F2" data-use="text">Every refill costs less than the same</text>
+    <text x="24" y="520" data-bg="#FBF8F2" data-use="text">product in a new bottle.</text>
   </g>
   <rect x="24" y="590" width="342" height="60" rx="30" fill="#4A3B8F"/>
-  <text x="195" y="627" fill="#FBF8F2" font-family="Work Sans, sans-serif" font-size="19" font-weight="600" text-anchor="middle">Find your nearest counter</text>
+  <text x="195" y="627" fill="#FBF8F2" font-family="Work Sans, sans-serif" font-size="19" font-weight="600" text-anchor="middle" data-bg="#4A3B8F" data-use="text">Find your nearest counter</text>
 </svg>

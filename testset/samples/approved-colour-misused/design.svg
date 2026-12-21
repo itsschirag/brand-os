@@ -2,13 +2,13 @@
   <title>Larkspur social post: hand soap refills (body text set in ink on lead, which is hard to read)</title>
   <rect width="1080" height="1080" fill="#4A3B8F"/>
   <g fill="#FBF8F2" font-family="Young Serif, serif" font-size="92">
-    <text x="72" y="260">Hand soap,</text>
-    <text x="72" y="370">by the gram</text>
+    <text x="72" y="260" data-bg="#4A3B8F" data-use="large_text">Hand soap,</text>
+    <text x="72" y="370" data-bg="#4A3B8F" data-use="large_text">by the gram</text>
   </g>
   <!-- the mistake: ink text straight on the lead background -->
   <g fill="#1D1A2B" font-family="Work Sans, sans-serif" font-size="36">
-    <text x="72" y="460">Lavender, unscented and citrus.</text>
-    <text x="72" y="510">Pay only for what you pour.</text>
+    <text x="72" y="460" data-bg="#4A3B8F" data-use="text">Lavender, unscented and citrus.</text>
+    <text x="72" y="510" data-bg="#4A3B8F" data-use="text">Pay only for what you pour.</text>
   </g>
   <g fill="none" stroke="#FBF8F2" stroke-width="8" stroke-linejoin="round" stroke-linecap="round">
     <path d="M640 640 h120 v-40 h40 v40 h40"/>
@@ -23,6 +23,6 @@
     <ellipse cx="57" cy="40" rx="8" ry="7"/>
     <ellipse cx="35" cy="58" rx="9" ry="7"/>
     <ellipse cx="59" cy="58" rx="9" ry="7"/>
-    <text x="84" y="62" font-family="Young Serif, serif" font-size="40">Larkspur</text>
+    <text x="84" y="62" font-family="Young Serif, serif" font-size="40" data-bg="#4A3B8F" data-use="text">Larkspur</text>
   </g>
 </svg>

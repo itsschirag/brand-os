@@ -2,12 +2,12 @@
   <title>Larkspur offer post for refill week that names no offer and no next step</title>
   <rect width="1080" height="1080" fill="#4A3B8F"/>
   <g fill="#FBF8F2" font-family="Young Serif, serif" font-size="104">
-    <text x="72" y="250">Refill week</text>
-    <text x="72" y="370">is here</text>
+    <text x="72" y="250" data-bg="#4A3B8F" data-use="large_text">Refill week</text>
+    <text x="72" y="370" data-bg="#4A3B8F" data-use="large_text">is here</text>
   </g>
   <g fill="#FBF8F2" font-family="Work Sans, sans-serif" font-size="36">
-    <text x="72" y="460">Come and see what is new</text>
-    <text x="72" y="510">on the counter this week.</text>
+    <text x="72" y="460" data-bg="#4A3B8F" data-use="text">Come and see what is new</text>
+    <text x="72" y="510" data-bg="#4A3B8F" data-use="text">on the counter this week.</text>
   </g>
   <!-- a row of refilled bottles, one with a glow label -->
   <g fill="none" stroke="#FBF8F2" stroke-width="8" stroke-linejoin="round">
@@ -23,6 +23,6 @@
     <ellipse cx="57" cy="40" rx="8" ry="7"/>
     <ellipse cx="35" cy="58" rx="9" ry="7"/>
     <ellipse cx="59" cy="58" rx="9" ry="7"/>
-    <text x="84" y="62" font-family="Young Serif, serif" font-size="40">Larkspur</text>
+    <text x="84" y="62" font-family="Young Serif, serif" font-size="40" data-bg="#4A3B8F" data-use="text">Larkspur</text>
   </g>
 </svg>

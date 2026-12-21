@@ -3,14 +3,14 @@
   <rect width="1080" height="1080" fill="#4A3B8F"/>
   <!-- glow as one small highlight: the "New" badge, ink text on glow -->
   <circle cx="148" cy="164" r="76" fill="#F4B942"/>
-  <text x="148" y="178" fill="#1D1A2B" font-family="Work Sans, sans-serif" font-size="40" font-weight="600" text-anchor="middle">New</text>
+  <text x="148" y="178" fill="#1D1A2B" font-family="Work Sans, sans-serif" font-size="40" font-weight="600" text-anchor="middle" data-bg="#F4B942" data-use="text">New</text>
   <g fill="#FBF8F2" font-family="Young Serif, serif" font-size="92">
-    <text x="72" y="380">Washing-up liquid,</text>
-    <text x="72" y="490">now on refill</text>
+    <text x="72" y="380" data-bg="#4A3B8F" data-use="large_text">Washing-up liquid,</text>
+    <text x="72" y="490" data-bg="#4A3B8F" data-use="large_text">now on refill</text>
   </g>
   <g fill="#FBF8F2" font-family="Work Sans, sans-serif" font-size="36">
-    <text x="72" y="580">Bring any clean bottle to the counter.</text>
-    <text x="72" y="630">We fill it while you wait.</text>
+    <text x="72" y="580" data-bg="#4A3B8F" data-use="text">Bring any clean bottle to the counter.</text>
+    <text x="72" y="630" data-bg="#4A3B8F" data-use="text">We fill it while you wait.</text>
   </g>
   <!-- line drawing: a tap filling a bottle -->
   <g transform="translate(0 -50)">
@@ -29,6 +29,6 @@
     <ellipse cx="57" cy="40" rx="8" ry="7"/>
     <ellipse cx="35" cy="58" rx="9" ry="7"/>
     <ellipse cx="59" cy="58" rx="9" ry="7"/>
-    <text x="84" y="62" font-family="Young Serif, serif" font-size="40">Larkspur</text>
+    <text x="84" y="62" font-family="Young Serif, serif" font-size="40" data-bg="#4A3B8F" data-use="text">Larkspur</text>
   </g>
 </svg>

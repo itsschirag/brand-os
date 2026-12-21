@@ -7,6 +7,9 @@ code:
   # OQ-T1-01 assumption: no code check can see a missing offer or next step, so this sample relies on routing.
 judgement:
   route: [headline-tells-offer, say-how-to-buy, ask-one-clear-action, specific-benefit]
+  not_routed: [undo-and-keep-work, stand-apart]  # another stage or engine: never sent to a judge for this work
+  pattern_rules: [headline-tells-offer, say-how-to-buy, ask-one-clear-action, specific-benefit]
+  for_people_first: [no-false-scarcity]
   verdict: needs_changes
   why: Breaks two offer-post musts; Sudsworth's refill post states 20% off and where to order, this one says neither
-source: {by: "p1-testset developer (agent), written from the intent before the review was run", date: "2026-12-20"}
+source: {by: "p1-testset developer (agent), written from the intent before the review was run", date: "2026-12-20", note: "not_routed, pattern_rules and for_people_first added 2026-12-21, also before running"}

@@ -1,0 +1,14 @@
+id: font-case-variant
+what: Post A as exported by a tool that writes the font names as young serif and WORK SANS
+code:
+  passed: true                                     # font family names are not case-sensitive
+  present: []
+  absent: [use-approved-values, readable-contrast, follow-the-pattern]
+judgement:
+  route: [one-lead-message, one-focal-point, ads-show-brand]
+  not_routed: [study-rivals-first, stand-apart, undo-and-keep-work]
+  pattern_rules: [one-lead-message]
+  for_people_first: [one-focal-point, ads-show-brand]
+  verdict: on_brand
+  why: The same design as on-brand-post-a; only the case of the font names differs
+source: {by: "p1-testset developer (agent), written from the intent before the review was run", date: "2026-12-21"}

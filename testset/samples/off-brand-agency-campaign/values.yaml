@@ -1,5 +1,6 @@
 # Read back from design.svg by hand (Phase 7 reads values from the file).
 pattern: social-post
+stage: launch
 size: 1200x628
 colors: ["#000000", "#FF2D95", "#00E5FF", "#FFFFFF"]
 pairs:
