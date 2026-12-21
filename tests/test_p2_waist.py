@@ -937,6 +937,13 @@ def test_an_any_pattern_exception_stops_on_a_locked_reviewed_pattern():
     assert policy.exception_problem(_exc(pattern=None), RULES, [_sourced()], "social-post") is None
 
 
+def test_a_locked_pattern_wins_over_a_flexible_one_with_the_same_id():
+    """CR-15: fail closed when two sourced patterns share an id, in either order."""
+    for order in ([_sourced("locked"), _sourced(source="project")], [_sourced(source="project"), _sourced("locked")]):
+        assert "locked" in policy.exception_problem(_exc(), RULES, order)
+        assert "locked" in policy.exception_problem(_exc(pattern=None), RULES, order, "social-post")
+
+
 @pytest.mark.parametrize(("changes", "today", "match"), [
     ({}, date(2026, 12, 21), None),
     ({"until": "2026-12-20"}, date(2026, 12, 21), "before today"),
