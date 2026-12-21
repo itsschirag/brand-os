@@ -8,6 +8,14 @@
       "execution": "delegated",
       "execution_why": "one developer; two new integrator test files",
       "test_scope": true
+    },
+    {
+      "task": "p2-lane-e",
+      "type": "program",
+      "brief": "company/briefs/brief-p2-lane-e.md",
+      "execution": "delegated",
+      "execution_why": "one developer; surface lane, disjoint from p2-integ's two test files",
+      "test_scope": true
     }
   ]
 }
