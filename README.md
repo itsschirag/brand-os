@@ -5,7 +5,7 @@
 <p align="center">
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-1F5C4A"></a>
   <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-1F5C4A">
-  <img alt="MCP server" src="https://img.shields.io/badge/MCP-36%20tools-E8A33D">
+  <img alt="MCP server" src="https://img.shields.io/badge/MCP-42%20tools-E8A33D">
   <img alt="Claude Code plugin" src="https://img.shields.io/badge/Claude%20Code-plugin-E8A33D">
 </p>
 
@@ -139,6 +139,8 @@ Brand OS looks for brands in this order:
   sub-brands, CI and CODEOWNERS.
 - [Add to your stack](docs/add-to-your-stack.md): the Python library, the command line in a pipeline, MCP and the
   plugin.
+- [Projects and submissions](docs/projects.md): projects, designers' submissions, a person's decisions, approved
+  work as references, and exceptions.
 - [Upgrade](docs/upgrade.md): versions, file formats and `brandos migrate`.
 - [CHANGELOG](CHANGELOG.md): what changed in each version.
 
@@ -155,7 +157,7 @@ Brand OS looks for brands in this order:
 | `propose_change` | Suggests a change with a reason. Locked items need evidence. Nothing changes until a person approves. |
 | `list_proposals` | Lists changes waiting for a decision. |
 | `get_patterns` | Returns the brand's patterns, filtered by task, channel or engine. |
-| `review_design` | Reviews finished work: code findings (including pattern fit), the rules the agent must judge by looking, the ones a person must check, approved and discouraged examples to compare with, and how to report. No score, and it approves nothing. |
+| `review_design` | Reviews finished work: code findings (including pattern fit), the rules the agent must judge by looking, the ones a person must check, approved and discouraged examples to compare with, and how to report. With `project`, also the project's patterns and exceptions and earlier approved and rejected work. No score, and it approves nothing. |
 | `get_art_dialogue` | Returns the 9 questions to ask before choosing art. |
 | `get_art_catalog` | Returns the art mediums or styles, optionally by group. |
 | `suggest_art` | Ranks medium and style pairings from the answers, with reasons, watch-outs and the rules that apply. |
@@ -178,6 +180,19 @@ The Brand Builder adds 12 tools that walk a new brand from the sample values to 
 | `get_rivals` | Returns the rivals and examples of their work, as evidence, never a template. |
 | `propose_changes` | Suggests several changes approved or rejected together, such as a whole palette. |
 
+Projects add 6 tools (see [Projects and submissions](docs/projects.md)). Five only read; `submit_work` stores
+work and its review, and decides nothing. With `as_person` (or `BRANDOS_AS`), reads show only the projects that
+person may see.
+
+| Tool | What it does |
+|---|---|
+| `list_projects` | Lists the brand's projects. |
+| `get_project` | Returns one project: its record and history, the patterns it sees, its exceptions and submissions. |
+| `get_brief` | Returns the designer brief for a project, in Markdown. |
+| `list_submissions` | Lists submissions of one project or all, by state or by who made them. |
+| `get_submission` | Returns one submission: every revision, its files and stored review, and every decision with its reason. |
+| `submit_work` | Reviews work against its pattern and stores the files and review as a submission or a new revision. A person decides on it in their terminal. |
+
 The [studio](#the-studio-a-team-of-specialist-agents) adds 11 more tools: `studio_start`, `studio_next`,
 `studio_claim`, `studio_context`, `studio_submit`, `studio_review`, `studio_respond`, `studio_status`,
 `studio_resolve`, `studio_report` and `studio_propose`. Each checks that the calling agent's role allows it.
@@ -191,7 +206,7 @@ For people, in a terminal. Approving and rejecting only happen here.
 | `brandos new <id> "<Name>"` | Starts a brand for a single project in `./.brand-os/brands/` from the sample's layout. Replace every value. In a company repo it refuses: use `brandos brand new`. |
 | `brandos init <id> [--name NAME]` | Starts a company brand repo in an empty folder. See [Use the whole thing](docs/use-the-whole-thing.md). |
 | `brandos brand new <id> [--extends PARENT]` | Adds a brand, or a sub-brand, to the company repo. |
-| `brandos validate [<id>]` | Checks every file of the brand (core, decisions, proposals, patterns), the rules and art data, and the palette. Warns if `core.yaml` was edited outside an approval. With no id: `brandos.toml`, `company.yaml` and every brand. |
+| `brandos validate [<id>]` | Checks every file of the brand (core, decisions, proposals, patterns, projects, submissions, memory), the rules and art data, and the palette. Warns if `core.yaml` was edited outside an approval. With no id: `brandos.toml`, `company.yaml` and every brand. |
 | `brandos review <id> [--colors HEX ...] [--format md\|json]` | Checks values read from a design and lists the rules to judge, like `review_design`. Every flag is in [Use the whole thing](docs/use-the-whole-thing.md#review-a-design). |
 | `brandos migrate [<id>]` | Upgrades older files to the current format. See [Upgrade](docs/upgrade.md). |
 | `brandos proposals <id>` | Lists open proposals. |
@@ -205,6 +220,14 @@ For people, in a terminal. Approving and rejecting only happen here.
 | `brandos logo add <id> <version-id> --kind KIND --file F` | Adds a logo version; `brandos logo size <id> --min-px 24 --clear-space 0.25` sets its sizes. You type the brand id to confirm. |
 | `brandos patterns start <id>` | Writes the starter patterns while the brand has none. You type the brand id to confirm. |
 | `brandos book <id> [--out FILE] [--force]` | Makes the brand book: one self-contained HTML page of the approved brand. |
+| `brandos project new <id> <project-id> --name NAME --lead P --as P` | Creates a project; `--assign`, `--goal`, `--channel`, `--start` and `--due` fill it in. You type `<id>/<project-id>` to confirm. |
+| `brandos project list <id>` | Lists the brand's projects. `brandos project show <id>/<project-id>` shows one. |
+| `brandos project brief <id>/<project-id> [--out FILE] [--force]` | The designer brief: Markdown, or one HTML page with `--out`. |
+| `brandos project change <id>/<project-id> --as P --reason R --status paused` | Changes a project's name, goal, channels, lead, team, dates or status. You type the project path to confirm. |
+| `brandos submit <id>/<project-id> FILE... --pattern ID --by P [--values F]` | Reviews work and stores it with its review as `s<n>`; `--revise s<n>` adds a revision. No terminal needed. |
+| `brandos submissions <id>[/<project-id>] [--state S] [--by P]` | Lists submissions. `brandos submission show <id>/<project-id>/s<n>` shows one, with every revision and decision. |
+| `brandos submission approve <id>/<project-id>/s<n> --as P --reason R` | Decides on the latest revision: also `request-changes` (with `--feedback F`), `reject` and `withdraw`. You type the revision's full path to confirm. |
+| `brandos exception add <id>/<project-id> --rule ID --owner P --as P --reason R --until DATE` | Excepts a warning-level rule in a project until a date; `brandos exception list` and `brandos exception end` exist. |
 | `brandos studio list` | Lists studio runs. |
 | `brandos studio status <run>` | Shows a run's tasks, open disagreements, items waiting for you, and token use. |
 | `brandos studio report <run> [--html FILE]` | Prints the four separate results and can write the HTML dashboard. |
@@ -317,7 +340,7 @@ brand-os/
 │   └── conflicts/        # rated disagreements between principles
 ├── art/                  # forms.yaml (84 mediums, 88 styles) and dialogue.yaml
 ├── knowledge/            # eight topic files on design, branding and psychology
-├── skills/               # brand-os (how to use Brand OS) and studio (how to run the team)
+├── skills/               # brand-os, brand-builder, projects (submissions) and studio (how to run the team)
 ├── docs/studio/          # architecture, registry, protocol, evaluation, governance, testing, cost
 ├── .claude-plugin/       # plugin and marketplace manifests
 ├── scripts/brandos-mcp   # plugin start-up script
@@ -333,7 +356,7 @@ brand-os/
 - **Colour-blind and rival-distance thresholds** are house settings, meant to be tuned.
 - **Approving rewrites `core.yaml`,** so comments in that file are lost.
 - **Patterns are edited by a person, by hand.** There is no proposal path for them yet; `brandos validate` checks the file.
-- **Reviews are not stored.** Keeping approved and rejected work with who decided and why is the next step.
+- **`--as` is self-declared.** Who decided on a submission, and what a freelancer may see, are records before logins exist, not access control. A decider is refused only by what `company.yaml` says.
 - **The studio checks structure, not truth.** It requires evidence fields and flags their absence, but it can't tell whether an agent really researched something. Its brand-quality score is the evaluator agent's judgment, not market proof.
 - **The sample brand, its rivals, choices, patterns and example images are invented.**
 

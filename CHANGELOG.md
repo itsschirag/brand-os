@@ -3,6 +3,52 @@
 Every notable change to Brand OS. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 Brand OS uses [semantic versioning](https://semver.org/). How to upgrade: [docs/upgrade.md](docs/upgrade.md).
 
+## [0.5.0] - unreleased
+
+Phase 2: projects, designers and submissions.
+
+### Upgrade first
+
+Brand OS 0.4.0 does not know project, submission, decision, memory or exception files, so it neither checks nor
+protects them. Upgrade every reader of the brand repo to 0.5.0 (CI's `brandos validate`, each person's `brandos`,
+the plugin) before anyone runs `brandos project new`. See [Upgrade](docs/upgrade.md#from-040-to-050).
+
+### Added
+
+- Projects under a brand, in `brands/<id>/projects/<project-id>/`: `brandos project new`, `brandos project list`,
+  `brandos project show`, `brandos project change` and `brandos project brief` (Markdown, or one offline HTML page
+  with `--out`). A project may add its own patterns; it never overrides a brand pattern. See
+  [Projects and submissions](docs/projects.md).
+- Submissions: `brandos submit` reviews the work against its pattern inside the project and stores the files, their
+  sha256 and the review, as `s<n>` with revision `r1`; `--revise s<n>` adds a revision. Earlier revisions never
+  change. `brandos submissions` and `brandos submission show` list and show them.
+- Decisions by a person at a terminal: `brandos submission approve`, `request-changes` (with `--feedback`), `reject`
+  and `withdraw`. You type the latest revision's full path, such as `acme/spring/s1/r1`. A decider may not decide on
+  work they made; a decision on a stale review needs `--accept-stale` and records both versions.
+- Memory: approved and rejected work goes into `brands/<id>/memory/index.yaml`. A review inside a project lists up
+  to 5 approved submissions of the same pattern as references and up to 3 rejected ones as work to avoid, each with
+  its reason.
+- Exceptions: `brandos exception add`, `brandos exception list` and `brandos exception end`. A warning-level rule may
+  be excepted in a project until a date (at most 365 days); the finding stays, marked `excepted`. Must-pass rules
+  and locked patterns cannot be excepted.
+- 6 MCP tools (42 in all): `list_projects`, `get_project`, `get_brief`, `list_submissions`, `get_submission` (read
+  only) and `submit_work`, which stores a submission or revision and decides nothing. `review_design` takes an
+  optional `project`. No tool decides, withdraws, changes a project or adds an exception.
+- `--as` and `BRANDOS_AS`: what a freelancer or agency may see (`brands:` and `projects:` in `company.yaml`) limits
+  `brandos project list`, `brandos submissions`, the brief, the read tools and review references. A record, not
+  access control.
+- `brandos review <id> --project ID [--as P]`: a review inside a project.
+- `brandos validate` checks projects, submissions, memory and exceptions: unknown people, missing or changed files
+  (by hash), decisions by their own maker or a role that may not decide, memory entries with no submission or
+  doubled by a git merge, and exceptions that may not apply are errors; an expired exception is a warning.
+- `brandos migrate` lists the project files as current (`schema_version: 1`).
+- `brandos init` writes `.gitignore` with `.brandos-tmp/`, the folder where submitted files are staged.
+- The `projects` skill (`skills/projects/SKILL.md`) and a "Projects and submissions" section in `AGENTS.md`.
+
+### Changed
+
+- `brandos.__version__` is 0.5.0 and is recorded with every stored review.
+
 ## [0.4.0] - unreleased
 
 Phase 0.5: the Brand Builder, and rival reference sets.

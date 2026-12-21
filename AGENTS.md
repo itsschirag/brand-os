@@ -42,6 +42,21 @@ To take a new brand from the sample values to an approved brand, follow `skills/
 To build or review a brand with the specialist team, follow `skills/studio/SKILL.md`. Use the smallest scope
 that answers the question, never resolve disagreements yourself, and turn decisions into proposals for a person.
 
+## Projects and submissions
+
+To make work for a project, follow `skills/projects/SKILL.md`.
+
+1. Call `get_project` and `get_brief` before making anything for a project. Work only in an active project, and pass
+   `as_person` when you work for a freelancer or an agency.
+2. Make the work, read the real values back, and call `review_design` with the pattern and `project`. Compare the
+   work with its references yourself; give no score.
+3. Submit the files and values with `submit_work`, `by` the person who made the work. Report the findings, what was
+   not checked and `next_step`.
+4. Only a person approves, asks for changes, rejects or withdraws, by typing the revision's full path in their own
+   terminal. Only a person creates or changes a project or adds an exception. Never run those commands yourself,
+   and never edit files under `projects/` or `memory/` to get around this.
+5. `--as` is self-declared until logins exist: it records who acted, it does not prove it.
+
 ## Changing a brand
 
 - Use `propose_change` with a reason. Locked items also need real evidence; never make it up.

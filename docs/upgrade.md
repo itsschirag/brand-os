@@ -78,12 +78,33 @@ Every file is current; nothing changed.
 ## Steps
 
 1. Read the [CHANGELOG](../CHANGELOG.md) from your version up to the new one.
-2. Install the new version, such as `pip install 'brandos==0.4.0'`, and change the pin in
+2. Install the new version, such as `pip install 'brandos==0.5.0'`, and change the pin in
    `.github/workflows/brand.yml` to match. Brand OS is not on PyPI yet: until it is, install from a copy of the
    repository at that version, with `pip install ./brand-os` (or `pip install './brand-os[mcp]'` for the server).
 3. Run `brandos migrate`.
 4. Run `brandos validate`.
 5. Commit the changed files and anything new in `history/`.
+
+## From 0.4.0 to 0.5.0
+
+- Upgrade everyone and CI before the first project. 0.5.0 writes projects, submissions, decisions, memory and
+  exceptions; 0.4.0 does not know them, so a person or a CI job still on 0.4.0 does not check them. Change the pin in
+  `.github/workflows/brand.yml`, update the plugin, then start using projects.
+- Your files keep `schema_version: 1`; `brandos migrate` changes nothing and lists the project files as current:
+
+```text
+Current (schema_version 1): acme/spring project, history, patterns and exceptions; 1 submissions with 1 revisions and their decisions
+Current (schema_version 1): acme memory/index.yaml
+Every file is current; nothing changed.
+```
+
+- Add `.brandos-tmp/` to your repo's `.gitignore` (a new `brandos init` does it): submitted files are staged there
+  before they are stored.
+- Projects need `company.yaml` with the people in it, and a role for each: deciders are `founder`,
+  `creative-director` or `brand-manager`.
+- New commands: `brandos project new` and the other project commands, `brandos submit`, `brandos submissions`,
+  `brandos submission show` and the decisions, and `brandos exception add`, `list` and `end`. `brandos review`
+  takes `--project` and `--as`. Nothing you used before was removed.
 
 ## From 0.3.0 to 0.4.0
 
