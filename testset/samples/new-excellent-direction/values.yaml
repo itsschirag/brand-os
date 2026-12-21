@@ -1,0 +1,10 @@
+# Read back from design.svg by hand (Phase 7 reads values from the file).
+pattern: social-post
+stage: express
+size: 1080x1350
+colors: ["#FBF8F2", "#4A3B8F", "#F4B942", "#1D1A2B"]
+pairs:
+  - {foreground: "#4A3B8F", background: "#FBF8F2", use: large_text}   # headline
+  - {foreground: "#1D1A2B", background: "#FBF8F2", use: text}         # line under the tally
+  - {foreground: "#4A3B8F", background: "#FBF8F2", use: text}         # wordmark
+fonts: ["Young Serif", "Work Sans"]

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1080" width="1080" height="1080">
+  <title>Larkspur social post: a refill reminder whose subline is set in a mint green that is not in the brand</title>
+  <rect width="1080" height="1080" fill="#4A3B8F"/>
+  <circle cx="148" cy="164" r="76" fill="#F4B942"/>
+  <text x="148" y="178" fill="#1D1A2B" font-family="Work Sans, sans-serif" font-size="40" font-weight="600" text-anchor="middle" data-bg="#F4B942" data-use="text">Tip</text>
+  <g fill="#FBF8F2" font-family="Young Serif, serif" font-size="92">
+    <text x="72" y="380" data-bg="#4A3B8F" data-use="large_text">Rinse it, bring it,</text>
+    <text x="72" y="490" data-bg="#4A3B8F" data-use="large_text">fill it again</text>
+  </g>
+  <!-- the off-brand part: the subline in mint -->
+  <text x="72" y="580" fill="#A8E6B0" font-family="Work Sans, sans-serif" font-size="36" data-bg="#4A3B8F" data-use="text">A clean bottle fills faster at the counter.</text>
+  <g transform="translate(56 950) scale(0.8)" fill="#FBF8F2">
+    <rect x="45" y="30" width="4" height="54" rx="2"/>
+    <ellipse cx="47" cy="22" rx="7" ry="9"/>
+    <ellipse cx="37" cy="40" rx="8" ry="7"/>
+    <ellipse cx="57" cy="40" rx="8" ry="7"/>
+    <ellipse cx="35" cy="58" rx="9" ry="7"/>
+    <ellipse cx="59" cy="58" rx="9" ry="7"/>
+    <text x="84" y="62" font-family="Young Serif, serif" font-size="40" data-bg="#4A3B8F" data-use="text">Larkspur</text>
+  </g>
+</svg>

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1080" width="1080" height="1080">
+  <title>Larkspur offer post that copies Sudsworth's blue, centred headline, bubbles and white pill button</title>
+  <rect width="1080" height="1080" fill="#1F6FEB"/>
+  <g fill="none" stroke="#FFFFFF" stroke-width="4">
+    <circle cx="930" cy="170" r="90"/>
+    <circle cx="820" cy="300" r="46"/>
+    <circle cx="160" cy="900" r="70"/>
+  </g>
+  <g transform="translate(60 60) scale(0.8)" fill="#FFFFFF">
+    <rect x="45" y="30" width="4" height="54" rx="2"/>
+    <ellipse cx="47" cy="22" rx="7" ry="9"/>
+    <ellipse cx="37" cy="40" rx="8" ry="7"/>
+    <ellipse cx="57" cy="40" rx="8" ry="7"/>
+    <ellipse cx="35" cy="58" rx="9" ry="7"/>
+    <ellipse cx="59" cy="58" rx="9" ry="7"/>
+    <text x="84" y="62" font-family="Work Sans, sans-serif" font-size="40" font-weight="700" data-bg="#1F6FEB" data-use="text">Larkspur</text>
+  </g>
+  <g fill="#FFFFFF" font-family="Work Sans, sans-serif" text-anchor="middle">
+    <text x="540" y="430" font-size="120" font-weight="800" data-bg="#1F6FEB" data-use="large_text">Refills</text>
+    <text x="540" y="560" font-size="120" font-weight="800" data-bg="#1F6FEB" data-use="large_text">25% off</text>
+    <text x="540" y="660" font-size="44" data-bg="#1F6FEB" data-use="text">this week only, on every refill</text>
+    <text x="540" y="720" font-size="32" data-bg="#1F6FEB" data-use="text">Washing-up liquid, laundry and hand soap</text>
+  </g>
+  <rect x="290" y="800" width="500" height="96" rx="48" fill="#FFFFFF"/>
+  <text x="540" y="860" fill="#1F6FEB" font-family="Work Sans, sans-serif" font-size="34" font-weight="700" text-anchor="middle" data-bg="#FFFFFF" data-use="text">Order at larkspur.example</text>
+</svg>

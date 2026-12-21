@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1350" width="1080" height="1350">
+  <title>Larkspur social post: how to refill in three steps (how-to)</title>
+  <rect width="1080" height="1350" fill="#4A3B8F"/>
+  <g fill="#FBF8F2" font-family="Young Serif, serif" font-size="96">
+    <text x="72" y="210" data-bg="#4A3B8F" data-use="large_text">Refill in</text>
+    <text x="72" y="320" data-bg="#4A3B8F" data-use="large_text">three steps</text>
+  </g>
+  <text x="72" y="400" fill="#FBF8F2" font-family="Work Sans, sans-serif" font-size="36" data-bg="#4A3B8F" data-use="text">Takes about two minutes at the counter.</text>
+  <!-- three step cards: ink text on paper, each number in a small glow disc (ink on glow) -->
+  <g font-family="Work Sans, sans-serif" fill="#1D1A2B">
+    <rect x="72" y="470" width="936" height="170" rx="24" fill="#FBF8F2"/>
+    <circle cx="155" cy="555" r="50" fill="#F4B942"/>
+    <text x="155" y="578" font-family="Young Serif, serif" font-size="64" text-anchor="middle" data-bg="#F4B942" data-use="large_text">1</text>
+    <text x="240" y="570" font-size="44" data-bg="#FBF8F2" data-use="text">Bring a clean bottle</text>
+    <rect x="72" y="670" width="936" height="170" rx="24" fill="#FBF8F2"/>
+    <circle cx="155" cy="755" r="50" fill="#F4B942"/>
+    <text x="155" y="778" font-family="Young Serif, serif" font-size="64" text-anchor="middle" data-bg="#F4B942" data-use="large_text">2</text>
+    <text x="240" y="770" font-size="44" data-bg="#FBF8F2" data-use="text">We weigh it empty</text>
+    <rect x="72" y="870" width="936" height="170" rx="24" fill="#FBF8F2"/>
+    <circle cx="155" cy="955" r="50" fill="#F4B942"/>
+    <text x="155" y="978" font-family="Young Serif, serif" font-size="64" text-anchor="middle" data-bg="#F4B942" data-use="large_text">3</text>
+    <text x="240" y="970" font-size="44" data-bg="#FBF8F2" data-use="text">Fill it, and pay by weight</text>
+  </g>
+
+  <g transform="translate(56 1220) scale(0.8)" fill="#FBF8F2">
+    <rect x="45" y="30" width="4" height="54" rx="2"/>
+    <ellipse cx="47" cy="22" rx="7" ry="9"/>
+    <ellipse cx="37" cy="40" rx="8" ry="7"/>
+    <ellipse cx="57" cy="40" rx="8" ry="7"/>
+    <ellipse cx="35" cy="58" rx="9" ry="7"/>
+    <ellipse cx="59" cy="58" rx="9" ry="7"/>
+    <text x="84" y="62" font-family="Young Serif, serif" font-size="40" data-bg="#4A3B8F" data-use="text">Larkspur</text>
+  </g>
+</svg>

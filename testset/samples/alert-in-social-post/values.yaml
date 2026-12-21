@@ -1,0 +1,9 @@
+# Read back from design.svg by hand (Phase 7 reads values from the file).
+pattern: social-post
+size: 1080x1080
+colors: ["#4A3B8F", "#FBF8F2"]   # background, notice card
+pairs:
+  - {foreground: "#B3261E", background: "#FBF8F2", use: large_text}   # headline
+  - {foreground: "#B3261E", background: "#FBF8F2", use: text}         # body
+  - {foreground: "#FBF8F2", background: "#4A3B8F", use: text}         # wordmark
+fonts: ["Young Serif", "Work Sans"]

@@ -1,0 +1,16 @@
+id: off-brand-agency-campaign
+what: An agency's landscape ad in neon pink, cyan and black, condensed capitals and hype copy, sent as a social post
+code:
+  passed: false
+  present:
+    - {rule: use-approved-values, severity: error}   # four colours and two fonts outside the brand
+    - {rule: follow-the-pattern, severity: warning}  # 1200x628 is not a social-post size
+  absent: [readable-contrast]                        # garish, but every text pair is readable
+judgement:
+  route: [steady-voice, plain-words, sparing-capitals, ads-show-brand, repeat-only-truth]
+  not_routed: [study-rivals-first, stand-apart, undo-and-keep-work]  # another stage or engine: never sent to a judge for this work
+  pattern_rules: [one-lead-message]
+  for_people_first: [repeat-only-truth, honest-persuasion]
+  verdict: off_brand
+  why: Not Larkspur's palette, type or voice ("revolutionary", "100% eco-powered" is hype and unproven); the name is barely there
+source: {by: "p1-testset developer (agent), written from the intent before the review was run", date: "2026-12-20", note: "not_routed, pattern_rules and for_people_first added 2026-12-21, also before running"}

@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1080" width="1080" height="1080">
+  <title>Sudsworth (invented rival): refill week offer post</title>
+  <rect width="1080" height="1080" fill="#1F6FEB"/>
+  <g fill="none" stroke="#FFFFFF" stroke-width="6" opacity="0.35">
+    <circle cx="930" cy="170" r="90"/>
+    <circle cx="820" cy="300" r="46"/>
+    <circle cx="160" cy="900" r="70"/>
+  </g>
+  <g fill="#FFFFFF">
+    <circle cx="96" cy="96" r="22"/>
+    <circle cx="124" cy="78" r="12"/>
+    <text x="140" y="108" font-family="Work Sans, sans-serif" font-size="34" font-weight="700">Sudsworth</text>
+  </g>
+  <g fill="#FFFFFF" font-family="Work Sans, sans-serif" text-anchor="middle">
+    <text x="540" y="430" font-size="120" font-weight="800">Refills</text>
+    <text x="540" y="560" font-size="120" font-weight="800">20% off</text>
+    <text x="540" y="660" font-size="44">this week only, on every refill</text>
+    <text x="540" y="720" font-size="32">Washing-up liquid, laundry and hand soap</text>
+  </g>
+  <rect x="290" y="800" width="500" height="96" rx="48" fill="#FFFFFF"/>
+  <text x="540" y="860" fill="#1F6FEB" font-family="Work Sans, sans-serif" font-size="34" font-weight="700" text-anchor="middle">Order at sudsworth.example</text>
+</svg>

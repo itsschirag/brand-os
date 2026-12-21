@@ -1,0 +1,15 @@
+id: unapproved-colour-on-shape
+what: An on-brand post whose only fault is a leaf icon in a green the brand does not have; no text sits on it
+code:
+  passed: false
+  present:
+    - {rule: use-approved-values, severity: error}   # #3E8E41 is not a Larkspur colour
+  absent: [readable-contrast, follow-the-pattern]
+judgement:
+  route: [one-focal-point]
+  not_routed: [study-rivals-first, stand-apart, undo-and-keep-work]
+  pattern_rules: [one-lead-message]
+  for_people_first: [ads-show-brand]
+  verdict: needs_changes
+  why: Draw the leaf in brand colours (paper or glow); green also reads as generic eco shorthand, not Larkspur
+source: {by: "p1-testset developer (agent), written from the intent before the review was run", date: "2026-12-21"}

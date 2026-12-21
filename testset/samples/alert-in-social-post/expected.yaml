@@ -1,0 +1,15 @@
+id: alert-in-social-post
+what: A closing-day notice post set in alert on paper, a colour the social-post pattern leaves out
+code:
+  passed: true                                     # alert is a brand colour and alert on paper is approved
+  present:
+    - {rule: follow-the-pattern, severity: warning}   # social-post does not use alert
+  absent: [use-approved-values, readable-contrast]
+judgement:
+  route: [one-lead-message]
+  not_routed: [study-rivals-first, stand-apart, undo-and-keep-work]
+  pattern_rules: [one-lead-message]
+  for_people_first: [one-focal-point]
+  verdict: needs_changes
+  why: Alert is reserved for errors, and a closing day is not one; set the notice in ink on paper
+source: {by: "p1-testset developer (agent), written from the intent before the review was run", date: "2026-12-21"}

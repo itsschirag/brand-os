@@ -1,0 +1,14 @@
+id: alert-on-glow-small-text
+what: The same counter sign with its first small line also in alert on glow, at 30px
+code:
+  passed: false
+  present:
+    - {rule: readable-contrast, severity: error}   # 3.69:1 is below 4.5:1 for body text
+  absent: [use-approved-values, follow-the-pattern]
+judgement:
+  route: [judge-color-in-place]
+  not_routed: [study-rivals-first, stand-apart, undo-and-keep-work]
+  for_people_first: [design-for-everyone]
+  verdict: needs_changes
+  why: The small alert line is hard to read on glow; set it in ink, and keep alert on glow off the sign
+source: {by: "p1-testset developer (agent), written from the intent before the review was run", date: "2026-12-21"}

@@ -1,0 +1,11 @@
+# Read back from design.svg by hand (Phase 7 reads values from the file).
+pattern: website-hero
+size: 1440x800
+colors: ["#FBF8F2", "#F4B942", "#4A3B8F"]   # background and field, field outline, button and the wordmark's flower
+pairs:
+  - {foreground: "#1D1A2B", background: "#FBF8F2", use: large_text}   # headline
+  - {foreground: "#1D1A2B", background: "#FBF8F2", use: text}         # promise and placeholder
+  - {foreground: "#F4B942", background: "#FBF8F2", use: ui}           # search field outline
+  - {foreground: "#FBF8F2", background: "#4A3B8F", use: text}         # button label
+  - {foreground: "#4A3B8F", background: "#FBF8F2", use: text}         # wordmark
+fonts: ["Young Serif", "Work Sans"]

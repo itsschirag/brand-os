@@ -1,0 +1,9 @@
+# Read back from design.svg by hand (Phase 7 reads values from the file).
+pattern: offer-post
+stage: launch
+size: 1080x1080
+colors: ["#4A3B8F", "#FBF8F2", "#F4B942"]
+pairs:
+  - {foreground: "#FBF8F2", background: "#4A3B8F", use: large_text}   # headline
+  - {foreground: "#FBF8F2", background: "#4A3B8F", use: text}         # body and wordmark
+fonts: ["Young Serif", "Work Sans"]

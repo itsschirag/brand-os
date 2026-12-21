@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1350" width="1080" height="1350">
+  <title>Larkspur social post: one bottle, fortieth refill, told with tally marks (a new direction)</title>
+  <rect width="1080" height="1350" fill="#FBF8F2"/>
+  <g fill="#4A3B8F" font-family="Young Serif, serif" font-size="104">
+    <text x="72" y="210" data-bg="#FBF8F2" data-use="large_text">Same bottle.</text>
+    <text x="72" y="330" data-bg="#FBF8F2" data-use="large_text">Fortieth fill.</text>
+  </g>
+  <!-- the counter's tally for one customer's bottle: 40 marks, the latest five on a glow card -->
+  <g fill="none" stroke="#4A3B8F" stroke-width="12" stroke-linecap="round">
+    <path d="M96 470 v170"/>
+    <path d="M134 470 v170"/>
+    <path d="M172 470 v170"/>
+    <path d="M210 470 v170"/>
+    <path d="M82 620 L224 490"/>
+    <path d="M326 470 v170"/>
+    <path d="M364 470 v170"/>
+    <path d="M402 470 v170"/>
+    <path d="M440 470 v170"/>
+    <path d="M312 620 L454 490"/>
+    <path d="M556 470 v170"/>
+    <path d="M594 470 v170"/>
+    <path d="M632 470 v170"/>
+    <path d="M670 470 v170"/>
+    <path d="M542 620 L684 490"/>
+    <path d="M786 470 v170"/>
+    <path d="M824 470 v170"/>
+    <path d="M862 470 v170"/>
+    <path d="M900 470 v170"/>
+    <path d="M772 620 L914 490"/>
+    <path d="M96 730 v170"/>
+    <path d="M134 730 v170"/>
+    <path d="M172 730 v170"/>
+    <path d="M210 730 v170"/>
+    <path d="M82 880 L224 750"/>
+    <path d="M326 730 v170"/>
+    <path d="M364 730 v170"/>
+    <path d="M402 730 v170"/>
+    <path d="M440 730 v170"/>
+    <path d="M312 880 L454 750"/>
+    <path d="M556 730 v170"/>
+    <path d="M594 730 v170"/>
+    <path d="M632 730 v170"/>
+    <path d="M670 730 v170"/>
+    <path d="M542 880 L684 750"/>
+    <rect x="762" y="706" width="200" height="218" rx="20" fill="#F4B942"/>
+    <path d="M786 730 v170"/>
+    <path d="M824 730 v170"/>
+    <path d="M862 730 v170"/>
+    <path d="M900 730 v170"/>
+    <path d="M772 880 L914 750"/>
+  </g>
+  <g fill="#1D1A2B" font-family="Work Sans, sans-serif" font-size="38">
+    <text x="72" y="1090" data-bg="#FBF8F2" data-use="text">Bring yours back. We fill it while you wait.</text>
+  </g>
+  <g transform="translate(56 1220) scale(0.8)" fill="#4A3B8F">
+    <rect x="45" y="30" width="4" height="54" rx="2"/>
+    <ellipse cx="47" cy="22" rx="7" ry="9"/>
+    <ellipse cx="37" cy="40" rx="8" ry="7"/>
+    <ellipse cx="57" cy="40" rx="8" ry="7"/>
+    <ellipse cx="35" cy="58" rx="9" ry="7"/>
+    <ellipse cx="59" cy="58" rx="9" ry="7"/>
+    <text x="84" y="62" font-family="Young Serif, serif" font-size="40" data-bg="#FBF8F2" data-use="text">Larkspur</text>
+  </g>
+</svg>

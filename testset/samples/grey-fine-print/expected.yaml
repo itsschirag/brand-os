@@ -1,0 +1,16 @@
+id: grey-fine-print
+what: An offer post on paper whose terms are set small in a grey the brand does not have, 4.30:1
+code:
+  passed: false
+  present:
+    - {rule: readable-contrast, severity: error}     # body text needs 4.5:1; the grey is 4.30:1
+    - {rule: use-approved-values, severity: error}   # #7A7570 is not a Larkspur colour
+  absent: [follow-the-pattern]
+judgement:
+  route: [small-print-in-daylight]
+  not_routed: [study-rivals-first, stand-apart, undo-and-keep-work]
+  pattern_rules: [headline-tells-offer, say-how-to-buy, specific-benefit]
+  for_people_first: [small-print-in-daylight, no-false-scarcity]
+  verdict: needs_changes
+  why: The offer and next step are clear, but the terms people must see are faint; set them in ink
+source: {by: "p1-testset developer (agent), written from the intent before the review was run", date: "2026-12-21"}

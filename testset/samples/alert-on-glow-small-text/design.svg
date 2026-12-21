@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" width="800" height="1000">
+  <title>Larkspur counter sign: Sold out set large in alert on glow, and the first small line also in alert on glow</title>
+  <rect width="800" height="1000" fill="#F4B942"/>
+  <g fill="#B3261E" font-family="Young Serif, serif" font-size="150">
+    <text x="60" y="330" data-bg="#F4B942" data-use="large_text">Sold</text>
+    <text x="60" y="480" data-bg="#F4B942" data-use="large_text">out</text>
+  </g>
+  <text x="60" y="580" fill="#B3261E" font-family="Work Sans, sans-serif" font-size="30" data-bg="#F4B942" data-use="text">Lavender hand soap is back on Friday.</text>
+  <text x="60" y="630" fill="#1D1A2B" font-family="Work Sans, sans-serif" font-size="30" data-bg="#F4B942" data-use="text">Unscented and citrus are on the counter.</text>
+  <g transform="translate(40 880) scale(0.8)" fill="#1D1A2B">
+    <rect x="45" y="30" width="4" height="54" rx="2"/>
+    <ellipse cx="47" cy="22" rx="7" ry="9"/>
+    <ellipse cx="37" cy="40" rx="8" ry="7"/>
+    <ellipse cx="57" cy="40" rx="8" ry="7"/>
+    <ellipse cx="35" cy="58" rx="9" ry="7"/>
+    <ellipse cx="59" cy="58" rx="9" ry="7"/>
+    <text x="84" y="62" font-family="Young Serif, serif" font-size="40" data-bg="#F4B942" data-use="text">Larkspur</text>
+  </g>
+</svg>

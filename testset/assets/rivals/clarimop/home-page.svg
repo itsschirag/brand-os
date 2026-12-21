@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 800" width="1440" height="800">
+  <title>Clarimop (invented rival): home page hero</title>
+  <rect width="1440" height="800" fill="#0F8B8D"/>
+  <g fill="#FFFFFF" font-family="Georgia, serif">
+    <text x="96" y="92" font-size="32">clarimop</text>
+    <text x="1080" y="92" font-family="Arial, sans-serif" font-size="22">Shop   Refill   About</text>
+    <text x="96" y="300" font-size="72">Clean with plants.</text>
+    <text x="96" y="390" font-size="72">Keep the bottle.</text>
+    <text x="96" y="460" font-family="Arial, sans-serif" font-size="26">Plant-based cleaners in glass bottles, refilled by post.</text>
+  </g>
+  <rect x="96" y="520" width="300" height="72" rx="8" fill="#FFFFFF"/>
+  <text x="246" y="566" fill="#0F8B8D" font-family="Arial, sans-serif" font-size="26" font-weight="700" text-anchor="middle">Start a refill plan</text>
+  <g transform="translate(1000 180)">
+    <rect x="60" y="0" width="80" height="60" rx="10" fill="#FFFFFF"/>
+    <rect x="0" y="60" width="200" height="420" rx="40" fill="#FFFFFF" opacity="0.9"/>
+    <rect x="30" y="200" width="140" height="160" rx="8" fill="#0F8B8D"/>
+    <text x="100" y="290" fill="#FFFFFF" font-family="Georgia, serif" font-size="26" text-anchor="middle">lemon</text>
+  </g>
+</svg>

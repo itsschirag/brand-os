@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1080" width="1080" height="1080">
+  <title>Larkspur social post: laundry liquid refills start Monday (headline set in Georgia, not a brand font)</title>
+  <rect width="1080" height="1080" fill="#4A3B8F"/>
+  <circle cx="148" cy="164" r="76" fill="#F4B942"/>
+  <text x="148" y="178" fill="#1D1A2B" font-family="Work Sans, sans-serif" font-size="40" font-weight="600" text-anchor="middle" data-bg="#F4B942" data-use="text">Soon</text>
+  <g fill="#FBF8F2" font-family="Georgia, serif" font-size="92" font-style="italic">
+    <text x="72" y="380" data-bg="#4A3B8F" data-use="large_text">Laundry liquid</text>
+    <text x="72" y="490" data-bg="#4A3B8F" data-use="large_text">refills start Monday</text>
+  </g>
+  <g fill="#FBF8F2" font-family="Work Sans, sans-serif" font-size="36">
+    <text x="72" y="580" data-bg="#4A3B8F" data-use="text">Non-bio and sensitive, at the counter.</text>
+    <text x="72" y="630" data-bg="#4A3B8F" data-use="text">Bring the bottle you already have.</text>
+  </g>
+  <g fill="none" stroke="#FBF8F2" stroke-width="8" stroke-linejoin="round">
+    <rect x="700" y="700" width="200" height="230" rx="28"/>
+    <rect x="740" y="660" width="70" height="40" rx="8"/>
+    <path d="M860 720 h40 v80 h-40"/>
+  </g>
+  <rect x="730" y="800" width="140" height="70" rx="10" fill="#F4B942"/>
+  <g transform="translate(56 950) scale(0.8)" fill="#FBF8F2">
+    <rect x="45" y="30" width="4" height="54" rx="2"/>
+    <ellipse cx="47" cy="22" rx="7" ry="9"/>
+    <ellipse cx="37" cy="40" rx="8" ry="7"/>
+    <ellipse cx="57" cy="40" rx="8" ry="7"/>
+    <ellipse cx="35" cy="58" rx="9" ry="7"/>
+    <ellipse cx="59" cy="58" rx="9" ry="7"/>
+    <text x="84" y="62" font-family="Young Serif, serif" font-size="40" data-bg="#4A3B8F" data-use="text">Larkspur</text>
+  </g>
+</svg>

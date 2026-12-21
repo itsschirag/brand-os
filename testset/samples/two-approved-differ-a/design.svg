@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 800" width="1440" height="800">
+  <title>Larkspur home page hero, desktop: text left, the refill counter on the right</title>
+  <rect width="1440" height="800" fill="#FBF8F2"/>
+  <g transform="translate(60 20) scale(0.7)" fill="#4A3B8F">
+    <rect x="45" y="30" width="4" height="54" rx="2"/>
+    <ellipse cx="47" cy="22" rx="7" ry="9"/>
+    <ellipse cx="37" cy="40" rx="8" ry="7"/>
+    <ellipse cx="57" cy="40" rx="8" ry="7"/>
+    <ellipse cx="35" cy="58" rx="9" ry="7"/>
+    <ellipse cx="59" cy="58" rx="9" ry="7"/>
+    <text x="84" y="62" font-family="Young Serif, serif" font-size="40" data-bg="#FBF8F2" data-use="text">Larkspur</text>
+  </g>
+  <g fill="#1D1A2B" font-family="Work Sans, sans-serif" font-size="20" text-anchor="end">
+    <text x="1040" y="64" data-bg="#FBF8F2" data-use="text">Products</text>
+    <text x="1220" y="64" data-bg="#FBF8F2" data-use="text">Find a counter</text>
+    <text x="1380" y="64" data-bg="#FBF8F2" data-use="text">How it works</text>
+  </g>
+  <g fill="#1D1A2B" font-family="Young Serif, serif" font-size="68">
+    <text x="96" y="290" data-bg="#FBF8F2" data-use="large_text">Refills that cost less</text>
+    <text x="96" y="370" data-bg="#FBF8F2" data-use="large_text">than a new bottle</text>
+  </g>
+  <g fill="#1D1A2B" font-family="Work Sans, sans-serif" font-size="26">
+    <text x="96" y="440" data-bg="#FBF8F2" data-use="text">Every refill costs less than the same product in a new bottle.</text>
+    <text x="96" y="478" data-bg="#FBF8F2" data-use="text">Bring any clean bottle; we fill it while you wait.</text>
+  </g>
+  <rect x="96" y="530" width="320" height="72" rx="36" fill="#4A3B8F"/>
+  <text x="256" y="576" fill="#FBF8F2" font-family="Work Sans, sans-serif" font-size="24" font-weight="600" text-anchor="middle" data-bg="#4A3B8F" data-use="text">Find your nearest counter</text>
+  <g transform="translate(880 140) scale(1)">
+    <rect x="0" y="0" width="480" height="560" rx="32" fill="#4A3B8F"/>
+    <g fill="#FBF8F2">
+      <rect x="40" y="60" width="120" height="220" rx="16"/>
+      <rect x="180" y="60" width="120" height="220" rx="16"/>
+      <rect x="320" y="60" width="120" height="220" rx="16"/>
+    </g>
+    <g fill="#F4B942">
+      <rect x="60" y="180" width="80" height="80" rx="8"/>
+      <rect x="200" y="140" width="80" height="120" rx="8"/>
+      <rect x="340" y="210" width="80" height="50" rx="8"/>
+    </g>
+    <g fill="none" stroke="#FBF8F2" stroke-width="10" stroke-linecap="round">
+      <path d="M100 280 v50"/><path d="M240 280 v50"/><path d="M380 280 v50"/>
+    </g>
+    <path d="M200 400 h80 v30 l20 30 v80 h-120 v-80 l20 -30 z" fill="none" stroke="#F4B942" stroke-width="10" stroke-linejoin="round"/>
+  </g>
+</svg>

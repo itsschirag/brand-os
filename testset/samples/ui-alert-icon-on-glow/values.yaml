@@ -1,0 +1,13 @@
+# Read back from design.svg by hand (Phase 7 reads values from the file). A product panel on the shop page; no pattern
+# covers it.
+engine: ui
+stage: launch
+size: 800x400
+colors: ["#FBF8F2", "#F4B942", "#B3261E", "#4A3B8F"]   # background, chip, warning icon, the wordmark's flower
+pairs:
+  - {foreground: "#1D1A2B", background: "#FBF8F2", use: large_text}   # product name
+  - {foreground: "#1D1A2B", background: "#FBF8F2", use: text}         # price line
+  - {foreground: "#B3261E", background: "#F4B942", use: ui}           # warning icon
+  - {foreground: "#1D1A2B", background: "#F4B942", use: text}         # "Low stock"
+  - {foreground: "#4A3B8F", background: "#FBF8F2", use: text}         # wordmark
+fonts: ["Young Serif", "Work Sans"]

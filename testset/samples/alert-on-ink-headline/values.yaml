@@ -1,0 +1,8 @@
+# Read back from design.svg by hand (Phase 7 reads values from the file).
+pattern: social-post
+size: 1080x1080
+colors: ["#1D1A2B", "#FBF8F2"]   # background, the wordmark's flower
+pairs:
+  - {foreground: "#B3261E", background: "#1D1A2B", use: large_text}   # headline: alert on ink
+  - {foreground: "#FBF8F2", background: "#1D1A2B", use: text}         # body and wordmark
+fonts: ["Young Serif", "Work Sans"]

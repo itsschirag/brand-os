@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1080" width="1080" height="1080">
+  <title>Larkspur social post on ink: the headline is set large in alert red, which is too dark to read on ink</title>
+  <rect width="1080" height="1080" fill="#1D1A2B"/>
+  <g fill="#B3261E" font-family="Young Serif, serif" font-size="110">
+    <text x="72" y="360" data-bg="#1D1A2B" data-use="large_text">Last refill</text>
+    <text x="72" y="490" data-bg="#1D1A2B" data-use="large_text">day of the year</text>
+  </g>
+  <text x="72" y="580" fill="#FBF8F2" font-family="Work Sans, sans-serif" font-size="36" data-bg="#1D1A2B" data-use="text">Open until 4 on Thursday 31 December.</text>
+  <g transform="translate(56 950) scale(0.8)" fill="#FBF8F2">
+    <rect x="45" y="30" width="4" height="54" rx="2"/>
+    <ellipse cx="47" cy="22" rx="7" ry="9"/>
+    <ellipse cx="37" cy="40" rx="8" ry="7"/>
+    <ellipse cx="57" cy="40" rx="8" ry="7"/>
+    <ellipse cx="35" cy="58" rx="9" ry="7"/>
+    <ellipse cx="59" cy="58" rx="9" ry="7"/>
+    <text x="84" y="62" font-family="Young Serif, serif" font-size="40" data-bg="#1D1A2B" data-use="text">Larkspur</text>
+  </g>
+</svg>

@@ -1,0 +1,10 @@
+# Read back from design.svg by hand (Phase 7 reads values from the file).
+pattern: website-hero
+size: 390x700
+colors: ["#FBF8F2", "#1D1A2B", "#4A3B8F", "#F4B942"]
+pairs:
+  - {foreground: "#1D1A2B", background: "#FBF8F2", use: large_text}   # headline
+  - {foreground: "#1D1A2B", background: "#FBF8F2", use: text}         # promise
+  - {foreground: "#FBF8F2", background: "#4A3B8F", use: text}         # button label
+  - {foreground: "#4A3B8F", background: "#FBF8F2", use: text}         # wordmark
+fonts: ["Young Serif", "Work Sans"]

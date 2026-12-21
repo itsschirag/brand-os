@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1080" width="1080" height="1080">
+  <title>Larkspur offer post for refill week that names no offer and no next step</title>
+  <rect width="1080" height="1080" fill="#4A3B8F"/>
+  <g fill="#FBF8F2" font-family="Young Serif, serif" font-size="104">
+    <text x="72" y="250" data-bg="#4A3B8F" data-use="large_text">Refill week</text>
+    <text x="72" y="370" data-bg="#4A3B8F" data-use="large_text">is here</text>
+  </g>
+  <g fill="#FBF8F2" font-family="Work Sans, sans-serif" font-size="36">
+    <text x="72" y="460" data-bg="#4A3B8F" data-use="text">Come and see what is new</text>
+    <text x="72" y="510" data-bg="#4A3B8F" data-use="text">on the counter this week.</text>
+  </g>
+  <!-- a row of refilled bottles, one with a glow label -->
+  <g fill="none" stroke="#FBF8F2" stroke-width="8" stroke-linejoin="round">
+    <path d="M460 640 h60 v30 l24 34 v190 h-108 v-190 l24 -34 z"/>
+    <path d="M620 610 h70 v36 l28 38 v210 h-126 v-210 l28 -38 z"/>
+    <path d="M800 650 h56 v28 l22 32 v184 h-100 v-184 l22 -32 z"/>
+  </g>
+  <rect x="610" y="760" width="90" height="70" rx="8" fill="#F4B942"/>
+  <g transform="translate(56 950) scale(0.8)" fill="#FBF8F2">
+    <rect x="45" y="30" width="4" height="54" rx="2"/>
+    <ellipse cx="47" cy="22" rx="7" ry="9"/>
+    <ellipse cx="37" cy="40" rx="8" ry="7"/>
+    <ellipse cx="57" cy="40" rx="8" ry="7"/>
+    <ellipse cx="35" cy="58" rx="9" ry="7"/>
+    <ellipse cx="59" cy="58" rx="9" ry="7"/>
+    <text x="84" y="62" font-family="Young Serif, serif" font-size="40" data-bg="#4A3B8F" data-use="text">Larkspur</text>
+  </g>
+</svg>

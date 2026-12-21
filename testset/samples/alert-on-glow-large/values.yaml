@@ -1,0 +1,9 @@
+# Read back from design.svg by hand (Phase 7 reads values from the file). A counter sign: no pattern covers it.
+engine: advertising
+stage: launch
+size: 800x1000
+colors: ["#F4B942", "#1D1A2B"]
+pairs:
+  - {foreground: "#B3261E", background: "#F4B942", use: large_text}   # "Sold out"
+  - {foreground: "#1D1A2B", background: "#F4B942", use: text}         # small lines and wordmark
+fonts: ["Young Serif", "Work Sans"]
