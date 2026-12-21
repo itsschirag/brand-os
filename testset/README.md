@@ -1,7 +1,7 @@
 # Review test set
 
-Ten sample designs (FR-T1-04) for one invented company, each with the result a careful person expects, and a script that runs
-the Brand OS review on every sample and compares. A change to rules, checks or the review that makes results worse
+Sixteen sample designs for one invented company (the ten of FR-T1-04 and six that pin check boundaries), each with
+the result a careful person expects, and a script that runs the Brand OS review on every sample and compares. A change to rules, checks or the review that makes results worse
 shows up here. Phase 3 (the AI reviewer) is measured against the same set.
 
 Run it from the repo root:
@@ -12,9 +12,19 @@ Run it from the repo root:
 .venv/bin/python scripts/run_testset.py --quiet      # one line, plus any mismatches (the `testset` gate)
 ```
 
-Exit 0 when every code and routing expectation holds, 1 when any does not, 2 when the set itself is broken (a missing
-file, a schema error, a rule id that does not exist, values the review refuses). There is no score: the report counts
-matches per kind and lists each mismatch.
+Exit codes:
+
+- 0: every code and routing expectation holds.
+- 1: a mismatch. An expectation does not hold, or Brand OS refused a sample's values (a `BrandError` from the
+  review, reported as "Brand OS refused the values").
+- 2: bad input. The set itself is broken: a missing file, invalid YAML, a schema error or a rule id that does not exist.
+- 3: an unexpected error. The last line of its traceback is printed.
+
+The build and every review run with no `BRANDOS_*` variable set, so the machine's settings cannot change the result.
+There is no score: the report counts matches per kind and lists each mismatch.
+
+`tests/test_testset_mutants.py` plants known Brand OS bugs in a copy of `brandos/` (and drops the runner's inputs one
+at a time) and checks that the set fails for each.
 
 ## The sample company
 
@@ -36,15 +46,24 @@ the rivals, their examples and the logo go through the person-only writers, and 
 `samples/<id>/` holds:
 
 - `design.svg`: the design, a real drawing that looks like what the sample claims.
-- `values.yaml`: what an agent would read back from the design tool: `pattern`, `colors`, `pairs`, `fonts`, `size`.
-  Typed by hand from the SVG for now (Phase 7 reads them from the file); `tests/test_testset.py` checks the size,
-  colours and fonts against the drawing.
+  Each `<text>` declares, on itself or a parent group, the colour it sits on (`data-bg`) and its use (`data-use`:
+  `text` or `large_text`). Colours are `#rrggbb` or `none` only; `style`, `<style>`, gradients, `rgb()`, named colours,
+  images and opacity under 1 are refused, so the test below can read every colour.
+- `values.yaml`: what an agent would read back from the design tool: `pattern`, `colors`, `pairs`, `fonts`, `size`,
+  and optionally `stage` and `engine`, which are passed to the review. `colors` lists every shape and background
+  colour; a colour used only for text may be carried by its pair alone, as a design tool reports text colours with
+  the text. Typed by hand from the SVG for now (Phase 7 reads them from the file); `tests/test_testset.py` checks the
+  size, colours, pairs and fonts against the drawing.
 - `expected.yaml`: the expected result (schema in `expected.py`):
   - `code`: `passed` (the review's `passed_code_checks`), `present` (each `{rule, severity}` that must appear in the
     code findings) and `absent` (rule ids with no code finding at all). Checked exactly.
-  - `judgement`: `route` (rule ids that must reach a judge, in `judge_now` or `for_people`), `verdict` (`on_brand`,
-    `off_brand`, `needs_changes` or `new_direction`) and `why`. Today only the routing is checked; the verdict is kept
-    for the Phase 3 reviewer to be scored against.
+  - `judgement`: checked on routing today; the verdict is kept for the Phase 3 reviewer to be scored against.
+    - `route`: rule ids that must reach a judge, in `judge_now` or `for_people`.
+    - `not_routed`: rule ids that must not, because they belong to another stage or engine.
+    - `pattern_rules`: the pattern's AI rules, which must come back in `judge_now` marked `pattern_rule`.
+    - `for_people_first`: rules a person must see first (must-pass human rules and the pattern's human rules), which
+      must be in `for_people.first`.
+    - `verdict` (`on_brand`, `off_brand`, `needs_changes` or `new_direction`) and `why`.
   - `source`: who wrote the expectation and when.
 
 ## Writing an expectation

@@ -2,24 +2,40 @@
 """Run the review on every test set sample and compare it with the expected result (FR-T1-06).
 
 Builds the sample company in a temp folder, runs brandos.review.review on each sample's values.yaml and compares the
-result with its expected.yaml. Code expectations must match exactly; judgement expectations must at least be routed
-to judging (judge_now or for_people). The verdicts are only recorded: Phase 3 scores them. No score is given; the
+result with its expected.yaml. Code expectations must match exactly. Judgement expectations are checked on routing:
+the rules that must reach a judge, the rules that must not, the pattern's AI rules marked pattern_rule in judge_now,
+and the rules a person must see first. The verdicts are only recorded: Phase 3 scores them. No score is given; the
 report counts matches per kind and lists every mismatch (BR-T1-02).
 
 Run: .venv/bin/python scripts/run_testset.py [--format md|json] [--quiet] [--samples DIR]
 The `testset` gate runs it with --quiet (FR-T1-08).
-Exit 0 when every code and routing expectation holds, 1 when any does not, 2 on bad input.
+
+Exit codes:
+  0  every code and routing expectation holds
+  1  a mismatch: an expectation does not hold, or Brand OS refused a sample's values (a BrandError from the review)
+  2  bad input: the set itself is broken (a missing file, invalid YAML, a schema error, an unknown rule id)
+  3  an unexpected error; the last line of its traceback is printed
+
+The build and every review run with no BRANDOS_* variable set, so the machine's settings cannot change the result.
 """
 import argparse
 import json
+import os
 import sys
 import tempfile
+import traceback
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
-if str(ROOT) not in sys.path:  # this checkout's brandos and testset, not an installed copy
-    sys.path.insert(0, str(ROOT))
+if __name__ == "__main__":  # a run of its own: clear the machine's settings before brandos reads any at import
+    for _name in [n for n in os.environ if n.startswith("BRANDOS_")]:
+        del os.environ[_name]
+if str(ROOT) in sys.path:
+    sys.path.remove(str(ROOT))
+sys.path.insert(0, str(ROOT))  # this checkout's brandos and testset, never an installed copy
 
 import yaml  # noqa: E402
 from pydantic import ValidationError  # noqa: E402
@@ -87,6 +103,16 @@ def code_mismatches(result: dict[str, Any], expected: Expected) -> list[str]:
     return out
 
 
+@contextmanager
+def no_brandos_env() -> Iterator[None]:
+    """Run without any BRANDOS_* variable, restoring them afterwards (audit finding 7)."""
+    saved = {n: os.environ.pop(n) for n in [n for n in os.environ if n.startswith("BRANDOS_")]}
+    try:
+        yield
+    finally:
+        os.environ.update(saved)
+
+
 def routed(result: dict[str, Any]) -> set[str]:
     """The rule ids the review leaves to a judge: AI rules to judge now, and rules for people."""
     people = result["for_people"]
@@ -94,14 +120,28 @@ def routed(result: dict[str, Any]) -> set[str]:
 
 
 def routing_mismatches(result: dict[str, Any], expected: Expected) -> list[str]:
-    sent = routed(result)
-    return [f"{rule} is not routed to judging" for rule in expected.judgement.route if rule not in sent]
+    """Every way the review's routing differs from the judgement expectation."""
+    want, sent = expected.judgement, routed(result)
+    out = [f"{rule} is not routed to judging" for rule in want.route if rule not in sent]
+    out += [f"{rule} is routed to judging but belongs to another stage or engine" for rule in want.not_routed if rule in sent]
+    marked = {r["id"] for r in result["judge_now"] if r["pattern_rule"]}
+    out += [f"{rule} is not in judge_now as a pattern rule" for rule in want.pattern_rules if rule not in marked]
+    first = {r["id"] for r in result["for_people"]["first"]}
+    out += [f"{rule} is not in for_people.first" for rule in want.for_people_first if rule not in first]
+    return out
+
+
+def _refused(expected: Expected, error: BrandError) -> dict[str, Any]:
+    """A row for a sample whose values Brand OS refused: a mismatch, since every sample's values are meant to be read."""
+    message = f"Brand OS refused the values: {error}"
+    return {"id": expected.id, "code_match": False, "routed": False, "mismatches": {"code": [message], "routing": []},
+            "expected_verdict": expected.judgement.verdict, "why": expected.judgement.why}
 
 
 def run(folder: Path = SAMPLES) -> dict[str, Any]:
     """Build the company, review every sample and compare. Raises BadInput when the set cannot be run."""
     samples = load_samples(folder)
-    with tempfile.TemporaryDirectory(prefix="brandos-testset-") as tmp:
+    with no_brandos_env(), tempfile.TemporaryDirectory(prefix="brandos-testset-") as tmp:
         target = Path(tmp) / "larkspur-brand"
         target.mkdir()
         try:
@@ -113,9 +153,10 @@ def run(folder: Path = SAMPLES) -> dict[str, Any]:
         for values, expected in samples:
             try:
                 result = review(store, company.BRAND, pattern=values.pattern, colors=values.colors, pairs=values.pairs,
-                                fonts=values.fonts, size=values.size)
-            except (BrandError, ValueError) as e:
-                raise BadInput(f"sample {expected.id}: the review refused its values: {e}") from None
+                                fonts=values.fonts, size=values.size, engine=values.engine, stage=values.stage)
+            except BrandError as e:
+                rows.append(_refused(expected, e))
+                continue
             code, routing = code_mismatches(result, expected), routing_mismatches(result, expected)
             rows.append({"id": expected.id, "code_match": not code, "routed": not routing,
                          "mismatches": {"code": code, "routing": routing},
@@ -161,6 +202,10 @@ def main(argv: list[str] | None = None) -> int:
     except BadInput as e:
         print(f"bad input: {e}", file=sys.stderr)
         return 2
+    except Exception as e:  # noqa: BLE001 - any other failure is reported as exit 3, never as a pass or a mismatch
+        frame = traceback.extract_tb(e.__traceback__)[-1]
+        print(f"unexpected error: {type(e).__name__}: {e} (at {frame.filename}:{frame.lineno} in {frame.name})", file=sys.stderr)
+        return 3
     passed = ok(report)
     if args.format == "json":
         print(json.dumps(report, indent=2))

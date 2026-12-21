@@ -2,7 +2,7 @@
 # text colours come with the text, as pairs, so the mint is in a pair only.
 pattern: social-post
 size: 1080x1080
-colors: ["#4A3B8F", "#F4B942"]   # background, badge
+colors: ["#4A3B8F", "#F4B942", "#FBF8F2"]   # background, badge, the wordmark's flower
 pairs:
   - {foreground: "#1D1A2B", background: "#F4B942", use: text}         # "Tip" badge
   - {foreground: "#FBF8F2", background: "#4A3B8F", use: large_text}   # headline
