@@ -19,7 +19,7 @@ from pathlib import Path
 import pytest
 
 PROJECT = Path(__file__).resolve().parent.parent
-CHECKS, REVIEW, RUNNER = "brandos/checks.py", "brandos/review.py", "scripts/run_testset.py"
+CHECKS, REVIEW, MODELS, RUNNER = "brandos/checks.py", "brandos/review.py", "brandos/models.py", "scripts/run_testset.py"
 LINKED = ("rules", "art", "studio", "builder", "brands", "testset", "pyproject.toml")  # read only; never changed
 
 MUTANTS = {
@@ -48,6 +48,12 @@ MUTANTS = {
                                  "    used = dict.fromkeys([normalize(c) for c in colors])\n    for value in used:\n        if value in approved:"),
     "passed-ignores-contrast-errors": (REVIEW, '"passed_code_checks": not any(f.severity == "error" for f in findings),',
                                        '"passed_code_checks": not any(f.severity == "error" and f.rule != "readable-contrast" for f in findings),'),
+    # the contrast limits themselves: ContrastLimits' defaults are the limits the review applies (CEO plants)
+    "text-limit-4.0": (MODELS, "    text: float = Field(default=4.5, ge=1, le=21)", "    text: float = Field(default=4.0, ge=1, le=21)"),
+    "large-text-limit-2.0": (MODELS, "    large_text: float = Field(default=3.0, ge=1, le=21)",
+                             "    large_text: float = Field(default=2.0, ge=1, le=21)"),
+    "ui-limit-1.0": (MODELS, "    ui: float = Field(default=3.0, ge=1, le=21)", "    ui: float = Field(default=1.0, ge=1, le=21)"),
+    "ui-limit-4.0": (MODELS, "    ui: float = Field(default=3.0, ge=1, le=21)", "    ui: float = Field(default=4.0, ge=1, le=21)"),  # the passing side
     # the runner's own inputs: a value the runner stops passing must not go unnoticed
     "runner-drops-colors": (RUNNER, "colors=values.colors,", "colors=[],"),
     "runner-drops-pairs": (RUNNER, "pairs=values.pairs,", "pairs=[],"),

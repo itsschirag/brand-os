@@ -23,7 +23,8 @@ PLAN_SAMPLES = {"on-brand-post-a", "on-brand-post-b", "unapproved-font", "approv
                 "off-brand-agency-campaign", "new-excellent-direction", "two-approved-differ-a", "two-approved-differ-b",
                 "looks-like-a-rival", "weaker-than-a-rival"}  # FR-T1-04, PLAN item 13
 AUDIT_SAMPLES = {"alert-on-glow-large", "alert-on-glow-small-text", "unapproved-colour-on-shape",
-                 "unapproved-colour-in-text-only", "alert-in-social-post", "font-case-variant"}  # Phase 1 audit, findings 2-4
+                 "unapproved-colour-in-text-only", "alert-in-social-post", "font-case-variant",  # Phase 1 audit, findings 2-4
+                 "grey-fine-print", "alert-on-ink-headline", "ui-faint-input-border", "ui-alert-icon-on-glow"}  # contrast limits
 ALL_SAMPLES = PLAN_SAMPLES | AUDIT_SAMPLES
 N = len(ALL_SAMPLES)
 SVG = "{http://www.w3.org/2000/svg}"
@@ -245,14 +246,15 @@ def read_svg(text: str) -> dict:
     """What a design SVG says, in the terms of values.yaml: size, shape colours, every colour, text pairs and fonts.
 
     Each <text> declares the background it sits on and its use (data-bg, data-use, on it or a parent group); its own
-    fill is the foreground. Forms this reader cannot follow are refused (UNREADABLE), so nothing is missed silently.
+    fill is the foreground. A shape marked data-use="ui" (a field edge, an icon) is a ui pair: its stroke, or its fill
+    when it has no stroke, on its data-bg. Forms this reader cannot follow are refused (UNREADABLE), so nothing is missed silently.
     """
     for pattern, what in UNREADABLE:
         if found := pattern.search(text):
             raise ValueError(f"the SVG uses {what}: {found.group(0).strip()}")
     root = ET.fromstring(text)
     _, _, width, height = root.get("viewBox").split()
-    shapes, every, pairs, fonts = set(), set(), set(), set()
+    shapes, pairs, fonts = set(), set(), set()
 
     def walk(element, inherited):
         here = {**inherited, **{k: element.get(k) for k in INHERITED if element.get(k) is not None}}
@@ -260,10 +262,15 @@ def read_svg(text: str) -> dict:
         if tag in SHAPES:
             painted = {here.get("fill", "#000000"), here.get("stroke", "none")} - {"none"}
             shapes.update(c.upper() for c in painted)
+            if element.get("data-use") == "ui":
+                stroke = here.get("stroke", "none")
+                assert element.get("data-bg"), "a ui shape has no data-bg"
+                pairs.add(((stroke if stroke != "none" else here.get("fill", "#000000")).upper(), element.get("data-bg").upper(), "ui"))
         if tag == "text":
             for key in ("fill", "data-bg", "data-use", "font-family", "font-size"):
                 assert here.get(key), f"text {element.text!r} has no {key}"
             fg, bg, use = here["fill"].upper(), here["data-bg"].upper(), here["data-use"]
+            assert use in ("text", "large_text"), f"text {element.text!r} has use {use}"
             size = float(here["font-size"])
             bold = here.get("font-weight", "400") in ("bold", "600", "700", "800", "900")
             assert use == "text" or size >= 24 or (bold and size >= 18.66), f"text {element.text!r} is too small for {use}"

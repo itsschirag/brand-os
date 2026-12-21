@@ -1,6 +1,6 @@
 # Review test set
 
-Sixteen sample designs for one invented company (the ten of FR-T1-04 and six that pin check boundaries), each with
+Twenty sample designs for one invented company (the ten of FR-T1-04 and ten that pin check boundaries), each with
 the result a careful person expects, and a script that runs the Brand OS review on every sample and compares. A change to rules, checks or the review that makes results worse
 shows up here. Phase 3 (the AI reviewer) is measured against the same set.
 
@@ -47,7 +47,8 @@ the rivals, their examples and the logo go through the person-only writers, and 
 
 - `design.svg`: the design, a real drawing that looks like what the sample claims.
   Each `<text>` declares, on itself or a parent group, the colour it sits on (`data-bg`) and its use (`data-use`:
-  `text` or `large_text`). Colours are `#rrggbb` or `none` only; `style`, `<style>`, gradients, `rgb()`, named colours,
+  `text` or `large_text`). A shape that is a ui part (a field edge, an icon) carries `data-use="ui"` and its own
+  `data-bg`; its stroke, or its fill when it has none, is the foreground. Colours are `#rrggbb` or `none` only; `style`, `<style>`, gradients, `rgb()`, named colours,
   images and opacity under 1 are refused, so the test below can read every colour.
 - `values.yaml`: what an agent would read back from the design tool: `pattern`, `colors`, `pairs`, `fonts`, `size`,
   and optionally `stage` and `engine`, which are passed to the review. `colors` lists every shape and background
