@@ -555,9 +555,13 @@ def test_an_exception_added_or_ended_by_someone_manage_by_does_not_allow_is_an_e
     assert f.rule == "not-allowed" and f.message.startswith("projects/spring/exceptions.yaml end of e1:")
 
 
-def test_a_revision_by_someone_neither_lead_nor_team_is_an_error():
+def test_a_revision_by_someone_not_on_the_team_today_is_only_a_warning():
+    """Team membership has no history: maya may have been on the team when r1 was made."""
     f = only(check_submission([revision(by="maya")], sub=SUB.model_copy(update={"submitted_by": "maya"})))
-    assert (f.severity, f.rule) == ("error", "not-allowed") and "maya" in f.message
+    assert (f.severity, f.rule) == ("warning", "not-allowed")
+    assert f.message.endswith("'maya' is not on the team today; they may have been when r1 was made")
+    f = only(check_submission([revision(by="zed")], sub=SUB.model_copy(update={"submitted_by": "zed"}))[1:])
+    assert (f.severity, f.rule) == ("error", "unknown-person")      # not in company.yaml at all stays an error
     assert check_submission([revision(by="chirag")], sub=SUB.model_copy(update={"submitted_by": "chirag"})) == []
 
 

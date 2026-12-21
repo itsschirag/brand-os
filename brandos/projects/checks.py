@@ -243,8 +243,9 @@ def _check_revisions(folder: str, submission: Submission, revisions: list[Revisi
         if f := _unknown(company, revision.submitted_by, where, "submitter"):
             out.append(f)
         elif not _may_submit(revision.submitted_by, project):
-            out.append(_error(NOT_ALLOWED, f"{where}: '{revision.submitted_by}' is neither the lead of project "
-                                           f"{project.id} nor on its team, so may not submit to it"))
+            # Team membership has no history (as OQ-P2-15 for roles): today's team is a hint, not proof.
+            out.append(_warning(NOT_ALLOWED, f"{where}: '{revision.submitted_by}' is not on the team today; they may "
+                                             f"have been when {revision.id} was made"))
         on_disk = hashes.get(revision.id, {})
         for file in revision.files:
             path = f"{folder}/{revision.id}/{file.name}"
