@@ -29,3 +29,8 @@
 11. CLOSED (2026-12-21): CR-15 fixed policy.exception_problem, and Store._merged_patterns refuses a pattern id held by both a sub-brand and its parent, so the case cannot arise from the chain. (was: lane B audit F8) `policy.exception_problem` keeps the last pattern for a repeated id. If a
     sub-brand's resolved pattern list can hold a child and a parent pattern with the same id, a locked child could be
     read as the parent's flexible one. Check how inherit.py resolves pattern ids before Phase 2 ships.
+12. (2026-12-22, low) brandos/service.py keeps its own copy of review._sourced (lane E audit F7). CR-18 (PROPOSED) asks
+    to make it public as review.sourced_patterns and allow the import in tests/test_p2_waist.py. The copies agree
+    today; tests/test_p2_integration.py checks review vs store, not service. Decide CR-18 at the start of Phase 3.
+13. (2026-12-22, low) validate: when both project.yaml and history.yaml of a project are unreadable, its submissions
+    cannot be content-checked (check_submission needs a Project). Both file errors are reported and exit is 1.

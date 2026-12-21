@@ -2,7 +2,7 @@
 
 | What | Where |
 |---|---|
-| Spec | `company/specs/spec-phase2-projects.md` (Part 1 FR-P2-01..21, BR-P2-01..07; Part 2 waist, lanes, waves) |
+| Spec | `company/specs/shipped/spec-phase2-projects.md` (Part 1 FR-P2-01..21, BR-P2-01..07; Part 2 waist, lanes, waves) |
 | Brief | `company/briefs/brief-p2-waist.md`; lane briefs `brief-p2-lane-a..e.md` (CEO writes them) |
 | Decisions | ADR-012 (layout), 013 (append-only), 014 (derived state), 015 (ids, clone merges), 016 (file copy), 017 (one kernel entry on a named revision, who may act), 018 (basis and staleness), 019 (references), 020 (exceptions), 021 (this package), 022 (stored review), 023 (connector surface), 024 (who may manage) |
 | Contracts | `brandos/models.py` (persisted shapes, "Phase 2" section), `brandos/projects/contracts.py` (transition table, who may act and manage, staleness fields, DTOs; frozen) |

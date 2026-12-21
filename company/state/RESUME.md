@@ -30,12 +30,17 @@
   SHIP-WITH-FIXES and fixes verified by the CEO (own plants plus the auditors' attack scripts). CR-14
   (check_submission takes project), CR-15 (locked pattern wins on a shared id). 44 golden tests unmarked: 63 pass,
   13 pending need lane E.
-- **Now: Phase 2 integration gate + Wave 2**, in parallel: p2-integ (tests/test_p2_kernel_mutants.py m01-m33 on
-  merged code; tests/test_p2_integration.py review vs store pattern lists) and p2-lane-e (CLI, 6 MCP tools, service,
-  docs, skill, 0.5.0; CR-16). Then: unmark the last 13 golden tests, wire trace-p2 and golden-p2, ship the spec.
-  Defaults: decider differs from any revision's submitter (OQ-P2-01); no exceptions on must-pass rules or locked
-  patterns; decider_role recorded, a changed role only warns (OQ-P2-15); an old revision's submitter no longer on
-  the team only warns; the memory repair also requires today's role to match.
+- **Phase 2 projects and submissions SHIPPED (2026-12-22).** p2-integ merged (b3f771e). Lane E (CLI project /
+  submit / submission / exception commands, 6 MCP tools to 42, service.py, docs, skills/projects, AGENTS section,
+  0.5.0; CR-16, CR-17) audited SHIP-WITH-FIXES: HIGH leak of hidden projects through stored reviews, validate
+  skipping submissions of a project with one bad file, submit_work copying files from brands/, migrate stopping on
+  one bad file, unknown --as listing everyone, --out through a hard link. All fixed with tests; CEO reran the
+  auditor's attack scripts (no leak, copy refused). F7 deferred to CR-18 (WORRIES 12). 13 golden tests unmarked;
+  BR-P2-06 test added (tests/test_p2_stays_local.py); gates trace-p2 and golden-p2 wired. Spec and briefs in
+  shipped/. Defaults kept: decider differs from any revision's submitter (OQ-P2-01); no exceptions on must-pass rules
+  or locked patterns; decider_role recorded, a changed role only warns (OQ-P2-15).
+- **Next:** Phase 3 per docs/PLAN.md. Open: CR-18; WORRIES 9 (rival colours in designs), 10 (book contrast uses
+  fixed WCAG); main not pushed to origin (owner step).
 - CEO decisions in Phase 0.5 (owner may veto): the name typed at init counts as approved; a sub-brand cannot clear an
   inherited list; staleness reads only the brand's own decisions; check_logo fails closed; a kept lead gets no change.
 - Owner question open: may a brand with no approvals yet be fully editable? Default no (agent cites the person's answers

@@ -2,7 +2,7 @@
 
 | What | Where |
 |---|---|
-| Spec | `company/specs/spec-wave1-phase0.md` (FR-P0-01, 02, 10 MCP side; BR-P0-01, 02); `company/specs/spec-phase05-brand-builder.md` (FR-BB-14, 15; BR-BB-01); `company/specs/spec-phase2-projects.md` (FR-P2-02, 04, 05, 10, 11, 14, 17, 20, 21 surface side; BR-P2-01, 06, 07) |
+| Spec | `company/specs/spec-wave1-phase0.md` (FR-P0-01, 02, 10 MCP side; BR-P0-01, 02); `company/specs/spec-phase05-brand-builder.md` (FR-BB-14, 15; BR-BB-01); `company/specs/shipped/spec-phase2-projects.md` (FR-P2-02, 04, 05, 10, 11, 14, 17, 20, 21 surface side; BR-P2-01, 06, 07) |
 | Brief | `company/briefs/brief-wave1-lane-a.md`; `company/briefs/brief-bb-lane-e.md`; `company/briefs/brief-p2-lane-e.md` |
 | Decisions | ADR-001 (split by module), ADR-003 (plugin finds brands from the project folder), ADR-005 (config on every check), ADR-016 (file copy, OQ-P2-12), ADR-017 (a decision names the revision typed), ADR-023 (connectors read projects and submit work only) |
 | Contracts | `brandos/store.py` (`Store`, `core`, `lineage`, `config`), `brandos/review.py` (`review`), `brandos/checks.py` |

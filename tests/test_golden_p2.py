@@ -437,7 +437,6 @@ def test_a_sub_brand_project_reads_the_resolved_brand(repo, tmp_path):
 
 # --- FR-P2-04, BR-P2-07: brief and access ---------------------------------------------------------------------
 
-@pending("A", "C", "E")
 def test_the_brief_holds_the_goal_the_patterns_and_approved_work(repo, tmp_path):
     from brandos import service
     _, store = repo
@@ -448,7 +447,6 @@ def test_the_brief_holds_the_goal_the_patterns_and_approved_work(repo, tmp_path)
     assert "Launch the spring lamp" in text and "social-post" in text and "The reference look" in text
 
 
-@pending("A", "B", "E")
 def test_a_freelancer_sees_only_assigned_projects(repo):
     from brandos import service
     _, store = repo
@@ -469,7 +467,6 @@ class Terminal(io.StringIO):
         return True
 
 
-@pending("A", "B", "C", "E")
 def test_the_cli_decision_needs_a_terminal_and_the_typed_path(repo, tmp_path, monkeypatch):
     from brandos import cli
     root, store = repo
@@ -487,7 +484,6 @@ def test_the_cli_decision_needs_a_terminal_and_the_typed_path(repo, tmp_path, mo
     assert store.submission_decisions("acme", "spring", "s1")[0].outcome == "approved" and store.memory("acme")
 
 
-@pending("A", "B", "C", "E")
 def test_validate_flags_an_edited_submission_file(repo, tmp_path, monkeypatch, capsys):
     from brandos import cli
     root, store = repo
@@ -591,7 +587,6 @@ def test_a_hand_written_must_pass_exception_is_never_applied(repo, tmp_path):
     assert [line.split(":")[0] for line in stored.exceptions_not_applied] == ["exception e1 not applied"]
 
 
-@pending("A", "B", "C", "E")
 def test_validate_reports_a_must_pass_exception(repo, monkeypatch, capsys):
     from brandos import cli
     root, store = repo
@@ -754,7 +749,6 @@ def test_m29_an_any_pattern_exception_never_loosens_a_locked_reviewed_pattern(re
     assert stored.exceptions_not_applied[0].startswith(f"exception {e.id} not applied")
 
 
-@pending("A", "B", "C", "E")
 def test_validate_reports_clone_merge_duplicates_with_a_fix(repo, tmp_path, monkeypatch, capsys):
     from brandos import cli
     root, store = repo
@@ -770,7 +764,6 @@ def test_validate_reports_clone_merge_duplicates_with_a_fix(repo, tmp_path, monk
     assert "s1" in out and "remove" in out
 
 
-@pending("A", "B", "C", "E")
 @pytest.mark.parametrize(("by", "role"), [("priya", "founder"), ("maya", None), ("maya", "designer")],
                          ids=["own work", "no role recorded", "not a decider role"])
 def test_validate_rechecks_who_decided(repo, tmp_path, monkeypatch, capsys, by, role):
@@ -792,7 +785,6 @@ def test_validate_rechecks_who_decided(repo, tmp_path, monkeypatch, capsys, by, 
     assert cli.main(["validate"]) == 1 and by in capsys.readouterr().out
 
 
-@pending("A", "B", "C", "E")
 def test_validate_only_warns_when_a_valid_deciders_role_changed_since(repo, tmp_path, monkeypatch, capsys):
     """OQ-P2-15: maya decided as brand-manager; company.yaml now says designer. A warning, not an error."""
     from brandos import cli
@@ -927,7 +919,6 @@ def test_staging_is_outside_every_record_tree(repo, tmp_path, monkeypatch):
     assert not any(staging.iterdir())
 
 
-@pending("E")
 def test_init_ignores_the_staging_folder(tmp_path):
     root = tmp_path / "new"
     (root / ".git").mkdir(parents=True)
@@ -954,7 +945,6 @@ P1_TOOLS = {   # the 36 served before Phase 2 (tests/test_adapters.py)
 ALL_TOOLS = P1_TOOLS | P2_TOOLS
 
 
-@pending("E")
 def test_mcp_adds_five_read_tools_and_submit_work(repo):
     tree = ast.parse((PROJECT / "brandos" / "adapters" / "mcp.py").read_text(encoding="utf-8"))
     tools = {}
@@ -967,7 +957,6 @@ def test_mcp_adds_five_read_tools_and_submit_work(repo):
     assert {t for t in P2_TOOLS if tools[t]} == {"submit_work"}
 
 
-@pending("A", "B", "C", "E")
 def test_submit_work_and_the_cli_store_the_same_kind_of_record(repo, tmp_path, monkeypatch):
     from brandos import service
     root, store = repo
