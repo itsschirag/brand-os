@@ -6,3 +6,62 @@
 2026-12-19T14:21:02Z | guard_commit | BLOCK | git commit | commit on protected branch (wave1-lane-a, wave1-lane-b, wave1-lane-c)
 2026-12-19T14:23:42Z | guard_frozen | BLOCK | company/adr/ADR-005-config-seam.md | accepted ADR
 2026-12-19T14:43:03Z | guard_commit | BLOCK | git commit | commit on protected branch
+2026-12-19T15:19:19Z | trace_check | INFO | 0 orphans | total=19
+2026-12-19T15:38:20Z | guard_commit | BLOCK | git commit | commit on protected branch
+2026-12-19T15:47:07Z | guard_commit | BLOCK | git commit | commit on protected branch
+2026-12-19T16:20:39Z | guard_commit | BLOCK | git commit | undeclared frozen-surface: tests/fixtures/bb/kids/decisions.yaml, tests/fixtures/bb/records/kids/core.yaml, tests/fixtures/bb/records/kids/decisions.yaml, tests/fixtures/bb/records/kids/history/core-0.1.yaml, tests/fixtures/bb/records/kids/history/core-0.2.yaml, tests/fixtures/bb/records/kids/history/core-0.3.yaml, tests/fixtures/bb/records/kids/proposals/p0001.yaml, tests/fixtures/bb/records/kids/proposals/p0002.yaml, tests/fixtures/bb/records/kids/proposals/p0003.yaml, tests/fixtures/bb/records/sample/core.yaml, tests/fixtures/bb/records/sample/decisions.yaml, tests/fixtures/bb/records/sample/history/core-1.0.yaml, tests/fixtures/bb/records/sample/history/core-1.1.yaml, tests/fixtures/bb/records/sample/history/core-2.0.yaml, tests/fixtures/bb/records/sample/history/core-2.1.yaml, tests/fixtures/bb/records/sample/history/core-2.2.yaml, tests/fixtures/bb/records/sample/proposals/p0001.yaml, tests/fixtures/bb/records/sample/proposals/p0002.yaml, tests/fixtures/bb/records/sample/proposals/p0003.yaml, tests/fixtures/bb/records/sample/proposals/p0004.yaml, tests/fixtures/bb/records/sample/proposals/p0005.yaml, tests/fixtures/bb/records/sample/proposals/p0006.yaml, tests/fixtures/bb/sample/decisions.yaml, tests/fixtures/bb/scenario.py, tests/fixtures/bb/start/kids/core.yaml, tests/fixtures/bb/start/sample/core.yaml
+2026-12-19T16:23:11Z | trace_check | INFO | 0 orphans | total=19
+2026-12-19T16:23:37Z | trace_check | INFO | 0 orphans | total=19
+2026-12-19T16:24:58Z | guard_commit | BLOCK | git commit | commit on protected branch (bb-lane-a, bb-lane-b, bb-lane-c and 1 more)
+2026-12-19T16:24:58Z | guard_commit | BLOCK | git commit | commit on protected branch (bb-lane-a, bb-lane-b, bb-lane-c and 1 more)
+2026-12-19T16:24:59Z | guard_commit | BLOCK | git commit | commit on protected branch (bb-lane-a, bb-lane-b, bb-lane-c and 1 more)
+2026-12-19T16:25:01Z | guard_commit | BLOCK | git commit | commit on protected branch (bb-lane-a, bb-lane-b, bb-lane-c and 1 more)
+2026-12-19T16:27:40Z | guard_spec | BLOCK | brandos/store.py | no usable brief (bb-lane-b, bb-lane-c, bb-lane-d)
+2026-12-19T16:27:57Z | guard_spec | BLOCK | brandos/builder/rivals.py | no usable brief (bb-lane-a, bb-lane-b, bb-lane-c)
+2026-12-19T16:28:43Z | guard_spec | BLOCK | brandos/builder/names.py | no usable brief (bb-lane-a, bb-lane-c, bb-lane-d)
+2026-12-19T16:29:43Z | guard_spec | BLOCK | brandos/builder/palettes.py | no usable brief (bb-lane-a, bb-lane-b, bb-lane-d)
+2026-12-19T16:33:31Z | guard_tests | GRANT | tests/test_builder_palettes.py | test scope open (bb-lane-a)
+2026-12-19T16:33:34Z | no_slop | BLOCK | tests/test_builder_text.py | slop tells: 1
+2026-12-19T17:55:12Z | trace_check | INFO | 0 orphans | total=19
+2026-12-19T18:00:05Z | trace_check | INFO | 0 orphans | total=19
+2026-12-19T16:32:30Z | trace_check | INFO | 0 orphans | total=19
+2026-12-19T16:38:05Z | trace_check | INFO | 0 orphans | total=19
+2026-12-19T17:54:27Z | trace_check | INFO | 0 orphans | total=19
+2026-12-19T18:01:25Z | guard_commit | BLOCK | git commit | commit on protected branch (bb-lane-a, bb-lane-b, bb-lane-c and 1 more)
+2026-12-19T18:05:50Z | trace_check | INFO | 0 orphans | total=19
+2026-12-19T16:35:35Z | trace_check | INFO | 0 orphans | total=19
+2026-12-19T16:36:53Z | trace_check | INFO | 0 orphans | total=19
+2026-12-19T16:39:22Z | trace_check | INFO | 0 orphans | total=19
+2026-12-19T16:48:57Z | trace_check | INFO | 0 orphans | total=19
+2026-12-19T18:02:14Z | trace_check | INFO | 0 orphans | total=19
+2026-12-19T18:03:51Z | trace_check | INFO | 0 orphans | total=19
+2026-12-19T16:35:46Z | trace_check | INFO | 0 orphans | total=19
+2026-12-19T16:37:34Z | trace_check | INFO | 0 orphans | total=19
+2026-12-19T16:38:52Z | trace_check | INFO | 0 orphans | total=19
+2026-12-19T17:53:48Z | trace_check | INFO | 0 orphans | total=19
+2026-12-19T18:17:26Z | trace_check | INFO | 0 orphans | total=19
+2026-12-19T18:18:40Z | trace_check | INFO | 0 orphans | total=19
+2026-12-19T18:20:46Z | trace_check | INFO | 0 orphans | total=19
+2026-12-19T18:21:41Z | trace_check | INFO | 0 orphans | total=19
+2026-12-19T18:22:37Z | trace_check | INFO | 0 orphans | total=19
+2026-12-19T18:24:48Z | trace_check | INFO | 0 orphans | total=19
+2026-12-19T18:26:08Z | guard_commit | BLOCK | git commit | commit on protected branch
+2026-12-19T18:45:28Z | guard_commit | BLOCK | git commit | commit on protected branch
+2026-12-20T04:14:16Z | guard_commit | BLOCK | git commit | commit on protected branch (bb-lane-e, p1-testset)
+2026-12-20T04:17:07Z | trace_check | INFO | 0 orphans | total=23
+2026-12-20T04:17:09Z | trace_check | INFO | 0 orphans | total=23
+2026-12-20T04:17:16Z | trace_check | INFO | 0 orphans | total=19
+2026-12-20T04:17:16Z | trace_check | INFO | 0 orphans | total=23
+2026-12-20T04:18:03Z | trace_check | INFO | 0 orphans | total=19
+2026-12-20T04:18:41Z | trace_check | INFO | 0 orphans | total=19
+2026-12-20T04:18:41Z | trace_check | INFO | 0 orphans | total=23
+2026-12-19T18:51:00Z | trace_check | INFO | 0 orphans | total=19
+2026-12-19T18:57:16Z | trace_check | INFO | 1 orphans | total=23
+2026-12-19T18:57:58Z | trace_check | INFO | 0 orphans | total=23
+2026-12-19T18:58:11Z | trace_check | INFO | 0 orphans | total=19
+2026-12-19T19:15:23Z | trace_check | INFO | 0 orphans | total=19
+2026-12-20T04:13:33Z | trace_check | INFO | 0 orphans | total=19
+2026-12-20T04:15:32Z | trace_check | INFO | 0 orphans | total=19
+2026-12-20T04:24:01Z | guard_tests | GRANT | tests/test_testset.py | test scope open (bb-lane-e)
+2026-12-20T04:27:18Z | trace_check | INFO | 0 orphans | total=19
+2026-12-20T04:27:18Z | trace_check | INFO | 0 orphans | total=23
