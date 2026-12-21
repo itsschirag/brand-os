@@ -11,6 +11,7 @@ import hashlib
 import os
 import shutil
 import threading
+from contextlib import contextmanager
 from datetime import date
 from pathlib import Path
 
@@ -252,19 +253,71 @@ def test_change_project_refuses_an_update_that_sets_nothing_new_or_a_field_it_ma
 @BRANDS
 def test_a_hand_edited_project_yaml_is_reported_not_trusted(repo, brand, tmp_path):
     """ADR-014: the kernel trusts the last history entry. Store.project returns the file as written, so validate
-    (checks.check_project) sees the difference; submissions, the basis and the next change follow the history."""
+    (checks.check_project) sees the difference; submissions, the basis and the next change follow the history, and
+    the next change rewrites project.yaml from it."""
     root, store = repo
     spring(store, brand)
     store.change_project(brand, "spring", {"status": "paused"}, "chirag", "chirag", "Waiting for stock")
     path = home(root, brand, "project.yaml")
-    path.write_text(path.read_text(encoding="utf-8").replace("status: paused", "status: active"), encoding="utf-8")
+    path.write_text(path.read_text(encoding="utf-8").replace("status: paused", "status: active")
+                    .replace("version: 2", "version: 9"), encoding="utf-8")
     assert store.project(brand, "spring").status == "active" != store.project_history(brand, "spring")[-1].project.status
     with pytest.raises(BrandError, match="paused"):
         store.submit(brand, "spring", [work(tmp_path / "a")], "social-post", "priya",
                      StoredReview(basis=store.basis(brand, "spring"), pattern="social-post", passed_code_checks=True))
-    assert store.basis(brand, "spring").project_version == 2
+    assert store.basis(brand, "spring").project_version == 2   # kills B15: the basis reads the history, not the file
     changed = store.change_project(brand, "spring", {"due": "2027-04-01"}, "chirag", "chirag", "Later")
     assert (changed.version, changed.status) == (3, "paused") and store.project(brand, "spring") == changed
+
+
+def _cut_short_change(monkeypatch, store: Store, brand: str) -> None:
+    """change_project appends history.yaml, then the process dies before project.yaml is written (A4, k=5)."""
+    real = st._write
+
+    def dying(path, *a, **k):
+        if Path(path).name == "project.yaml":
+            raise OSError("killed")
+        return real(path, *a, **k)
+
+    monkeypatch.setattr(st, "_write", dying)
+    with pytest.raises(OSError):
+        store.change_project(brand, "spring", {"due": "2027-04-01"}, "chirag", "chirag", "Later launch")
+    monkeypatch.undo()
+    assert store.project_history(brand, "spring")[-1].project.due == "2027-04-01" != store.project(brand, "spring").due
+
+
+@BRANDS
+def test_retrying_a_change_cut_short_heals_project_yaml_and_says_so(repo, monkeypatch, brand):
+    """ADR-014, A4 k=5: the retry finds the change already in the history, rewrites project.yaml from it and says
+    so; a second retry is a plain "nothing changes" and writes nothing."""
+    root, store = repo
+    spring(store, brand)
+    _cut_short_change(monkeypatch, store, brand)
+    history = home(root, brand, "history.yaml").read_bytes()
+    with pytest.raises(BrandError, match="rewritten from it"):
+        store.change_project(brand, "spring", {"due": "2027-04-01"}, "chirag", "chirag", "Later launch")
+    assert store.project(brand, "spring") == store.project_history(brand, "spring")[-1].project
+    assert home(root, brand, "history.yaml").read_bytes() == history   # no second history entry
+    before = _bytes(root / "brands")
+    with pytest.raises(BrandError, match="nothing changes") as again:
+        store.change_project(brand, "spring", {"due": "2027-04-01"}, "chirag", "chirag", "Later launch")
+    assert "rewritten" not in str(again.value) and _bytes(root / "brands") == before
+
+
+@BRANDS
+@pytest.mark.parametrize("writer", ["a decision", "an exception", "ending an exception"])
+def test_a_project_writer_heals_a_project_yaml_left_behind(repo, tmp_path, monkeypatch, brand, writer):
+    """ADR-014: whichever project writer comes next rewrites project.yaml from the history under the lock."""
+    root, store = repo
+    spring(store, brand)
+    submit(store, brand, [work(tmp_path / "a")])
+    store.add_exception(brand, "spring", "follow-the-pattern", "chirag", "One", "2026-12-31", None, "chirag", "chirag")
+    _cut_short_change(monkeypatch, store, brand)
+    {"a decision": lambda: decide(store, brand, "s1", "request-changes", accept_stale=True),
+     "an exception": lambda: store.add_exception(brand, "spring", "follow-the-pattern", "chirag", "Two", "2026-12-31",
+                                                 None, "chirag", "chirag"),
+     "ending an exception": lambda: store.end_exception(brand, "spring", "e1", "chirag", "chirag", "Done")}[writer]()
+    assert store.project(brand, "spring") == store.project_history(brand, "spring")[-1].project
 
 
 # --- readers (ADR-012): a missing, linked or id-mismatched record raises BrandError naming the file --------------
@@ -466,6 +519,10 @@ def _refused_case(case: str, store: Store, brand: str, tmp: Path, monkeypatch) -
         old = review_of(store, brand)
         store.change_project(brand, "spring", {"due": "2027-04-01"}, "chirag", "chirag", "Later launch")
         return [good], old
+    if case in ("review against an older rule set", "review from another brandos version"):
+        field, value = ("rules_sha256", "0" * 64) if "rule" in case else ("brandos_version", "0.0.1")
+        review = review_of(store, brand)
+        return [good], review.model_copy(update={"basis": review.basis.model_copy(update={field: value})})
     if case in ("paused project", "done project"):
         store.change_project(brand, "spring", {"status": case.split()[0]}, "chirag", "chirag", "Hold")
         return [good], None
@@ -498,6 +555,7 @@ REFUSALS = {   # case: what the refusal says
     "bad extension": "must end in", "upper-case extension": "must end in", "case-duplicate names": "same name",
     "no file": "at least one", "review of another pattern": "review is of pattern 'website-hero'",
     "review against an older basis": "older", "paused project": "paused", "done project": "done",
+    "review against an older rule set": "rules_sha256", "review from another brandos version": "brandos_version",
 }
 NEVER_OPENED = {"symlinked file", "file under a symlinked folder", "hard link", "fifo", "device", "folder",
                 "one byte over 25 MB"}   # refused on lstat (ADR-016 steps 1 and 2), before any open
@@ -645,6 +703,60 @@ def test_staging_is_under_the_company_root_and_each_publish_is_one_rename(repo, 
 
 
 @BRANDS
+def test_a_parent_folder_swapped_after_the_realpath_check_is_refused(repo, tmp_path, monkeypatch, brand):
+    """OQ-P2-12, A1: between the realpath check and the lstat a folder above the file becomes a link to another
+    folder; O_NOFOLLOW guards only the file itself, so the store checks the path of the file it opened."""
+    root, store = repo
+    spring(store, brand)
+    inside = work(tmp_path / "work").parent
+    secret = work(tmp_path / "secret", body="#SECRET").parent
+    review = review_of(store, brand)
+    real, swapped = os.lstat, []
+
+    def lstat(path, *a, **k):
+        if not swapped and Path(path) == inside / "poster.svg":
+            swapped.append(True)
+            os.rename(inside, tmp_path / "work-old")
+            os.symlink(secret, inside)
+        return real(path, *a, **k)
+
+    monkeypatch.setattr(os, "lstat", lstat)
+    before = _bytes(root / "brands")
+    with pytest.raises(BrandError, match="a folder above it changed"):
+        store.submit(brand, "spring", [inside / "poster.svg"], "social-post", "priya", review)
+    monkeypatch.undo()
+    assert swapped and _bytes(root / "brands") == before and staging_is_empty(root)
+
+
+@BRANDS
+def test_a_system_that_cannot_name_the_opened_file_refuses(repo, tmp_path, monkeypatch, brand):
+    """OQ-P2-12: with neither /proc/self/fd nor F_GETPATH the parent-folder check cannot be made, so it fails closed."""
+    root, store = repo
+    spring(store, brand)
+    real = os.readlink
+    monkeypatch.setattr(os, "readlink", lambda p, *a, **k: (_ for _ in ()).throw(FileNotFoundError(p))
+                        if str(p).startswith("/proc/self/fd/") else real(p, *a, **k))
+    monkeypatch.delattr(st.fcntl, "F_GETPATH", raising=False)
+    before = _bytes(root / "brands")
+    with pytest.raises(BrandError, match="cannot tell which file was opened"):
+        submit(store, brand, [work(tmp_path / "a")])
+    assert _bytes(root / "brands") == before and staging_is_empty(root)
+
+
+@BRANDS
+def test_a_staging_path_that_is_a_file_is_refused_with_a_fix(repo, tmp_path, brand):
+    """A7: a regular file where .brandos-tmp/ belongs is a BrandError saying what to do, not an OSError."""
+    root, store = repo
+    spring(store, brand)
+    shutil.rmtree(root / ".brandos-tmp")   # made empty by new_project
+    (root / ".brandos-tmp").write_text("notes", encoding="utf-8")
+    before = _bytes(root / "brands")
+    with pytest.raises(BrandError, match="is a file.*move or delete the file"):
+        submit(store, brand, [work(tmp_path / "a")])
+    assert _bytes(root / "brands") == before and (root / ".brandos-tmp").read_text(encoding="utf-8") == "notes"
+
+
+@BRANDS
 def test_ids_s1_to_s11_follow_by_number(repo, tmp_path, brand):
     """ADR-015. Kills m07 (lexical ids: after s10 the largest is "s9", so the eleventh would clash with s10)."""
     _, store = repo
@@ -707,6 +819,51 @@ def test_the_lock_is_not_held_while_files_are_copied(repo, tmp_path, monkeypatch
     assert done["submit"][0].id == "s2"
 
 
+def _during_copy(monkeypatch, source: Path, act) -> None:
+    """Run act() once, when the store opens `source` to copy it: after the first checks, before the lock. act() takes
+    the brand lock, so a store that copied under the lock would deadlock here: the bound turns that into a failure."""
+    real, fired = os.open, []
+
+    def opening(path, flags, *a, **k):
+        if not fired and Path(path) == source:
+            fired.append(True)
+            _within(10.0, act)
+        return real(path, flags, *a, **k)
+
+    monkeypatch.setattr(os, "open", opening)
+
+
+@BRANDS
+def test_submit_checks_again_under_the_lock(repo, tmp_path, monkeypatch, brand):
+    """ADR-016, B12: the project is paused while the files are copied; the check under the lock refuses."""
+    root, store = repo
+    spring(store, brand)
+    source = work(tmp_path / "a")
+    review = review_of(store, brand)
+    _during_copy(monkeypatch, source, lambda: Store(company=root).change_project(
+        brand, "spring", {"status": "paused"}, "chirag", "chirag", "Hold"))
+    with pytest.raises(BrandError, match="paused"):
+        store.submit(brand, "spring", [source], "social-post", "priya", review)
+    monkeypatch.undo()
+    assert store.submissions(brand, "spring") == [] and staging_is_empty(root)
+
+
+@BRANDS
+def test_revise_checks_again_under_the_lock(repo, tmp_path, monkeypatch, brand):
+    """ADR-016, B13, A12: the submission is approved while the revision's files are copied; no r2 is added."""
+    root, store = repo
+    spring(store, brand)
+    submit(store, brand, [work(tmp_path / "a")])
+    source = work(tmp_path / "b")
+    review = review_of(store, brand)
+    _during_copy(monkeypatch, source, lambda: Store(company=root).decide_submission(
+        brand, "spring", "s1", "r1", "approve", "chirag", "chirag", "Good"))
+    with pytest.raises(BrandError, match="approved"):
+        store.revise(brand, "spring", "s1", [source], "priya", review)
+    monkeypatch.undo()
+    assert [r.id for r in store.revisions(brand, "spring", "s1")] == ["r1"] and staging_is_empty(root)
+
+
 # --- decisions (FR-P2-11 to FR-P2-13, FR-P2-15, ADR-014, ADR-017, ADR-018) ----------------------------------------
 
 @BRANDS
@@ -729,14 +886,15 @@ def test_a_decision_waits_for_the_brand_lock(repo, tmp_path, brand):
 
 @BRANDS
 def test_only_the_latest_revision_is_decided(repo, tmp_path, brand):
-    """ADR-017, sequence B. Kills m17 (no revision check) and m15 (the decision lands on r1)."""
+    """ADR-017, sequence B. Kills m17 (no revision check), m15 (the decision lands on r1) and B11 (a path to another
+    submission is read as this one's revision)."""
     root, store = repo
     spring(store, brand)
     submit(store, brand, [work(tmp_path / "a")])
     decide(store, brand, "s1", "request-changes")
     submit(store, brand, [work(tmp_path / "b")], revise="s1")
     before = _bytes(root / "brands")
-    for seen in ("r1", f"{brand}/spring/s1/r1", "r9", "s1/r2", f"{brand}/autumn/s1/r2"):
+    for seen in ("r1", f"{brand}/spring/s1/r1", "r9", "s1/r2", f"{brand}/autumn/s1/r2", f"{brand}/spring/s2/r2"):
         with pytest.raises(BrandError):
             decide(store, brand, "s1", "approve", revision=seen)
     with pytest.raises(BrandError, match="r2"):
@@ -764,6 +922,62 @@ def test_a_decider_who_made_any_revision_is_refused(repo, tmp_path, brand, maker
             decide(store, brand, "s1", action, by=decider)
     assert _bytes(root / "brands") == before
     assert decide(store, brand, "s1", "approve", by="maya").outcome == "approved"
+
+
+@BRANDS
+def test_a_designer_who_leads_the_project_may_not_decide(repo, tmp_path, brand):
+    """B10: leading a project does not make a designer a decider."""
+    root, store = repo
+    spring(store, brand, project="autumn", lead="priya", team=["sam"])
+    submit(store, brand, [work(tmp_path / "a")], by="sam", project="autumn")
+    before = _bytes(root / "brands")
+    for action in contracts.DECIDING_ACTIONS:
+        with pytest.raises(BrandError, match="deciders"):
+            decide(store, brand, "s1", action, by="priya", project="autumn")
+    assert _bytes(root / "brands") == before
+
+
+@BRANDS
+def test_a_revision_added_between_the_look_and_the_lock_is_not_decided(repo, tmp_path, monkeypatch, brand):
+    """ADR-017, A11: the person saw r2; an agent adds r3 just before the decision takes the lock."""
+    root, store = repo
+    spring(store, brand)
+    submit(store, brand, [work(tmp_path / "a")])
+    decide(store, brand, "s1", "request-changes", by="maya")
+    submit(store, brand, [work(tmp_path / "b")], revise="s1")
+    review = review_of(store, brand)
+    real, fired = st._locked, []
+
+    @contextmanager
+    def racing(folder):
+        if not fired:
+            fired.append(True)
+            Store(company=root).revise(brand, "spring", "s1", [work(tmp_path / "c")], "priya", review)
+        with real(folder):
+            yield
+
+    monkeypatch.setattr(st, "_locked", racing)
+    with pytest.raises(BrandError, match="not the latest"):
+        decide(store, brand, "s1", "approve", revision=f"{brand}/spring/s1/r2")
+    monkeypatch.undo()
+    assert [d.outcome for d in store.submission_decisions(brand, "spring", "s1")] == ["changes-requested"]
+    assert store.memory(brand) == []
+
+
+@BRANDS
+def test_a_lead_edited_into_project_yaml_by_hand_may_not_withdraw(repo, tmp_path, brand):
+    """ADR-014, B04: decisions read the project from its history; a hand edit naming another lead counts for nothing."""
+    root, store = repo
+    spring(store, brand)
+    submit(store, brand, [work(tmp_path / "a")])
+    path = home(root, brand, "project.yaml")
+    path.write_text(path.read_text(encoding="utf-8").replace("lead: chirag", "lead: dana"), encoding="utf-8")
+    before = _bytes(root / "brands")
+    with pytest.raises(BrandError, match="withdraw"):
+        decide(store, brand, "s1", "withdraw", by="dana")
+    assert _bytes(root / "brands") == before
+    assert decide(store, brand, "s1", "withdraw", by="chirag").outcome == "withdrawn"
+    assert store.project(brand, "spring").lead == "chirag"   # and the writer put project.yaml back
 
 
 @BRANDS
@@ -915,25 +1129,121 @@ def test_a_decision_cut_short_before_its_memory_entry_is_repaired_by_the_next(re
     assert [e.submission for e in store.memory(brand)] == ["s1", "s2", "s3"]   # repaired once, never twice
 
 
+APPROVED_BY_HAND = {"outcome": "approved"}
+HAND_WRITTEN = {   # id: (the entries written into s1/decisions.yaml, whether the repair puts s1 in memory)
+    "valid": ([{"decided_by": "maya", "decider_role": "brand-manager"}], True),
+    "own work by a decider": ([{"decided_by": "chirag", "decider_role": "founder"}], False),   # chirag submitted s1
+    "own work": ([{"decided_by": "priya", "decider_role": "founder"}], False),    # the submitter approves her own work
+    "no role": ([{"decided_by": "maya"}], False),
+    "not a decider role": ([{"decided_by": "dana", "decider_role": "designer"}], False),
+    "unknown person": ([{"decided_by": "ghost", "decider_role": "founder"}], False),
+    "forged role": ([{"decided_by": "dana", "decider_role": "founder"}], False),   # A2: dana is a designer today
+    "role changed since": ([{"decided_by": "maya", "decider_role": "founder"}], False),
+    "breaks the table": ([{"decided_by": "maya", "decider_role": "brand-manager", "outcome": "changes-requested"},
+                          {"decided_by": "maya", "decider_role": "brand-manager"}], False),   # approve after a request
+}
+
+
 @BRANDS
-@pytest.mark.parametrize("entry", [
-    {"decided_by": "priya", "decider_role": "founder"},   # the submitter approves her own work
-    {"decided_by": "maya"},                                # no decider_role recorded
-    {"decided_by": "dana", "decider_role": "designer"},    # a role that may not decide
-    {"decided_by": "ghost", "decider_role": "founder"},    # not in company.yaml
-], ids=["own work", "no role", "not a decider role", "unknown person"])
-def test_a_hand_written_decision_policy_refuses_is_never_repaired_into_memory(repo, tmp_path, brand, entry):
-    """Sequence F, ADR-014. Kills m32 (the repair trusts every recorded decision)."""
+def test_a_cut_short_final_decision_after_earlier_decisions_is_repaired(repo, tmp_path, monkeypatch, brand):
+    """ADR-014, B14: the repair reads the submission's last decision, not its first."""
+    _, store = repo
+    spring(store, brand)
+    submit(store, brand, [work(tmp_path / "a")])
+    decide(store, brand, "s1", "request-changes", by="maya")
+    submit(store, brand, [work(tmp_path / "b")], revise="s1")
+    submit(store, brand, [work(tmp_path / "c")])
+    real, crashed = st._append_entry, []
+
+    def crash_once(path, model, entry):
+        if Path(path).name == "index.yaml" and not crashed:
+            crashed.append(True)
+            raise OSError("killed")
+        return real(path, model, entry)
+
+    monkeypatch.setattr(st, "_append_entry", crash_once)
+    with pytest.raises(OSError):
+        decide(store, brand, "s1", "approve", by="maya", reason="Second look")
+    monkeypatch.undo()
+    decide(store, brand, "s2", "reject", reason="Off brand")
+    assert [(e.submission, e.revision, e.outcome, e.reason) for e in store.memory(brand)] == [
+        ("s1", "r2", "approved", "Second look"), ("s2", "r1", "rejected", "Off brand")]
+
+
+@BRANDS
+def test_a_crash_at_the_memory_write_is_repaired_by_the_next_decision_in_the_brand(repo, tmp_path, monkeypatch, brand):
+    """ADR-014, A4 k=23: the process dies writing memory/index.yaml; the retried decision is refused (the decision is
+    recorded and final), and the next decision anywhere in the brand appends the missing entry, once."""
+    _, store = repo
+    spring(store, brand)
+    spring(store, brand, project="autumn")
+    for project in ("spring", "spring", "autumn"):
+        submit(store, brand, [work(tmp_path / f"w{len(list(tmp_path.iterdir()))}")], project=project)
+    decide(store, brand, "s1", "approve")
+    real = st._write
+
+    def dying(path, *a, **k):
+        if Path(path).name == "index.yaml":
+            raise OSError("killed")
+        return real(path, *a, **k)
+
+    monkeypatch.setattr(st, "_write", dying)
+    with pytest.raises(OSError):
+        decide(store, brand, "s2", "approve", reason="Cut short")
+    monkeypatch.undo()
+    with pytest.raises(BrandError, match="final"):
+        decide(store, brand, "s2", "approve", reason="Cut short")
+    assert [e.submission for e in store.memory(brand)] == ["s1"]
+    decide(store, brand, "s1", "reject", project="autumn")
+    assert [(e.project, e.submission, e.reason) for e in store.memory(brand)] == [
+        ("spring", "s1", "On brand."), ("spring", "s2", "Cut short"), ("autumn", "s1", "On brand.")]
+
+
+@BRANDS
+@pytest.mark.parametrize("log", ["memory", "decisions"])
+def test_a_decision_a_log_cannot_take_is_refused_before_any_byte_changes(repo, tmp_path, brand, log):
+    """A6: when memory/index.yaml (or decisions.yaml) cannot take an append, the decision is refused and nothing is
+    recorded, rather than recorded and then reported as refused."""
     root, store = repo
     spring(store, brand)
-    _, rev = submit(store, brand, [work(tmp_path / "a")], by="priya")
+    submit(store, brand, [work(tmp_path / "a")])
+    submit(store, brand, [work(tmp_path / "b")])
+    submit(store, brand, [work(tmp_path / "c")])
+    decide(store, brand, "s1", "approve")   # memory/index.yaml exists
+    decide(store, brand, "s2", "request-changes")   # s2/decisions.yaml exists
+    path = (root / "brands" / brand / "memory" / "index.yaml" if log == "memory"
+            else home(root, brand, "submissions", "s2", "decisions.yaml"))
+    data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    path.write_text(yaml.safe_dump({"entries": data["entries"], "schema_version": 1}, sort_keys=False), encoding="utf-8")
+    before = _bytes(root / "brands")
+    with pytest.raises(BrandError, match="cannot append"):
+        if log == "decisions":
+            decide(store, brand, "s2", "withdraw", by="priya")
+        else:
+            decide(store, brand, "s3", "reject")
+    assert _bytes(root / "brands") == before
+
+
+@BRANDS
+@pytest.mark.parametrize("case", HAND_WRITTEN)
+def test_a_hand_written_decision_is_repaired_into_memory_only_when_it_could_have_been_made(repo, tmp_path, brand, case):
+    """Sequence F, ADR-014. The repair writes memory with no person present, so it is stricter than validate: the
+    decision must pass policy.decision_problem, its records must fold through the table, and the role it records
+    must be the decider's role in company.yaml today. Kills m32 (the repair trusts every decision: a decider's own
+    work, recorded with their true role, is caught only by decision_problem), B03 (no fold) and the forged-role hole
+    (A2); the valid case shows the repair still works."""
+    root, store = repo
+    spring(store, brand)
+    entries, repaired = HAND_WRITTEN[case]
+    _, rev = submit(store, brand, [work(tmp_path / "a")], by="chirag" if case == "own work by a decider" else "priya")
     home(root, brand, "submissions", "s1", "decisions.yaml").write_text(yaml.safe_dump({"schema_version": 1, "entries": [{
-        "submission": "s1", "revision": "r1", "outcome": "approved", "login": entry["decided_by"], "reason": "By hand",
-        "date": "2026-12-21T10:00:00.000000+00:00", "reviewed": rev.review.basis.model_dump(), **entry}]}),
-        encoding="utf-8")
+        "submission": "s1", "revision": "r1", "login": e["decided_by"], "reason": "By hand",
+        "date": "2026-12-21T10:00:00.000000+00:00", "reviewed": rev.review.basis.model_dump(), **APPROVED_BY_HAND, **e}
+        for e in entries]}), encoding="utf-8")
     submit(store, brand, [work(tmp_path / "b")], by="priya")
     decide(store, brand, "s2", "reject", reason="Off brand")
-    assert [(e.submission, e.outcome) for e in store.memory(brand)] == [("s2", "rejected")]
+    assert [(e.submission, e.outcome) for e in store.memory(brand)] == (
+        [("s1", "approved")] * repaired + [("s2", "rejected")])
 
 
 # --- exceptions (FR-P2-17, FR-P2-19, ADR-020, ADR-024) ------------------------------------------------------------

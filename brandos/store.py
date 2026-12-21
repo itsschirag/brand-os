@@ -83,7 +83,7 @@ from .models import (
     Text,
 )
 from .projects import policy, workflow
-from .projects.contracts import DECIDING_ACTIONS, MEMORY_OUTCOMES, OUTCOMES, PERSON_ACTIONS, SourcedPattern
+from .projects.contracts import DECIDER_ROLES, DECIDING_ACTIONS, MEMORY_OUTCOMES, OUTCOMES, PERSON_ACTIONS, SourcedPattern
 from .projects.patterns import merge_patterns
 
 try:
@@ -471,27 +471,40 @@ def _entries_indent(text: str) -> int:
     return 0
 
 
+def _appended_text(path: Path, model: type[BaseModel], entry: BaseModel) -> tuple[str, bool]:
+    """The text an append-only log will hold once `entry` is appended, and whether the file is new; writes nothing.
+    BrandError when the log cannot take the entry, so a caller with two appends to make can find out before either
+    (ADR-013, ADR-014)."""
+    data = entry.model_dump(exclude_none=True)
+    if not path.exists():
+        text = _dump({"schema_version": SCHEMA_VERSION, "entries": [data]})
+        _validated(model, _parse(text, str(path)), str(path))
+        return text, True
+    old = path.read_text(encoding="utf-8")
+    before = _validated(model, _parse(old, str(path)), str(path)).entries
+    piece = textwrap.indent(_dump([data]), " " * _entries_indent(old))
+    text = old + ("" if not old or old.endswith("\n") else "\n") + piece
+    cannot = f"cannot append to {path}: its entries list must be the file's last key, as the store writes it"
+    try:
+        after = _validated(model, _parse(text, str(path)), str(path)).entries
+    except BrandError:
+        raise BrandError(cannot) from None
+    if len(after) != len(before) + 1 or after[-1].model_dump(exclude_none=True) != data:
+        raise BrandError(cannot)
+    return text, False
+
+
 def _append_entry(path: Path, model: type[BaseModel], entry: BaseModel) -> None:
     """Append one entry to an append-only log (ADR-013): history.yaml, exceptions.yaml, s<n>/decisions.yaml or
     memory/index.yaml. The old text is kept byte for byte and the entry's YAML is added after it, so the old bytes are
     always a prefix of the new ones (a person's comments and layout included). The whole new text is validated
     against `model` first, and must read back as the old entries plus this one, or nothing is written. A missing file
     is created with this entry as its first. Hold the brand lock."""
-    data = entry.model_dump(exclude_none=True)
-    if not path.exists():
-        text = _dump({"schema_version": SCHEMA_VERSION, "entries": [data]})
-        _validated(model, _parse(text, str(path)), str(path))
-        if not _write_new(path, text):
-            raise BrandError(f"{path} appeared while it was being written; try again")
-        return
-    old = path.read_text(encoding="utf-8")
-    before = _validated(model, _parse(old, str(path)), str(path)).entries
-    piece = textwrap.indent(_dump([data]), " " * _entries_indent(old))
-    text = old + ("" if not old or old.endswith("\n") else "\n") + piece
-    after = _validated(model, _parse(text, str(path)), str(path)).entries
-    if len(after) != len(before) + 1 or after[-1].model_dump(exclude_none=True) != data:
-        raise BrandError(f"cannot append to {path}: its entries list must be the file's last key, as the store writes it")
-    _write(path, None, text)
+    text, new = _appended_text(path, model, entry)
+    if not new:
+        _write(path, None, text)
+    elif not _write_new(path, text):
+        raise BrandError(f"{path} appeared while it was being written; try again")
 
 
 def _read_capped(fd: int, limit: int) -> bytes:
@@ -529,6 +542,21 @@ def _plain_regular_file(source: Path) -> os.stat_result:
     return info
 
 
+def _opened_path(fd: int) -> str | None:
+    """The path of the file an open descriptor refers to, as the system knows it now: /proc/self/fd on Linux,
+    fcntl F_GETPATH on macOS; None where neither exists (OQ-P2-12)."""
+    try:
+        return os.readlink(f"/proc/self/fd/{fd}")
+    except OSError:
+        pass
+    if (getpath := getattr(fcntl, "F_GETPATH", None)) is not None:
+        try:
+            return os.fsdecode(fcntl.fcntl(fd, getpath, bytes(1024)).split(b"\0", 1)[0])
+        except OSError:
+            return None
+    return None
+
+
 def _submitted_name(source: Path) -> str:
     try:
         return _SUBMITTED_NAME.validate_python(source.name)
@@ -564,6 +592,15 @@ def _stage_files(sources: list[Path], dest: Path) -> list[SubmittedFile]:
         except OSError as e:
             raise BrandError(f"cannot open {source}: {e}") from None
         try:
+            # O_NOFOLLOW guards only the last part of the path: a folder above it swapped for a link after the
+            # realpath check would carry another file in, so the file opened must still be at the path checked.
+            opened = _opened_path(fd)
+            if opened is None:
+                raise BrandError(f"{source}: this system cannot tell which file was opened, so Brand OS cannot check "
+                                 "that no folder above it changed; it refuses rather than guess")
+            if opened != os.path.abspath(source):
+                raise BrandError(f"{source}: a folder above it changed while it was being submitted (the file opened is "
+                                 f"{opened}); submit it again")
             now = os.fstat(fd)
             if not stat.S_ISREG(now.st_mode) or (now.st_dev, now.st_ino) != (seen.st_dev, seen.st_ino):
                 raise BrandError(f"{source} changed while it was being submitted; submit it again")
@@ -1836,6 +1873,9 @@ class Store:
         tmp = Path(root) / STAGING
         if tmp.is_symlink():
             raise BrandError(f"{tmp} is a link; remove it so Brand OS can stage files there")
+        if tmp.exists() and not tmp.is_dir():
+            raise BrandError(f"{tmp} is a file, but Brand OS stages submitted files in a folder of that name; move or "
+                             "delete the file and submit again")
         tmp.mkdir(exist_ok=True)
         if os.stat(tmp).st_dev != os.stat(folder).st_dev:
             raise BrandError(f"{tmp} is on another disk than {folder}; files are staged on the brand's own disk")
@@ -1958,7 +1998,9 @@ class Store:
         """Person only (FR-P2-05): policy.may_manage(changed_by, "change-project", project) under the lock; set the
         given ProjectField keys, raise version by one, append the change (with
         the whole new record) to history.yaml, then write project.yaml from it (ADR-014). Nothing changes when the
-        update sets nothing new."""
+        update sets nothing new. A project.yaml that differs from the last history entry (a change cut short between
+        its two writes) is rewritten from the history first, once the person may change the project, so retrying a
+        change cut short heals it; the refusal then says so."""
         fields = get_args(ProjectField)
         if not isinstance(update, dict) or not update:
             raise BrandError(f"say what to change; a project change may set: {', '.join(fields)}")
@@ -1970,12 +2012,15 @@ class Store:
                 current = self._current_project(brand, project)
                 company = self.company()
                 policy.may_manage(company, changed_by, "change-project", current)
+                healed = _heal_project(home, current)  # ADR-014: a change cut short is finished from the history
                 changed = _validated(Project, {**current.model_dump(), **update, "version": current.version + 1},
                                      f"project {project}")
                 names = [f for f in fields if getattr(changed, f) != getattr(current, f)]
                 if not names:
                     raise BrandError(f"nothing changes: {brand}/{project} already has "
-                                     + ", ".join(f"{k} {update[k]}" for k in update))
+                                     + ", ".join(f"{k} {update[k]}" for k in update)
+                                     + ("; project.yaml was behind its history.yaml (a change cut short, or an edit by "
+                                        "hand) and is now rewritten from it" if healed else ""))
                 for person in sorted({changed.lead, *changed.team} - {current.lead, *current.team}):
                     policy.person_of(company, person)
                 entry = _validated(ProjectChange, {"version": changed.version, "action": "changed", "changed": names,
@@ -2007,13 +2052,16 @@ class Store:
         accept_stale, which records `current`), then the decision is appended with the decider's role in company.yaml
         now (`decider_role`); a final approved or rejected decision then appends its memory entry. Memory entries
         missing for earlier final decisions are appended first (the repair of an interrupted decision, ADR-014), but
-        only for a decision policy.decision_problem passes: a hand-written or invalid decision is never repaired into
-        memory (validate reports it). A withdrawal is not checked for staleness: it judges nothing."""
+        only for a decision policy.decision_problem passes, whose records fold through the table and whose recorded
+        role is the decider's role today: a hand-written or invalid decision is never repaired into memory (validate
+        reports it). Both appends are checked before either is written, so a decision memory cannot take is refused
+        with nothing written. A project.yaml behind its history is rewritten from it (ADR-014). A withdrawal is not
+        checked for staleness: it judges nothing."""
         if action not in PERSON_ACTIONS:
             raise BrandError(f"'{action}' is not a decision; decisions: {', '.join(PERSON_ACTIONS)} "
                              "(new work on a submission is a revision)")
         with self.pinned():
-            folder, _ = self._project_dir(brand, project)
+            folder, project_home = self._project_dir(brand, project)
             with _locked(folder):
                 seen = self._seen_revision(brand, project, submission, revision)
                 current = self._current_project(brand, project)
@@ -2040,12 +2088,20 @@ class Store:
                     "decider_role": policy.person_of(company, decided_by).role, "login": login, "reason": reason,
                     "feedback": feedback, "date": _now(), "reviewed": latest.review.basis.model_dump(),
                     "current": now.model_dump() if changed else None}, "decision")
+                entry = None if source is None else _memory_entry(project, record, latest, decision, source)
+                index = _record_path(folder, "memory", "index.yaml")
+                # Both logs must take their entry before either is written: a decision is never recorded and then
+                # reported as refused because memory could not take it.
+                _appended_text(_record_path(self._submission_dir(brand, project, submission), "decisions.yaml"),
+                               SubmissionDecisions, decision)
+                if entry is not None:
+                    _appended_text(index, MemoryIndex, entry)
+                _heal_project(project_home, current)
                 self._repair_memory(brand, folder, company)  # ADR-014: before the next decision
                 home = self._submission_dir(brand, project, submission)
                 _append_entry(_record_path(home, "decisions.yaml"), SubmissionDecisions, decision)  # the journal first
-                if source is not None:
-                    _append_entry(_record_path(folder, "memory", "index.yaml"), MemoryIndex,
-                                  _memory_entry(project, record, latest, decision, source))
+                if entry is not None:
+                    _append_entry(index, MemoryIndex, entry)
         return decision
 
     def _repair_memory(self, brand: str, folder: Path, company: Company | None) -> None:
@@ -2074,7 +2130,8 @@ class Store:
     def _missing_entry(self, brand: str, project: str, current: Project, record: Submission,
                        company: Company | None) -> MemoryEntry | None:
         """The memory entry a submission's final decision should have, or None when it has no final decision or its
-        decision may not count (policy.decision_problem)."""
+        decision may not count: policy.decision_problem refuses it, its records break the transition table, or the
+        role it records is not the decider's role in company.yaml today."""
         decided = self.submission_decisions(brand, project, record.id)
         if not decided or decided[-1].outcome not in MEMORY_OUTCOMES:
             return None
@@ -2082,6 +2139,11 @@ class Store:
         workflow.state_of([r.id for r in revisions], decided)  # records that break the table are never repaired from
         last = decided[-1]
         if policy.decision_problem(company, last, record, revisions, current) is not None:
+            return None
+        # Stricter than validate, which only warns when a valid role changed (OQ-P2-15): a repair writes memory without
+        # the person, so the role recorded must be the decider's role in company.yaml today (a forged role is not).
+        role_now = policy.person_of(company, last.decided_by).role
+        if role_now != last.decider_role or role_now not in DECIDER_ROLES:
             return None
         revision = next(r for r in revisions if r.id == last.revision)
         return _memory_entry(project, record, revision, last, self._pattern_source(brand, project, record.pattern))
@@ -2093,7 +2155,7 @@ class Store:
         with self.pinned():
             folder, home = self._project_dir(brand, project)
             with _locked(folder):
-                self._current_project(brand, project)
+                current = self._current_project(brand, project)
                 path = _record_path(home, "exceptions.yaml")
                 taken = [e.id for e in _log_entries(path, ExceptionLog) if isinstance(e, RuleException)]
                 exception = _validated(RuleException, {
@@ -2103,6 +2165,7 @@ class Store:
                 policy.check_exception(exception, self.rules(), self._sourced_patterns(brand, project), self.company(),
                                        self.today())
                 _append_entry(path, ExceptionLog, exception)
+                _heal_project(home, current)  # ADR-014
         return exception
 
     def end_exception(self, brand: str, project: str, exception: str, ended_by: str, login: str,
@@ -2126,6 +2189,7 @@ class Store:
                 end = _validated(ExceptionEnd, {"kind": "end", "exception": exception, "ended_by": ended_by,
                                                 "login": login, "reason": reason, "date": _now()}, "exception end")
                 _append_entry(path, ExceptionLog, end)
+                _heal_project(home, current)  # ADR-014
         return end
 
 
@@ -2141,6 +2205,21 @@ def _write_once(path: Path, record: BaseModel) -> None:
     """A record written once and never again (submission.yaml, revision.yaml, a new project.yaml; ADR-013)."""
     if not _write_new(path, _dump(record.model_dump(exclude_none=True))):
         raise BrandError(f"{path} already exists; a record is written once")
+
+
+def _heal_project(home: Path, current: Project) -> bool:
+    """ADR-014: project.yaml is a copy of the record in the last history entry. When it differs (a change cut short
+    between its two writes, or a hand edit) a project writer rewrites it from the history. True when it did. Hold the
+    brand lock. Never reached from submit or revise: they create files and never overwrite one."""
+    path = _record_path(home, "project.yaml")
+    try:
+        written = _validated(Project, _read(path), str(path)) if path.is_file() else None
+    except BrandError:
+        written = None  # unreadable: the history holds the record
+    if written == current:
+        return False
+    _write(path, None, _dump(current.model_dump(exclude_none=True)))
+    return True
 
 
 def _rename_into(staging: Path, target: Path) -> None:
