@@ -26,11 +26,16 @@
 - **Phase 2 waist SHIPPED to main (2026-12-21, 52ecf79).** Audits: 7f70178 HALT (13 findings), 48dc51b
   SHIP-WITH-FIXES (6), fixes in 64f9445 verified by CEO (audit plant scripts all caught; mutants 31/33, m07 and m08
   left to lane A). CR-13 approved, registry delta and item 4 applied; ADR-012..024 accepted.
-- **Now: Phase 2 Wave 1**, lanes A (kernel: store.py, workflow.py), B (exceptions.py, checks.py), C (review.py,
-  references, record, brief) in worktrees .claude/worktrees/p2-lane-{a,b,c}. Then the integrator's gate: unmark 61
-  golden tests, tests/test_p2_kernel_mutants.py with m01-m33. Then Wave 2 lane E (service, CLI, MCP, docs, 0.5.0).
+- **Phase 2 Wave 1 merged (2026-12-21):** lanes B (ed535da), C (c81ae62), A (de25f15), each audited
+  SHIP-WITH-FIXES and fixes verified by the CEO (own plants plus the auditors' attack scripts). CR-14
+  (check_submission takes project), CR-15 (locked pattern wins on a shared id). 44 golden tests unmarked: 63 pass,
+  13 pending need lane E.
+- **Now: Phase 2 integration gate + Wave 2**, in parallel: p2-integ (tests/test_p2_kernel_mutants.py m01-m33 on
+  merged code; tests/test_p2_integration.py review vs store pattern lists) and p2-lane-e (CLI, 6 MCP tools, service,
+  docs, skill, 0.5.0; CR-16). Then: unmark the last 13 golden tests, wire trace-p2 and golden-p2, ship the spec.
   Defaults: decider differs from any revision's submitter (OQ-P2-01); no exceptions on must-pass rules or locked
-  patterns; decider_role recorded, a changed role only warns (OQ-P2-15).
+  patterns; decider_role recorded, a changed role only warns (OQ-P2-15); an old revision's submitter no longer on
+  the team only warns; the memory repair also requires today's role to match.
 - CEO decisions in Phase 0.5 (owner may veto): the name typed at init counts as approved; a sub-brand cannot clear an
   inherited list; staleness reads only the brand's own decisions; check_logo fails closed; a kept lead gets no change.
 - Owner question open: may a brand with no approvals yet be fully editable? Default no (agent cites the person's answers
