@@ -10,14 +10,6 @@
       "test_scope": true
     },
     {
-      "task": "p2-lane-b",
-      "type": "program",
-      "brief": "company/briefs/brief-p2-lane-b.md",
-      "execution": "delegated",
-      "execution_why": "one developer per lane; disjoint files per the ownership map",
-      "test_scope": true
-    },
-    {
       "task": "p2-lane-c",
       "type": "program",
       "brief": "company/briefs/brief-p2-lane-c.md",
