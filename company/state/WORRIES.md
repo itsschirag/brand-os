@@ -26,3 +26,6 @@
 10. (2026-12-21, low) The brand book (brandos/builder/book.py) marks contrast with checks.MIN_CONTRAST, the fixed WCAG
     AA values, not the company's `thresholds.contrast` from brandos.toml. A company that raised its limits sees a book
     that passes pairs `review` fails. Fix: pass Config into the book. checks.MIN_CONTRAST is otherwise only a default.
+11. (2026-12-21, low, lane B audit F8; FIXED by CR-15 in policy.exception_problem - still check inherit.py) `policy.exception_problem` keeps the last pattern for a repeated id. If a
+    sub-brand's resolved pattern list can hold a child and a parent pattern with the same id, a locked child could be
+    read as the parent's flexible one. Check how inherit.py resolves pattern ids before Phase 2 ships.

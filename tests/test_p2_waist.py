@@ -326,7 +326,7 @@ SEAMS = {
     exceptions.active_exceptions: ["entries", "today"],
     exceptions.apply_exceptions: ["findings", "entries", "pattern", "today", "rules", "patterns"],
     checks.check_project: ["project", "history", "exceptions", "company", "today", "rules", "patterns"],
-    checks.check_submission: ["submission", "revisions", "decisions", "hashes", "company"],
+    checks.check_submission: ["submission", "revisions", "decisions", "hashes", "company", "project"],
     checks.check_memory: ["entries", "decisions"],
     patterns.merge_patterns: ["brand", "project", "project_id", "core", "rule_ids"],
     references.pick_references: ["memory", "brand", "project", "pattern", "source", "company", "person"],
@@ -935,6 +935,13 @@ def test_exception_problem(exception, patterns, why):
 def test_an_any_pattern_exception_stops_on_a_locked_reviewed_pattern():
     assert "locked" in policy.exception_problem(_exc(pattern=None), RULES, [_sourced("locked")], "social-post")
     assert policy.exception_problem(_exc(pattern=None), RULES, [_sourced()], "social-post") is None
+
+
+def test_a_locked_pattern_wins_over_a_flexible_one_with_the_same_id():
+    """CR-15: fail closed when two sourced patterns share an id, in either order."""
+    for order in ([_sourced("locked"), _sourced(source="project")], [_sourced(source="project"), _sourced("locked")]):
+        assert "locked" in policy.exception_problem(_exc(), RULES, order)
+        assert "locked" in policy.exception_problem(_exc(pattern=None), RULES, order, "social-post")
 
 
 @pytest.mark.parametrize(("changes", "today", "match"), [
