@@ -24,7 +24,7 @@ OS_WRITES = {"remove", "unlink", "rename", "renames", "replace", "link", "symlin
              "removedirs", "chmod", "chown", "fdopen", "write", "truncate", "ftruncate", "mkfifo", "utime", "open",
              "system", "popen"}
 WHOLE_MODULES = ("subprocess", "tempfile", "shutil")
-STORE_WRITERS = {"_write", "_write_new", "_tmp", "_locked", "_snapshot", "_append_decision"}
+STORE_WRITERS = {"_write", "_write_new", "_tmp", "_locked", "_snapshot", "_append_decision", "_append_entry", "_stage_files"}
 
 # module -> idioms it may use. Changing this table is an ADR-006 change.
 # open:<mode> is open() with that constant mode; a store writer is named as itself.
