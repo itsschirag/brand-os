@@ -1,6 +1,6 @@
 # SPEC: Phase 1 - the review test set
 
-_Status: DRAFT (CEO, 2026-12-20). Source: docs/PLAN.md Phase 1, items 13-15, and section 8b (rivals)._
+_Status: SHIPPED (2026-12-21). Drafted by the CEO 2026-12-20. Source: docs/PLAN.md Phase 1, items 13-15, and section 8b (rivals)._
 
 ### Problem
 Brand OS reviews design work, but nothing shows how well. Today a review is checked only by unit tests of single

@@ -18,7 +18,14 @@
   verified fonts), D (logo fails closed, book), E (36 MCP tools, `brandos builder`, person commands, `book`, skill,
   docs). Every lane audited; CR-7..CR-11 approved, CR-12 rejected. Gates added: trace-bb, golden-bb. Version 0.4.0
   (unreleased). store.py and fonts.yaml frozen.
-- **Now: Phase 1 test set** (company/specs/spec-phase1-test-set.md), one developer on task/p1-testset.
+- **Phase 1 test set SHIPPED (2026-12-21).** `testset/` builds the made-up company Larkspur (2 fictional rivals)
+  through Store only; 20 samples with expectations written before the runner; `scripts/run_testset.py` (exit 0 match,
+  1 mismatch or Brand OS refusal, 2 bad input, 3 crash). Routing has teeth (not_routed, pattern_rules,
+  for_people_first); contrast boundaries per use; values-vs-SVG pair check. `tests/test_testset_mutants.py` plants 26
+  bugs, each must fail the set. Audit SHIP-WITH-FIXES, all fixed; CEO's 3 contrast plants caught. Gate `testset` added.
+- **Now: Phase 2** (company/specs/spec-phase2-projects.md, Part 1 by CEO). Architect landing the waist on
+  task/p2-waist (CR-13, ADR-012+). Defaults: decider differs from submitter (OQ-P2-01), no exceptions on must-pass
+  rules (OQ-P2-02), approved files stay in the submission folder (OQ-P2-03).
 - CEO decisions in Phase 0.5 (owner may veto): the name typed at init counts as approved; a sub-brand cannot clear an
   inherited list; staleness reads only the brand's own decisions; check_logo fails closed; a kept lead gets no change.
 - Owner question open: may a brand with no approvals yet be fully editable? Default no (agent cites the person's answers

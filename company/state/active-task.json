@@ -2,14 +2,6 @@
   "version": 2,
   "tasks": [
     {
-      "task": "p1-testset",
-      "type": "feature",
-      "brief": "company/briefs/brief-p1-testset.md",
-      "execution": "delegated",
-      "execution_why": "one developer; disjoint from lane E",
-      "test_scope": true
-    },
-    {
       "task": "p2-waist",
       "type": "program",
       "brief": "company/briefs/brief-p2-waist.md",
