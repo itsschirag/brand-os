@@ -684,3 +684,330 @@ class FontCatalog(Strict):
         if len(names) != len(set(names)):
             raise ValueError("a font family is listed twice")
         return self
+
+
+# --- Phase 2: projects, submissions, decisions, memory and exceptions (FR-P2-01 to FR-P2-21, ADR-012 to ADR-023) --
+# Every file below carries schema_version 1 (FR-P2-21). Layout (ADR-012), under a brand's own folder:
+#   projects/<project>/project.yaml            Project: a copy of the last history entry's record (ADR-014)
+#   projects/<project>/history.yaml            ProjectHistory: append-only (ADR-013)
+#   projects/<project>/patterns.yaml           Patterns: extra patterns a person writes (FR-P2-03)
+#   projects/<project>/exceptions.yaml         ExceptionLog: append-only (FR-P2-17)
+#   projects/<project>/submissions/s<n>/submission.yaml           Submission: written once
+#   projects/<project>/submissions/s<n>/r<k>/revision.yaml        Revision: written once, its files beside it
+#   projects/<project>/submissions/s<n>/decisions.yaml            SubmissionDecisions: append-only
+#   memory/index.yaml                          MemoryIndex: append-only, one entry per final decision (FR-P2-15)
+
+ProjectStatus = Literal["active", "paused", "done"]
+ProjectField = Literal["name", "goal", "channels", "lead", "team", "start", "due", "status"]  # what a change may set
+SubmissionState = Literal["open", "changes-requested", "approved", "rejected", "withdrawn"]
+SubmissionOutcome = Literal["approved", "changes-requested", "rejected", "withdrawn"]  # what a decision records
+MemoryOutcome = Literal["approved", "rejected"]  # final decisions that enter memory (FR-P2-15)
+FINAL_STATES: tuple[str, ...] = ("approved", "rejected", "withdrawn")  # no action leaves these (FR-P2-09)
+SUBMISSION_FILE_TYPES = ("svg", "png", "jpg", "jpeg", "pdf", "webp")
+MAX_SUBMISSION_FILES = 20                       # files in one revision (FR-P2-06)
+MAX_SUBMISSION_FILE_BYTES = 25 * 1024 * 1024    # one submitted file (FR-P2-06)
+MAX_EXCEPTION_DAYS = 365                        # the latest --until, counted from the day it is added (FR-P2-17)
+PROJECT_REF = r"^(?P<brand>[a-z][a-z0-9_-]*)/(?P<project>[a-z][a-z0-9_-]*)$"                     # acme/spring
+SUBMISSION_REF = r"^(?P<brand>[a-z][a-z0-9_-]*)/(?P<project>[a-z][a-z0-9_-]*)/(?P<submission>s[1-9][0-9]{0,5})$"
+# What a person types to confirm a decision: the revision they saw, in full (ADR-017).
+REVISION_REF = (r"^(?P<brand>[a-z][a-z0-9_-]*)/(?P<project>[a-z][a-z0-9_-]*)/(?P<submission>s[1-9][0-9]{0,5})"
+                r"/(?P<revision>r[1-9][0-9]{0,3})$")
+PatternSource = Literal["brand", "project"]  # where a reviewed pattern comes from: the brand's chain or the project
+
+Sha256 = Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
+SubmissionId = Annotated[str, Field(pattern=r"^s[1-9][0-9]{0,5}$")]   # s1, s2, ... per project (ADR-015)
+RevisionId = Annotated[str, Field(pattern=r"^r[1-9][0-9]{0,3}$")]     # r1, r2, ... per submission
+ExceptionId = Annotated[str, Field(pattern=r"^e[1-9][0-9]{0,3}$")]    # e1, e2, ... per project
+Feedback = Annotated[str, Field(min_length=1, max_length=20000), AfterValidator(_text)]  # a person's feedback file
+
+
+def _unique(values: list, what: str) -> None:
+    if len(values) != len(set(values)):
+        raise ValueError(f"{what} lists the same value twice")
+
+
+class Project(Strict):
+    """projects/<id>/project.yaml (FR-P2-01). Person ids are checked against company.yaml by the store, which the
+    schema cannot see. `version` rises by one on every change (FR-P2-05)."""
+    schema_version: Literal[1]
+    id: Slug
+    name: Line
+    goal: Text | None = None
+    channels: list[Slug] = Field(default=[], max_length=50)  # pattern channel ids, such as instagram (Part 1 correction)
+    lead: Slug
+    team: list[Slug] = Field(default=[], max_length=200)
+    start: Day | None = None
+    due: Day | None = None
+    status: ProjectStatus = "active"
+    version: int = Field(ge=1)
+
+    @model_validator(mode="after")
+    def _valid(self):
+        _unique(self.team, "team")
+        _unique(self.channels, "channels")
+        if self.start and self.due and self.due < self.start:
+            raise ValueError("due is before start")
+        return self
+
+
+class ProjectChange(Strict):
+    """One entry of projects/<id>/history.yaml: who changed the project, why, and the whole record after the change.
+    project.yaml is a copy of the last entry's record (ADR-014)."""
+    version: int = Field(ge=1)                   # equals project.version
+    action: Literal["created", "changed"]
+    changed: list[ProjectField] = []             # the fields a change set; empty for created
+    changed_by: Line                             # the person id given with --as, else the terminal login; a record
+    login: Line                                  # the terminal's login name; a record, not proof of identity
+    reason: Line
+    date: Line
+    project: Project
+
+    @model_validator(mode="after")
+    def _consistent(self):
+        if self.project.version != self.version:
+            raise ValueError("the record's version differs from the entry's version")
+        if (self.action == "created") != (self.version == 1) or (self.action == "changed") != bool(self.changed):
+            raise ValueError("created is version 1 with no changed fields; a change names what it changed")
+        _unique(self.changed, "changed")
+        return self
+
+
+class ProjectHistory(Strict):
+    """projects/<id>/history.yaml: append-only (ADR-013). Versions run 1, 2, 3 ... with no gap."""
+    schema_version: Literal[1]
+    entries: list[ProjectChange] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def _in_order(self):
+        if [e.version for e in self.entries] != list(range(1, len(self.entries) + 1)):
+            raise ValueError("history versions must run 1, 2, 3 ... in order")
+        if len({e.project.id for e in self.entries}) != 1:
+            raise ValueError("every history entry is about the same project")
+        return self
+
+
+class SubmittedFile(Strict):
+    """One file of a revision, copied into r<k>/ under this name (FR-P2-06, ADR-016)."""
+    name: FileName(SUBMISSION_FILE_TYPES)
+    sha256: Sha256
+    bytes: int = Field(ge=1, le=MAX_SUBMISSION_FILE_BYTES)
+
+
+class SubmittedValues(Strict):
+    """The values read back from the design (`--values values.yaml`, submit_work's `values`): what the stored review
+    checked. Same meaning as review_design's arguments."""
+    colors: list[Hex] = Field(default=[], max_length=200)
+    pairs: list[DesignPair] = Field(default=[], max_length=200)
+    fonts: list[Line] = Field(default=[], max_length=50)
+    size: Size | None = None
+
+
+class PatternsRef(Strict):
+    """A patterns.yaml a review read: the brand (or, for project patterns, the project) holding it, its stated
+    version, and the sha256 of its bytes. Staleness compares the hash: the version is typed by hand (ADR-018)."""
+    holder: Slug
+    version: str = Field(pattern=r"^\d+\.\d+$")
+    sha256: Sha256
+
+
+class Basis(Strict):
+    """What a review or a decision was made against (FR-P2-07, FR-P2-13, BR-P2-05, ADR-018). A decision is stale
+    when any field in brandos.projects.contracts.STALE_FIELDS differs from the current basis."""
+    brand: Slug
+    lineage: list[BrandRef] = Field(min_length=1)    # the brand and each ancestor with its version, child first
+    patterns: list[PatternsRef] = []                 # each patterns.yaml in the brand's chain, child first
+    project: Slug
+    project_version: int = Field(ge=1)
+    project_patterns: PatternsRef | None = None
+    brandos_version: Line                            # recorded, not compared
+    rules_sha256: Sha256                             # the switched-on rule set and its settings; recorded, not compared
+
+
+class ExceptedFinding(Strict):
+    """A code finding an active exception covers (FR-P2-18, ADR-020): it keeps its rule, message and old severity,
+    shows the exception, and never fails passed_code_checks. Finding itself is unchanged."""
+    severity: Literal["excepted"]
+    rule: Slug
+    message: Text
+    was: Literal["warning"]   # only a warning can be excepted: errors come from must_pass rules (FR-P2-19, ADR-020)
+    exception: ExceptionId
+    owner: Slug
+    reason: Text
+    until: Day
+
+
+def _finding_tag(value) -> str:
+    severity = value.get("severity") if isinstance(value, dict) else getattr(value, "severity", None)
+    return "excepted" if severity == "excepted" else "finding"
+
+
+CodeFinding = Annotated[
+    Annotated[Finding, Tag("finding")] | Annotated[ExceptedFinding, Tag("excepted")],
+    Discriminator(_finding_tag),
+]
+
+
+class ReferenceRef(Strict):
+    """An earlier submission a review lists as approved or discouraged work (FR-P2-16, ADR-019)."""
+    project: Slug
+    submission: SubmissionId
+    revision: RevisionId
+    pattern_source: PatternSource   # a project pattern's references come only from that project
+    outcome: MemoryOutcome
+    reason: Text
+    date: Line
+
+
+class StoredReview(Strict):
+    """The review stored with a revision (FR-P2-07, ADR-022): the code findings with exceptions applied, which rules
+    were left to judge, the references listed, and the basis. A review never approves anything."""
+    basis: Basis
+    pattern: Slug
+    passed_code_checks: bool
+    code_findings: list[CodeFinding] = []
+    expired_exceptions: list[ExceptionId] = []       # exceptions that matched but are past their date (FR-P2-18)
+    exceptions_not_applied: list[Line] = []          # "exception e<n> not applied: <why>" (a must_pass rule, a locked pattern)
+    references_withheld: list[Line] = []             # "<project>/s<n> withheld: <why>" (two memory entries, ADR-015)
+    judge_now: list[Slug] = []                       # rule ids left to an AI judge
+    for_people: list[Slug] = []                      # rule ids a person judges
+    not_checked: list[Text] = []
+    references: list[ReferenceRef] = Field(default=[], max_length=5)
+    discouraged: list[ReferenceRef] = Field(default=[], max_length=3)
+
+    @model_validator(mode="after")
+    def _passed(self):
+        if self.passed_code_checks == any(f.severity == "error" for f in self.code_findings):
+            raise ValueError("passed_code_checks is true exactly when no code finding is an error")
+        if any(r.outcome != "approved" for r in self.references) or any(r.outcome != "rejected" for r in self.discouraged):
+            raise ValueError("references are approved work and discouraged ones rejected work")
+        return self
+
+
+class Submission(Strict):
+    """projects/<project>/submissions/s<n>/submission.yaml: written once when the submission is made (FR-P2-06). Its
+    state is not stored: it is read from its decisions with the transition table (ADR-014)."""
+    schema_version: Literal[1]
+    id: SubmissionId
+    brand: Slug
+    project: Slug
+    pattern: Slug
+    submitted_by: Slug       # a person on the project team, or its lead (FR-P2-06)
+    created: Line
+    note: Line | None = None
+
+
+class Revision(Strict):
+    """s<n>/r<k>/revision.yaml: written once, with its files beside it (FR-P2-06 to FR-P2-08). Never changed."""
+    schema_version: Literal[1]
+    id: RevisionId
+    submission: SubmissionId
+    submitted_by: Slug
+    created: Line
+    files: list[SubmittedFile] = Field(min_length=1, max_length=MAX_SUBMISSION_FILES)
+    values: SubmittedValues | None = None
+    note: Line | None = None
+    review: StoredReview
+
+    @model_validator(mode="after")
+    def _unique_files(self):
+        _unique([f.name.casefold() for f in self.files], "files")  # two names that differ only in case clash on some disks
+        return self
+
+
+class SubmissionDecision(Strict):
+    """One entry of s<n>/decisions.yaml (FR-P2-11 to FR-P2-13): a person's decision on the latest revision, or a
+    withdrawal. The reason is stored word for word."""
+    submission: SubmissionId
+    revision: RevisionId
+    outcome: SubmissionOutcome
+    decided_by: Slug          # the person id given with --as: self-declared before logins (BR-P2-01)
+    decider_role: Role | None = None  # their role in company.yaml at decision time; the kernel always writes it.
+                              # Optional only so a hand-written entry still loads; validate reports it missing (ADR-017)
+    login: Line               # the terminal's login name; a record, not proof of identity
+    reason: Text
+    feedback: Feedback | None = None  # request-changes only (FR-P2-11)
+    date: Line
+    reviewed: Basis           # the basis of the revision's stored review
+    current: Basis | None = None  # the basis at decision time, recorded only when it differed (--accept-stale)
+
+    @model_validator(mode="after")
+    def _shape(self):
+        if self.feedback is not None and self.outcome != "changes-requested":
+            raise ValueError("feedback goes only with changes-requested")
+        if self.current is not None and self.current == self.reviewed:
+            raise ValueError("current is recorded only when it differs from reviewed")
+        return self
+
+
+class SubmissionDecisions(Strict):
+    """s<n>/decisions.yaml: append-only (ADR-013)."""
+    schema_version: Literal[1]
+    entries: list[SubmissionDecision] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def _one_submission(self):
+        if len({e.submission for e in self.entries}) != 1:
+            raise ValueError("every entry is about the same submission")
+        return self
+
+
+class MemoryEntry(Strict):
+    """One entry of <brand>/memory/index.yaml: a final decision and what it was made against (FR-P2-15). The files
+    stay in the submission folder; the entry points to them by name and hash (OQ-P2-03)."""
+    project: Slug
+    submission: SubmissionId
+    revision: RevisionId
+    pattern: Slug
+    pattern_source: PatternSource   # "project" means the pattern is this entry's project's own (ADR-019)
+    submitted_by: Slug
+    decided_by: Slug
+    outcome: MemoryOutcome
+    reason: Text
+    date: Line
+    basis: Basis              # the reviewed basis of the decided revision (FR-P2-07)
+    files: list[SubmittedFile] = Field(min_length=1, max_length=MAX_SUBMISSION_FILES)
+
+
+class MemoryIndex(Strict):
+    """<brand>/memory/index.yaml: append-only (ADR-013). One entry per submission is written; a duplicate (two clones
+    merged, ADR-015) still loads and fails closed: no entry of that (project, submission) is used as a reference,
+    and the review and validate report it. No rule across entries lives here, so a merge never makes the brand
+    unreadable."""
+    schema_version: Literal[1]
+    entries: list[MemoryEntry] = Field(min_length=1)
+
+
+class RuleException(Strict):
+    """An exception added to projects/<id>/exceptions.yaml (FR-P2-17). The store refuses a must_pass rule, a locked
+    pattern and an `until` more than MAX_EXCEPTION_DAYS ahead (FR-P2-19); the schema cannot see those."""
+    kind: Literal["exception"]
+    id: ExceptionId
+    rule: Slug
+    pattern: Slug | None = None   # only reviews of this pattern, when set
+    owner: Slug                   # a person in company.yaml who answers for it
+    reason: Text
+    until: Day                    # last day it applies
+    added_by: Slug                # the person who added it (--as), holding a role in contracts.MANAGE_BY
+    login: Line                   # the terminal's login name; a record, not proof of identity
+    added: Line
+
+
+class ExceptionEnd(Strict):
+    """An entry that ends an exception early (`brandos exception end`). The exception's own entry is never changed."""
+    kind: Literal["end"]
+    exception: ExceptionId
+    ended_by: Slug
+    login: Line
+    reason: Text
+    date: Line
+
+
+ExceptionEntry = Annotated[RuleException | ExceptionEnd, Discriminator("kind")]
+
+
+class ExceptionLog(Strict):
+    """projects/<id>/exceptions.yaml: append-only (ADR-013). No rule across entries lives here: a duplicate id or an
+    end without its exception (two clones merged, ADR-015) still loads. The store keeps the first entry for an id and
+    validate reports the rest; an exception without a matching rule state is never applied (ADR-020)."""
+    schema_version: Literal[1]
+    entries: list[ExceptionEntry] = Field(min_length=1)
