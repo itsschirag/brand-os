@@ -23,3 +23,7 @@ company/
 .claude/skills/
 .claude/agents/
 .claude/settings.json
+
+# Built packages
+dist/
+build/
