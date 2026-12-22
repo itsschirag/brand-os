@@ -3,7 +3,7 @@
 Every notable change to Brand OS. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 Brand OS uses [semantic versioning](https://semver.org/). How to upgrade: [docs/upgrade.md](docs/upgrade.md).
 
-## [0.5.0] - unreleased
+## [0.5.0] - 2026-12-23
 
 Phase 2: projects, designers and submissions.
 
