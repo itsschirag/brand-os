@@ -15,3 +15,11 @@ company/state/gate-output/
 company/state/gates.log
 company/state/gates.status
 __pycache__/
+
+# claude-company (machine-local; kept on disk, not published)
+COMPANY.md
+company/
+.claude/hooks/
+.claude/skills/
+.claude/agents/
+.claude/settings.json
