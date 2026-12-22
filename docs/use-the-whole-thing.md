@@ -1,4 +1,5 @@
 # Use the whole thing
+<!-- Phase 0 docs page (FR-P0-15). -->
 
 Keep your brand in its own git repository, next to its settings and the people who work on it. Brand OS is a tool
 you install; your repo holds the data. You never edit Brand OS itself, and you upgrade it like any other dependency

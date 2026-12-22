@@ -1,6 +1,6 @@
 """Builds a design review: code findings, the rules left to judge, and approved work to compare against.
 
-Brand OS does not look at the design itself and gives no score. The agent judges what code cannot,
+Brand OS does not look at the design itself and gives no score (BR-P2-03). The agent judges what code cannot,
 by comparing the work with approved references, and a person makes the decision.
 
 A review inside a project (Phase 2) also sees the project's own patterns, applies the project's exceptions, lists

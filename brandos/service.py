@@ -2,7 +2,8 @@
 
 The MCP adapter, the CLI and any later connector call these, so a check gives one result however it is reached
 (BR-P0-02, ADR-001). Connectors only parse arguments, map errors and move bytes. Nothing here imports mcp, decides
-on a proposal or writes a file.
+on a proposal or writes a file: brand files
+are written only by store.py (BR-P2-02), and nothing here uploads or commits brand data (BR-P2-06).
 
 Every result about one brand names the brand, the version read and its lineage, child first (FR-P0-10).
 
